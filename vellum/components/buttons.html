@@ -1,4 +1,4 @@
-<!-- @dsCard group="Components" name="Buttons &amp; Controls" subtitle="Pill CTAs, secondary actions, mode controls, chips, and icon triggers" viewport="640x520" -->
+<!-- @dsCard group="Components" name="Buttons &amp; Controls" subtitle="Capsule buttons, icon triggers, category tags and states" viewport="640x520" -->
 <!doctype html>
 <html lang="en">
 <head>
@@ -13,8 +13,7 @@
   letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-text-muted);
   margin: var(--space-6) 0 var(--space-3);
 }
-.row { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; margin-bottom: 14px; }
-.dot-line { display: inline-flex; align-items: center; gap: var(--space-2); margin-right: var(--space-3); }
+.row { display: flex; align-items: center; gap: var(--space-2) var(--space-6); flex-wrap: wrap; margin-bottom: 14px; }
 .rule-box {
   background: var(--color-surface-raised);
   border: 1px solid var(--color-border);
@@ -38,38 +37,48 @@
 
   <div class="demo-head">Primary, Secondary &amp; Icon Actions</div>
   <div class="row">
-    <button class="btn btn-pill btn-primary">PRIMARY ACTION →</button>
+    <!-- @dsSnippet name="Primary, secondary and icon actions" -->
+    <button class="btn btn-pill btn-primary">PRIMARY ACTION</button>
     <button class="btn btn-pill btn-secondary">SECONDARY PILL</button>
     <button class="btn btn-icon" aria-label="Theme toggle">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
     </button>
+    <!-- /@dsSnippet -->
   </div>
 
-  <div class="demo-head">Pill Badges &amp; Tags</div>
+  <div class="demo-head">Category Tags</div>
   <div class="row">
+    <!-- @dsSnippet name="Category tags (plain mono labels)" -->
     <span class="tag-pill">TAXONOMY</span>
     <span class="tag-pill">ARCHITECTURE</span>
     <span class="tag-pill">TYPOGRAPHY</span>
+    <!-- /@dsSnippet -->
   </div>
+
+  <div class="demo-head">States: a Dot Beside the Word</div>
   <div class="row">
+    <!-- @dsSnippet name="States, each a dot beside its word" -->
+    <span class="status-word"><span class="status-dot status-dot-red"></span>FAILED</span>
+    <span class="status-word"><span class="status-dot status-dot-amber"></span>ATTENTION</span>
+    <span class="status-word"><span class="status-dot status-dot-emerald status-dot-live"></span>LIVE</span>
+    <span class="status-word"><span class="status-dot status-dot-cyan"></span>SYNCING</span>
+    <span class="status-word"><span class="status-dot status-dot-purple"></span>SCHEDULED</span>
+    <!-- /@dsSnippet -->
+  </div>
+
+  <div class="demo-head">Tinted State Pill: Allowed, Not the Default</div>
+  <div class="row">
+    <!-- @dsSnippet name="Tinted state pills (allowed, not the default)" -->
     <span class="tag-pill tag-red">FAILED</span>
-    <span class="tag-pill tag-amber">ATTENTION</span>
+    <span class="tag-pill tag-status tag-amber">ATTENTION</span>
     <span class="tag-pill tag-emerald">LIVE</span>
     <span class="tag-pill tag-cyan">SYNCING</span>
     <span class="tag-pill tag-purple">SCHEDULED</span>
-  </div>
-
-  <div class="demo-head">Status Dots</div>
-  <div class="row">
-    <span class="dot-line"><span class="status-dot status-dot-red"></span><span class="label">OFFLINE</span></span>
-    <span class="dot-line"><span class="status-dot status-dot-amber"></span><span class="label">DEGRADED</span></span>
-    <span class="dot-line"><span class="status-dot status-dot-emerald status-dot-live"></span><span class="label">LIVE</span></span>
-    <span class="dot-line"><span class="status-dot status-dot-cyan"></span><span class="label">UPDATED</span></span>
-    <span class="dot-line"><span class="status-dot status-dot-purple"></span><span class="label">SCHEDULED</span></span>
+    <!-- /@dsSnippet -->
   </div>
 
   <div class="rule-box">
-    <strong style="color: var(--color-text-primary);">Pill Badge Rule:</strong> Use <strong>Neutral Untinted Pills</strong> for categories, taxonomy, and structural labels. Use <strong>Semantic Tinted Pills</strong> strictly for state, alerts, and live status indicators. A <strong>Status Dot</strong> always sits beside the word that names its state; the word carries the meaning.
+    <strong style="color: var(--color-text-primary);">Capsule Rule:</strong> A capsule is a button. A <strong>category tag</strong> is a plain mono label, with no edge and no fill. A <strong>state</strong> is a status dot beside the word that names it, alone or in a column: the dot carries the colour and the word stays in ordinary ink. The tinted state pill (<code>.tag-pill.tag-emerald</code> and the other tints) is still defined, as an allowed form that is not the default: it is shown here, and no other card or example uses it for a state.
   </div>
 </main>
 </body>

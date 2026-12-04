@@ -1,6 +1,6 @@
 ---
 name: "Vellum Design System"
-version: "1.0.0-RC12"
+version: "1.0.0-RC13"
 description: "Swiss International Typographic Style, translucent vellum layering, and Dieter Rams functionalism, in light and dark modes."
 author: "Jonathan Hockaday"
 license: "MPL-2.0"
@@ -75,8 +75,8 @@ reason. If it does not, it needs one of its own: the action fill is the case tha
 follow, and GRAMMAR §2.5 gives its reason. GRAMMAR §2.3 carries the rule; `DECISIONS.md` 013
 carries the measurements.
 
-**Who it is for:** creative technologists, product designers, agencies, hardware
-engineers, and developers building high-performance applications, portfolios, and tools.
+**What it is suited to:** web pages, applications, slide decks and print. It does not
+target a kind of person or a kind of product; any of them can build with it.
 
 ---
 
@@ -99,6 +99,10 @@ Four steps, and the distinction is meaning rather than emphasis:
 | `--color-text-secondary` | Body prose, captions, descriptive copy |
 | `--color-text-muted` | Monospace labels, units, counters, table headers |
 | `--color-text-ghost` | The statement banner's outline weight — decorative only, never carries information a reader needs |
+
+Muted and secondary text, a state pill's text and the control edge are not picked: the build solves
+them to a contrast target against the worst point the lamps may put behind them, so they read
+the same over any palette (GRAMMAR §2.6, DECISIONS 076).
 
 In light mode, primary text is the same ink as the stage cavity. That is deliberate: the type and
 the recess read as the same material, and contrast exceeds WCAG AAA.
@@ -177,7 +181,7 @@ difference is structural, not aesthetic:
 | Token | Applies to |
 | :--- | :--- |
 | `--tracking-mono` | Monospace inside a bordered control — a button, a pill, an inline label |
-| `--tracking-mono-wide` | Monospace standing alone as a section eyebrow or kicker, where there is no border to give it structure |
+| `--tracking-mono-wide` | Monospace standing alone, as a caption or a counter, where there is no border to give it structure |
 
 ---
 
@@ -371,24 +375,34 @@ because the platform already has words for this. `prefers-color-scheme` says lig
 the stylesheet's own selector is `[data-theme="dark"]`, and a private name forces every
 reader — human, generator, or model — to learn a mapping that buys nothing.
 
-### 5.7 Pills and badges
+### 5.7 Tags and states
 
-Two kinds, and the distinction is semantic:
+A capsule is a button (§5.5). Tags and states do not take it:
 
-| | Untinted (`.tag-pill`) | Tinted (`.tag-red` / `.tag-amber` / `.tag-emerald` / `.tag-cyan` / `.tag-purple`, or a project's own with `.tag-status`) |
+| | Category tag (`.tag-pill`) | State (`.status-word`) |
 | :--- | :--- | :--- |
 | Means | This is a category | This is a live state |
-| Looks | Transparent fill, neutral border, secondary text | 12% wash, 30% border, tinted text |
-| Examples | `TYPOGRAPHY`, `v1.1.0` | `LIVE`, `DEGRADED` |
+| Looks | A plain mono label: no edge, no fill, no padding, secondary text | A status dot beside its word; the word in ordinary ink |
+| Examples | `TYPOGRAPHY`, `v1.1.0` | `LIVE`, `DEGRADED`, `READY` |
 
-Tints derive from the status role via `color-mix`, so repointing a status colour carries
-its wash and border with it.
+A state is a dot and its word wherever it appears: alone on a screen, or in a table's status
+column. The word is never set in the status hue; the dot carries the colour (GRAMMAR §2.5, §2.7).
+
+A tag earns its place by saying something the words beside it do not, so it is never a kicker
+above a headline or a list bullet.
+
+**The tinted state pill** (`.tag-pill` with `.tag-red` / `.tag-amber` / `.tag-emerald` /
+`.tag-cyan` / `.tag-purple`, or a project's own with `.tag-status`) is still defined: a 12% wash,
+a 30% border and tinted text in a capsule. It is allowed for a state, never for a category, and
+it is not the default. Its tints derive from the status role via `color-mix`, so repointing a
+status colour carries its wash and border with it.
 
 ### 5.8 Status dot
 
 A 7px circle taking a status role, always beside the word that names its state: the word
-carries the meaning, the dot draws the eye (GRAMMAR §2.5). The `.status-dot-live` modifier
-pulses, and only something genuinely live may use it. Honours `prefers-reduced-motion`.
+carries the meaning, the dot draws the eye (GRAMMAR §2.5). `.status-word` holds the pair and sets
+the word in ordinary ink. The `.status-dot-live` modifier pulses, and only something genuinely
+live may use it. Honours `prefers-reduced-motion`.
 
 ### 5.9 Data table
 
@@ -398,8 +412,10 @@ self-contained card stacks — never horizontal scroll.
 
 ### 5.10 Disclosure
 
-FAQ items and specification drawers are stacked sheets with a monospace `[+]` / `[−]`
-indicator. Collapsed by default.
+FAQ items and specification drawers are stacked sheets with a monospace `[+]` / `[-]`
+indicator, `[+]` closed and `[-]` open. Collapsed by default. The button carries
+`aria-expanded`, and the mark is `aria-hidden`: a screen reader hears the state, not the bracket. That mark is one of the bracket's
+two jobs; the other is a placeholder note (§8).
 
 ---
 
@@ -432,7 +448,7 @@ Print inks are mode-invariant (`tokens.json` → `semantic.print`): a sheet has 
 | **Letterhead / memo** | A4 or US Letter, 15mm margins | Brand Geist 900 22pt; body Inter 10.5pt/1.6; metadata JetBrains Mono 9pt | Wordmark top-left; four-line metadata block (`DOC ID`, `REVISION`, `SECURITY`, `PAGE`) top-right; 1.5pt rule beneath; 0.5pt signature baseline |
 | **Business card** | 85×55mm or 3.5×2in, 350gsm matte | Brand Geist 900 18pt; name Geist 900 12pt; details Mono 7.5pt | Front: monochrome wordmark + uppercase tagline. Back: two columns split by a 0.5pt vertical hairline |
 | **Invoice / quote** | A4 or US Letter | Title Geist 900 24pt; table Mono 9.5pt tabular; totals Geist 900 14pt | 0.5pt hairline grid. Description left; quantity, unit price, amount right-aligned monospace. Total in a bold callout, bottom-right |
-| **HTML email signature** | `<table>`, max-width 460px, inline CSS only | Name 14px bold sans; title Mono 10.5px; links Mono 10px | 2px solid left-border accent with 12px padding. No external stylesheets — table layout for Gmail, Outlook, Apple Mail, iOS |
+| **HTML email signature** | `<table>`, max-width 460px, inline CSS only | Name 14px bold sans; title Mono 10.5px; links Mono 10px | 2px solid ink left border with 12px padding. No external stylesheets — table layout for Gmail, Outlook, Apple Mail, iOS |
 
 **Never violate:** 100% K for text and rules, 60% K for subtitles; no digital effects on
 paper; 0.5pt (0.176mm) hairlines throughout.
@@ -451,12 +467,18 @@ Each row is a real failure mode, rendered side by side on the **Do's & Don'ts** 
 | Headlines | Monochrome ink or white | Tinted, gradient-filled, or one accent word |
 | Monospace | Uppercase, tracked | Lowercase mechanical labels |
 | Body copy | Left-aligned past two lines | Centred paragraphs |
-| Category pills | Untinted | Tinted — that means live state |
+| Category tags | A plain mono label, untinted, with no edge | Tinted, or outlined like a button |
+| Tags | Only where they add to the words beside them | A tag repeating the heading, as a kicker, or as a bullet |
+| Eyebrows | A heading that stands on its own; a section number such as `01 ·` is fine | A small uppercase mono line directly above a heading (`SPECIFICATION` over a title) |
+| States | A status dot beside its word, alone or in a column; the word in ordinary ink | The word in the status colour, or a tinted pill by default |
+| Capsules | Buttons | A capsule on something you cannot press |
+| Brackets | Two jobs only: a mark that opens and closes (`[+]` / `[-]`, tight), and a placeholder note | A bracketed counter, line above a title, section name or action (`NEW JOB`, not `[+] NEW JOB`) |
+| Arrows | Only for a direction: previous, next, back to top, leaving the site | An arrow on every button or link |
 | Status tints | Reserved for live state | Decorative tints on static content |
 | Primary action | Monochrome ink, inverting per mode | Accent hue, pastel fill, or gradient wash |
 | Focus | Monochrome ink ring | Browser-default blue, or no focus at all |
 | Sliders | Solid handle, track filled to the value | Invisible track, flat square handle |
-| Numbering | Inside a pill or a step marker | Detached tags floating in whitespace |
+| Numbering | In the card's own label (`01 · TYPOGRAPHY`) or a step marker | Detached tags floating in whitespace |
 | Print | Hairlines and process ink | Blur, lamps, or shadow on paper |
 
 ---

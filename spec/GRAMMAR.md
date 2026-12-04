@@ -1,6 +1,6 @@
 ---
 name: "Vellum — Visual Grammar"
-version: "1.0.0-RC12"
+version: "1.0.0-RC13"
 description: "The constant-vs-variable line. What every Vellum artifact must obey, and what each project is free to choose."
 author: "Jonathan Hockaday"
 license: "MPL-2.0"
@@ -58,7 +58,7 @@ Three families, and each has exactly one job.
   headline; it is a different system. That includes the subheads, `h3`–`h6`, which sit at 800
   (§2.13), and wordmarks.
 - **Display tracking tightens with size and is never positive.** It is always one of three
-  roles: `--tracking-display` for headlines and large numerals, `--tracking-statement` for
+  roles: `--tracking-display` for headlines and large numerals (the stat strip's figures, `.telemetry-stat`, included), `--tracking-statement` for
   statement banners, slide titles and headings set larger than a section title, and
   `--tracking-title`, which is zero, for section and card titles, subheads and wordmarks. Never a number: a typed value cannot be retuned with the rest. Display
   type is nearly always set in capitals, and capitals crowd when tightened, which is why the
@@ -74,12 +74,23 @@ Three families, and each has exactly one job.
   inherited from the label around them, and check 4x holds the rest (`DECISIONS.md` 030).
   Check 4y reads what each marker holds, so a label marked `literal` fails (032).
   Mono is never prose; a sentence belongs in Inter. Tracking is positive: `--tracking-mono` inside a bordered control,
-  `--tracking-mono-wide` when it stands alone as a section eyebrow.
+  `--tracking-mono-wide` when it stands alone with no border, as a caption or a counter.
 - **A disclosure's question is prose.** An FAQ question (`.faq-trigger`) sits inside the
   disclosure's button, but what it holds is the reader's question, not a command, so it is set
-  in Inter like the answer beneath it. The chevron is the control. `verify.html` holds each
+  in Inter like the answer beneath it. The `[+]` mark beside it is the control. `verify.html` holds each
   family to its job as rendered: twelve words of mono or more fail, and so does Inter inside a
   button, badge, label or table header, this one excepted (`DECISIONS.md` 040).
+- **A bracket has two jobs, and only two.** It holds a mark that opens and closes, `[+]` when
+  closed and `[-]` when open, on an element that toggles (a disclosure, a spec drawer's
+  button). And it holds a placeholder note that stands in for content still to come:
+  `[ A CANVAS, VIDEO OR LIVE DEMO GOES HERE ]`. Nothing else is bracketed: not a slide
+  counter, a line above a title, a section name or number, or an action that does not toggle
+  (`NEW JOB`, not `[+] NEW JOB`). One spelling: `[+]` and `[-]`, tight, with no spaces inside
+  (`DECISIONS.md` 074). The mark is for the eye; the toggle tells a screen reader its state.
+  So the button carries `aria-expanded` (and `aria-controls` naming what it opens), flipped by
+  its handler, and the mark sits in its own element marked `aria-hidden="true"`. The validator
+  fails a `[+]` or `[-]` anywhere else in a page's markup. Whether a bracket is a placeholder
+  note or a costume is a reading, so nothing checks that.
 - **Headlines are monochrome.** `--color-text-primary` or nothing. No tint, no gradient
   fill, no accent word. Emphasis comes from size, weight, and the ghost/solid contrast of a
   statement banner — never from hue. This covers all display type, every heading and every
@@ -88,6 +99,13 @@ Three families, and each has exactly one job.
   `--color-text-document` on the document sheet, `--color-text-ghost` for a statement
   banner's ghost words, paper ink on paper). Checked in source for every heading and
   display-face rule, and rendered by `verify.html` (`DECISIONS.md` 036).
+- **A heading stands on its own: no eyebrow.** No small uppercase mono line sits directly above a
+  heading, whether it is a category word (`SPECIFICATION`), a topic (`ARCHITECTURE`) or a
+  restatement of the title. The heading says what the section is. Four things look like
+  eyebrows and are not, and stay: a section number or counter (`01 · TYPOGRAPHY`, `02 / 05`);
+  a caption naming a demo on a component or foundation page; a label over a number or on a
+  control; and the DO / DON'T badges. The validator fails the plain case, a mono uppercase
+  label directly above an `h1` to `h4` that is not a number (`DECISIONS.md` 075).
 - Body copy is **left-aligned** whenever it runs past two lines. `verify.html` measures it at
   desktop and phone width: Inter prose of more than eight words that renders past two lines
   centred, right-aligned or justified fails (`DECISIONS.md` 040).
@@ -111,7 +129,7 @@ never receives sheet treatment — it is a hole cut through, not another layer. 
 stage is fine); you may not reorder them or invent one. `verify.html` finds every rendered tray
 and cavity and fails one with no sheet above it (`DECISIONS.md` 040).
 
-### 2.3 The material has physics
+### 2.3 The sheet is a material
 
 The system is modelled on **matte translucent vellum laid over a lit drafting table**,
 not on glass. Vellum scatters light softly through its body; it does not reflect, glare, or
@@ -162,7 +180,7 @@ mode-aware amendment that does not follow from the lighting, and says so there.
   which reads by getting *darker* than what is under it. See `DECISIONS.md` 011 and 013.
   A page never overrides a sheet's edge with another colour or role; a sheet that needs to
   read differently changes its opacity or its content, not its edge. This is about sheets:
-  a **control** (an input, a button, a pill) keeps its own edge, `--color-action-border`,
+  a **control** (an input, a button, a chip) keeps its own edge, `--color-action-border`,
   in both modes, because its outline is how a reader finds it. A line drawn *inside* a sheet
   (a table rule, a header's underline) is a divider, not an edge (`DECISIONS.md` 033).
 - A sheet is **translucent by definition.** An opaque card with a blur value set is not a
@@ -274,7 +292,9 @@ The single most-violated rule, so it is stated bluntly:
   its state.
   **A status dot is never the whole message.** It sits beside the word that names its state, a
   dot and UPDATED, and the word carries the meaning; the dot only draws the eye to it. So a
-  reader who cannot tell red from green loses nothing. `verify.html` fails a rendered dot with
+  reader who cannot tell red from green loses nothing. **The dot carries the colour; the word
+  does not.** The word is set in ordinary ink (`.status-word`), never in the status hue, alone
+  or in a column of states (§2.7, `DECISIONS.md` 074). `verify.html` fails a rendered dot with
   no word beside it (`DECISIONS.md` 059).
   A status dot may **glow** in its own hue, in either mode: a lit LED is a light source, not a
   shadow, so §2.3's dark rule does not reach it (`DECISIONS.md` 028).
@@ -290,7 +310,9 @@ When text sits on something the system computes — a tint, a wash, a translucen
 colour is **derived from the ladder**, never picked by eye. The background composites
 differently in each mode, so a single mode-invariant value cannot be correct in both.
 
-Status pill text is the worked example. The 12% tint composites to L* ~94 in light mode and ~15 in
+Status pill text is the worked example. Since `DECISIONS.md` 074 a state's word is ordinary ink
+beside a dot, so this applies to the tinted state pill, the allowed form that is not the
+default, and to any other text set in a status colour on its own tint. The 12% tint composites to L* ~94 in light mode and ~15 in
 dark mode. Against those, the **700** rung clears 4.5:1 in light mode at every hue angle (worst
 4.62:1, at 189°) and the **500** rung clears it in dark mode (worst 5.60:1, at 300°). One rule,
 every hue, both modes — possible only because §3.4 makes a step number mean the same lightness
@@ -298,22 +320,63 @@ in every hue, and the reason a project may recolour or add a status (§3.9) with
 its text colour. (Dark's
 figures moved from ~12/6.01–6.08 when the dark ground lifted — the tint composites over the sheet,
 and the sheet got lighter along with the ground it sits on.)
+Those figures are on the plain sheet. Over the lamps the rungs fell to 4.33–4.47:1, so since
+`DECISIONS.md` 076 the system's own `-fg` roles take the rungs as seeds and are solved to 4.5:1 on
+their tint at the window's edge, as muted text is (below). A status a project adds still takes
+the rungs.
 
 Every such pairing is declared in `validate_system.js` and its contrast is **computed**, in
 both modes, on every build. Adding a pairing means adding a row; the arithmetic is shared.
 This exists because the three contrast defects this system has shipped — muted text
-(DECISIONS 001), the nav sheet (002), and status pill text, which never cleared AA in any
+(DECISIONS 001), the nav sheet (002), and status pill text (now the allowed form only, 074), which never cleared AA in any
 release — all had the same cause: a foreground and its background chosen separately and
 never measured together.
 
 Changing a tint percentage invalidates the pairing that was measured against it. The check
 will say so.
 
-A control's **boundary** is measured the same way, at the 3:1 WCAG 1.4.11 asks of it:
-`--color-action-border`, which outlines every input, secondary button, chip and neutral pill,
-is composited over the ground and over a sheet in both modes on every build. It sits at
-exactly the opacity that clears 3:1, so it cannot be lightened without failing
-(`DECISIONS.md` 034).
+A control's **boundary** is measured the same way: `--color-action-border`, which outlines
+every input, secondary button and chip, is composited over what it sits on in
+both modes on every build. WCAG 1.4.11 asks 3:1 of it. It is solved to 3.5:1, as below
+(`DECISIONS.md` 034, 076).
+
+**Grey text and control edges are solved against the lamps, not chosen.** The lamps darken
+the field in light mode and brighten it in dark, so a label or an outline over a lamp's peak
+stands closer to its background than it does on the plain canvas. The two roles with the
+least margin were set against the plain canvas, and the lamps took them under: muted text
+measured 3.88:1 on the buttons card and the control edge 2.94:1 on the forms card. So `build.js` computes them
+against the worst point any lamp set may put behind them, the edge of the lamp window (§3.5):
+L\* 88 in light mode, L\* 20 in dark.
+
+- **Muted text** keeps its seed's hue and chroma and moves only its lightness, until it reaches
+  **5.0:1**, AA's 4.5 and about 10%.
+- **The control edge** keeps its ink, black in light and white in dark, and moves only its
+  opacity, in hundredths, until it reaches **3.5:1**, 1.4.11's 3:1 and a margin.
+
+Both are checked on the bare field and on every sheet, and the worst decides. Contrast
+depends only on luminance, so one value per mode holds for every palette inside the window: a
+new palette needs no new decision. The targets live on the roles in `tokens.json`
+(`design.vellum.solve`); what ships is in `styles.css`.
+
+| | Light | Dark |
+| :--- | :--- | :--- |
+| Muted text | `#4C5C71`, L\* 38.5 (was `#5F7086`) | `#91A1B8`, L\* 65.7 (was `#75859B`) |
+| Secondary text | `#3F4D61`, L\* 32.3, solved to 6.25:1 (was `#475569`) | `#A1B1C6`, L\* 71.6, solved to 6.0:1 (was `#94A3B8`) |
+| State pill text (`-fg`) | the 700 rungs, about 6 L\* darker | the 500 rungs, about 3 L\* lighter |
+| Control edge | black at 0.49 (was 0.42) | white at 0.41 (was 0.33) |
+
+**Text keeps three steps, clearly, in both modes.** Solved to 5.0:1, muted text lands within
+1 L\* of dark's old secondary and within 3 L\* of light's. So secondary is solved too, to
+6.25:1 in light and 6.0:1 in dark, which puts it about 6 L\* above muted in each mode (6.2 in
+light, 5.9 in dark). The build fails text that stops being three steps at the window's edge:
+primary, secondary and muted, each at least 5 L\* from the next.
+
+**The checker measures text against the lamps, not only the canvas.** Every pairing above is
+still measured on a sheet over the plain canvas. Beside that, every text role and the control
+edge are measured on the bare field, a sheet, a tray and the nav sheet, at the window's edge
+and over each lamp set's own worst point, the system's and every page's and site's that
+repoints one (`validate_system.js`, check 4f-lamps). The tinted state pill's text, the allowed
+form since 074, is held there too, at 4.5:1 on its tint over every surface.
 
 A cavity (`--color-surface-sunken`) is a computed background too, and it is dark in **both**
 modes (`#0F172A` light, `#0B0C0D` dark). Text on it therefore takes a mode-invariant role,
@@ -333,30 +396,44 @@ lighter, so a foreground now needs to be *lighter still* to hold the same 4.5:1 
 raised the floor from L\* 51.7 to 53.1. Light's ground and sheet did not move, so light's 49.1 is
 unchanged. The band widened (2.6 L\* to 4.0 L\*) entirely from the dark side.
 
-The neutral ramp brackets it deliberately: `neutral-650` (L\* 46.6) is the light side,
-`neutral-550` (L\* 55.0) the dark side. Those are **boundary rungs**, not decorative
-half-steps, which is why muted text is the only role that uses them. `neutral-550`'s margin over
-the new dark floor is tighter than it was (1.9 L\*, was 3.3 L\*) but it still clears — measured on
-every build by check 4f, currently 4.81:1 against the 4.5:1 requirement — so it keeps its rung; no
-half-step needs to move.
+The neutral ramp brackets it: `neutral-650` (L\* 46.6) is the light side, `neutral-550`
+(L\* 55.0) the dark side. These **boundary rungs** were muted text's values until
+`DECISIONS.md` 076. They are now its seeds, the hue and chroma the solve keeps. Solved against
+the lamps, muted text sits well clear of the band: L\* 38.5 in light mode and 65.7 in dark.
 
 The band is a property of the two grounds, not a flaw in either. It was mis-filed for two
 releases as "light mode sits too close to white" — an light mode-specific reading of a symmetric
 constraint. See `DECISIONS.md` 002, RC6 addendum.
 
-### 2.7 Pill grammar is binary
+### 2.7 A capsule is a button; a category is a label; a state is a dot
 
-Full-radius capsules (`--radius-pill`) come in exactly two kinds, and the distinction is
-semantic, not decorative:
+Full-radius capsules (`--radius-pill`) are buttons. A tag that names something and a word that
+reports a state are not things you press, so neither takes the capsule (§2.8):
 
-| | Untinted pill | Tinted pill |
+| | Category tag | State |
 | :--- | :--- | :--- |
 | **Means** | This is a category | This is a live state |
-| **Looks** | Transparent fill, neutral border, secondary text | ~12% wash, ~30% border, tinted text |
-| **Examples** | `TYPOGRAPHY`, `v1.1.0`, `SURFACES` | `LIVE`, `60 FPS`, `DEGRADED` |
+| **Looks** | A plain mono label (`.tag-pill`): no edge, no fill, no padding, secondary text | A status dot beside its word (`.status-word`): the dot takes the status colour, the word stays in ordinary ink |
+| **Examples** | `TYPOGRAPHY`, `v1.1.0`, `SURFACES` | `LIVE`, `DEGRADED`, `READY` |
+
+**A state is a dot beside its word, alone or in a column.** A table's status column is a column
+of dots and words, the same as one state alone (§2.5). The word is never set in the status hue:
+coloured small text is the hardest text on the page to read, and the dot already carries the
+colour (`DECISIONS.md` 074, amending 043 and 073).
+
+**The tinted state pill is allowed, not the default.** `.tag-pill` with a status class
+(`.tag-emerald`, `.tag-status`, and the rest) still draws a tinted capsule: a ~12% wash, a ~30%
+border and tinted text. A project with a reason to want it may use it for a state, never for a
+category. The buttons card shows it once, labelled as such; no other card or example uses it for a state.
+Whether it stays at all is open (074).
 
 Tinting a category is the error to watch for. If the label would read the same tomorrow, it
 is a category and must be untinted. That is a reading, not a measurement, so nothing checks it.
+
+**A tag tells the reader something the words beside it do not.** A tag that repeats the
+heading, title, link or number within a line of it is left out, and a tag is never a kicker
+above display type or a list bullet (`DECISIONS.md` 073). This is a reading too, so nothing
+checks it.
 
 **A capsule never wraps.** The shape carries the meaning; a pill broken across four lines is
 not a pill. Labels are `nowrap`, and where one genuinely cannot fit it truncates *inside* an
@@ -372,8 +449,10 @@ worse.
 
 ### 2.8 Radius encodes identity
 
-Radius says what a thing *is*, not how large it is. A pill is fully round because it is a
-capsule; a mode button is `--radius-control` because it is a machined part. Two components
+Radius says what a thing *is*, not how large it is. A button is fully round because it is a
+capsule; a mode button is `--radius-control` because it is one key in a row of controls. A capsule is a
+button: a category tag has no edge to round, and a state is a dot. The one other capsule is the
+tinted state pill, allowed but not the default (§2.7, `DECISIONS.md` 074). Two components
 with the same radius are the same *kind* of object. Choosing a radius by eye breaks the
 grammar even when it looks fine.
 
@@ -397,9 +476,16 @@ toggle in the footer of a long page is present in the markup and absent in pract
 
 So a mode toggle says what it is: `data-mode-toggle` on the control. The build fails a control
 that switches the mode without it, and a page that switches the mode with none. `verify.html`
-then measures the reach: at least one on the first screen, 1280×800 and 375×812, without
-scrolling. A fixed-viewport example (§2.12) is measured only at its declared width and above
-(`DECISIONS.md` 041).
+then measures the reach, at 1280×800 and 375×812: at least one toggle in view and on top, on
+the first screen, half-way down the page and at its end. A header that hides while the reader
+scrolls down and returns when they scroll up (§3.6) counts, because it comes back on the way
+up. Until `DECISIONS.md` 076 only the first screen was measured, and a toggle that scrolled
+away on a phone passed. A fixed-viewport example (§2.12) is measured only at its declared
+width and above (`DECISIONS.md` 041).
+
+A card's row of page controls, `.theme-toggle-row`, and a document's `.print-action-bar` are
+sticky in the system stylesheet, and their controls take the nav density, because the page
+scrolls beneath them.
 
 ### 2.10 Focus is monochrome and always visible
 
@@ -440,7 +526,7 @@ diagrams, code) scrolls inside its own container.
 the example's `@dsExample` marker. A deck is composed at a fixed 16:9 aspect and
 is *presented*, not browsed — slide geometry is the content, so reflowing it
 destroys the artifact rather than adapting it. The same reasoning as §2.11: a
-format with its own physics is translated, not imitated.
+format with its own rules is translated, not imitated.
 
 What is not permitted is silence. An example with no breakpoints and no declared
 `minWidth` is not a decision, it is an oversight — it is simply broken on a
@@ -457,7 +543,7 @@ phone. The build fails on it, and it fails equally on an example that declares
 | :--- | :--- |
 | **400** `--weight-body` | Running prose. Inherited, so it is rarely declared. |
 | **500** `--weight-medium` | The resting state of an interactive label whose selected state is 700. A sidebar row you have not clicked; an accordion question that is closed. It is a *state*, not a decoration. |
-| **700** `--weight-bold` | The emphasis weight, and the workhorse — labels, table headers, spec keys, eyebrows, the selected half of every 500/700 pair. |
+| **700** `--weight-bold` | The emphasis weight, and the workhorse — labels, table headers, spec keys, the selected half of every 500/700 pair. |
 | **800** `--weight-title` | Section heads, and every subhead set in the display face: `h3`–`h6` and card titles. Display type never drops below it (§2.1). |
 | **900** `--weight-headline` | Headlines. |
 
@@ -493,8 +579,8 @@ Section count, section order, grid structure, page length, whether there is a he
 whether there is a stage, how many columns anything has. **The system has no required page
 shape.**
 
-The landing example's 10-section structure, its 560px stage, its 2×2 feature grid and
-4-column telemetry bar are *that example's* anatomy — documented in
+The landing example's 9-section structure, its 560px stage and its 2×2 feature grid
+are *that example's* anatomy — documented in
 `examples/landing/ANATOMY.md`, not here. Reproduce it if it suits the project; ignore it
 freely if it does not. A single-column editorial page with no stage and no console is fully
 Vellum if it obeys §2.
@@ -506,9 +592,8 @@ same system. They are a verification reference, not a starting point, and were n
 
 ### 3.2 Content, voice, and wordmark
 
-All yours. The demo system's vocabulary — telemetry readouts, frame rates, render pipelines —
-belongs to the product that system was demonstrating. A law firm's Vellum site has no
-FPS counters, and is not less Vellum for it. Mechanical *labels* stay uppercase mono
+All yours. The examples' mock content — job queues, service tables, a deck about Vellum itself —
+belongs to those examples. A law firm's Vellum site has no job queue, and is not less Vellum for it. Mechanical *labels* stay uppercase mono
 (§2.1); what they *say* is entirely the project's.
 
 ### 3.3 Brand colour
@@ -544,10 +629,13 @@ carry over.
 
 **The accent.** `--color-accent` is one colour for small marks. It is one of the brand colours,
 named from the palette (`var(--brand-<n>)`), never a hex of its own. Brand 1 is the default,
-and a project may point it at any brand colour it declares. The build fails an accent that is
+and a project may point it at any brand colour it declares. The stylesheet ships it as
+`var(--brand-1)`, so a project that sets its own brand 1 moves the accent with it; until
+`DECISIONS.md` 076 the build wrote out sky's hex, and a new brand left the accent behind. The build fails an accent that is
 a literal, a status colour, or a brand colour the site does not declare (`DECISIONS.md` 047).
-It remains bound by §2.5: it may tint a status pill, a dot, or a rule. It
-may not fill a primary action or colour a headline. This is why a Vellum site with a magenta
+It remains bound by §2.5: it marks a live state, as a status colour does, so it
+colours a status dot or the allowed tinted pill. It may not be a decorative rule or edge, fill a
+primary action or colour a headline (`DECISIONS.md` 075). This is why a Vellum site with a magenta
 brand still reads as Vellum: the accent was never carrying the brand. The lamps carry it.
 
 **Status colours are not the accent.** `--color-status-*` report state (§2.5), and the accent
@@ -637,6 +725,17 @@ may push its own colour; it is not headroom kept above the system's defaults.
 The bounds are declared on `semantic.lamp` and enforced on every build, for the system's own
 defaults and for anything that repoints them.
 
+**The field they make stays inside a window.** The bounds hold one lamp; the window holds
+what they make together. No point of the field may be darker than **L\* 88** in light mode or
+brighter than **L\* 20** in dark. Those are Vellum's own lamps, measured (L\* 89.2 and 19.1) and
+rounded outward to whole numbers. The validator draws every lamp set from its tokens, the
+system's and every page's and site's that repoints one, at nine window shapes from a phone to
+an ultrawide, and fails one whose worst point leaves the window, naming where. A strong colour
+at an allowed opacity can still leave it: the Field Notes example's magenta at 0.28 reached
+L\* 86.9, and now runs at 0.24. The window counts no lamps. Two, three or five, it is the same
+window, and it is what lets grey text and control edges be solved once for every palette
+(§2.6, `DECISIONS.md` 076).
+
 **Distribution and count are per-mode, and each falls off.** In light mode there are
 three: lamp A is 55vw at the top-left, B is 50vw top-right, C is 45vw mid-centre, each
 smaller and softer than the last. Softness is how far the light spreads past the lamp's
@@ -713,8 +812,11 @@ node systems/vellum/derive_ramp.js "#679EF8" --status backordered
 ```
 
 That prints the seed, the 500 rung (the colour), the 700 rung (text in light mode), the 500
-again for text in dark mode, and the rule for its pill, used as
-`class="tag-pill tag-status tag-backordered"`. To recolour a core status, give its own name:
+again for text in dark mode, and the rule that paints it. A state is a status dot beside its
+word, so the default is `.status-dot-backordered` with the `.status-word` markup
+(`<span class="status-word"><span class="status-dot status-dot-backordered"></span>Backordered</span>`).
+The tinted pill, `class="tag-pill tag-status tag-backordered"`, is printed too, as the allowed
+form that is not the default (`DECISIONS.md` 074). To recolour a core status, give its own name:
 `--status cyan`. Without Node, `VellumRamp.deriveStatus(hex)` in a page returns the same three
 values: `colour`, `fg` and `fgDark` (`DECISIONS.md` 063).
 
@@ -739,8 +841,8 @@ means the artifact is off-brand**, however good it looks.
    no accent hue used as a button fill?
 4. **Status discipline** — Does every status colour, and the accent, indicate a live state? Point
    at one and ask what state it reports. If there is no answer, it fails.
-5. **Pill grammar** — Are all category and taxonomy pills untinted, with tint reserved for
-   live state?
+5. **Tags and states** — Is every category a plain, untinted label, every state a status dot
+   beside its word in ordinary ink, and the capsule kept for buttons?
 6. **Elevation** — Does the blur ladder run in the right order, with consoles nested inside
    cards and cavities opaque and unblurred?
 7. **Sheet integrity** — Is all text on a sheet sharp; in light mode is every sheet edge

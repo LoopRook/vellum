@@ -120,7 +120,7 @@
 
     <section class="column">
       <h2 class="column-title">Constants</h2>
-      <div class="column-sub">[ Invariant · every artifact ]</div>
+      <div class="column-sub">Invariant · every artifact</div>
 
       <div class="rule">
         <div class="rule-name">01 · Type carries hierarchy</div>
@@ -136,7 +136,7 @@
         <div class="ladder" id="ladder"></div>
       </div>
       <div class="rule">
-        <div class="rule-name">04 · The material has physics</div>
+        <div class="rule-name">04 · The sheet is a material</div>
         <p class="rule-body">Blur belongs to the sheet, never to text. In light mode every sheet edge is exactly 1px and uncoloured; in dark it is zero. The lamps, two or three per mode, are what a sheet diffuses — without them every surface flattens.</p>
       </div>
       <div class="rule">
@@ -148,8 +148,8 @@
         <p class="rule-body">Action colour is monochrome ink that inverts across modes. The status colours report live state only — never a button fill, never a headline.</p>
       </div>
       <div class="rule">
-        <div class="rule-name">07 · Pill grammar is binary</div>
-        <p class="rule-body">Untinted means category. Tinted means live state. If the label would read the same tomorrow, it is a category.</p>
+        <div class="rule-name">07 · A capsule is a button</div>
+        <p class="rule-body">A category is a plain mono label. A state is a status dot beside its word, the word in ordinary ink. If the label would read the same tomorrow, it is a category.</p>
       </div>
       <div class="rule">
         <div class="rule-name">08 · Radius encodes identity</div>
@@ -167,7 +167,7 @@
 
     <section class="column">
       <h2 class="column-title">Variables</h2>
-      <div class="column-sub">[ Free · per project ]</div>
+      <div class="column-sub">Free · per project</div>
 
       <div class="rule">
         <div class="rule-name">Layout &amp; composition</div>
@@ -175,11 +175,11 @@
       </div>
       <div class="rule">
         <div class="rule-name">Content &amp; voice</div>
-        <p class="rule-body">All yours. Telemetry readouts and frame rates belong to the product the examples demonstrated — not to the system. Labels stay uppercase mono; what they say is the project's.</p>
+        <p class="rule-body">All yours. The examples' mock content, a job queue or a deck about Vellum, belongs to those examples, not to the system. Labels stay uppercase mono; what they say is the project's.</p>
       </div>
       <div class="rule">
         <div class="rule-name">The project accent</div>
-        <p class="rule-body"><code>--color-accent</code> is designed to be repointed. Set it to anything. It stays bound by constant 06 — which is exactly why a magenta-accented site still reads as Vellum. The accent was never carrying the brand.</p>
+        <p class="rule-body"><code>--color-accent</code> is designed to be repointed. Point it at any of your brand colours. It stays bound by constant 06 — which is exactly why a magenta-accented site still reads as Vellum. The accent was never carrying the brand.</p>
       </div>
       <div class="rule">
         <div class="rule-name">Lamp hue</div>
@@ -196,7 +196,7 @@
 
       <div class="rule">
         <div class="rule-name">Where the demo's layout went</div>
-        <p class="rule-body">The landing example's ten sections, 560px stage, 2×2 feature grid and four-column stat bar are <em>that example's</em> anatomy — documented in <code>examples/landing/ANATOMY.md</code>. Reproduce it if it suits the work; ignore it freely if it does not. An example is a reference to check output against, not a starting point.</p>
+        <p class="rule-body">The landing example's nine sections, 560px stage and 2×2 feature grid are <em>that example's</em> anatomy — documented in <code>examples/landing/ANATOMY.md</code>. Reproduce it if it suits the work; ignore it freely if it does not. An example is a reference to check output against, not a starting point.</p>
       </div>
     </section>
   </div>
@@ -207,7 +207,7 @@
     <div class="audit-item"><strong>Monochrome headlines</strong>No tint, gradient, or accent word anywhere in display type?</div>
     <div class="audit-item"><strong>Action colour</strong>Every primary action monochrome ink, inverting between modes?</div>
     <div class="audit-item"><strong>Accent discipline</strong>Point at any accent and name the state it reports. No answer means it fails.</div>
-    <div class="audit-item"><strong>Pill grammar</strong>Categories untinted, tint reserved for live state?</div>
+    <div class="audit-item"><strong>Tags and states</strong>Categories plain and untinted, every state a dot beside its word, the capsule kept for buttons?</div>
     <div class="audit-item"><strong>Elevation</strong>Ladder in order, consoles nested inside cards, cavities opaque and unblurred?</div>
     <div class="audit-item"><strong>Sheet integrity</strong>Text sharp on the sheet, borders exactly 1px and uncoloured in light and zero in dark, two or three lamps present per mode?</div>
     <div class="audit-item"><strong>Quiet hover</strong>A lift, and in light mode a brighter edge — no glow, no hue on the border, no scaling?</div>

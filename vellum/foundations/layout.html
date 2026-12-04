@@ -58,7 +58,7 @@
   <div id="spacing"></div>
 
   <div class="demo-head">Radius as identity</div>
-  <p class="demo-note">Radius says what a thing <em>is</em>, not how large it is. Two components sharing a radius are the same kind of object — a pill is fully round because it is a capsule, a mode button is small-radius because it is a machined part. Choosing by eye breaks the grammar even when it looks fine.</p>
+  <p class="demo-note">Radius says what a thing <em>is</em>, not how large it is. Two components sharing a radius are the same kind of object — a pill is fully round because it is a capsule, a mode button is small-radius because it is one key in a row of controls. Choosing by eye breaks the grammar even when it looks fine.</p>
   <div class="radii" id="radii"></div>
 
   <div class="demo-head">Blur as elevation</div>
@@ -88,13 +88,13 @@ document.getElementById('spacing').innerHTML = spacing.map((n) => `
 const SPECIMEN = {
   chip: `<div class="radius-spec-row"><button class="btn-chip">CHIP</button><button class="btn-chip active">ACTIVE</button></div>`,
   control: `<div class="radius-spec-row"><button class="btn btn-control">CONTROL</button><input class="input" value="Field" aria-label="Example field"></div>`,
-  faq: `<div class="faq-item"><button class="faq-trigger"><span>A stacked question</span><span class="faq-indicator">[+]</span></button></div>`,
+  faq: `<div class="faq-item"><button class="faq-trigger" aria-expanded="false"><span>A stacked question</span><span class="faq-indicator" aria-hidden="true">[+]</span></button></div>`,
   cavity: `<div class="card radius-spec-host"><div class="stage-cavity radius-spec-well"></div></div>`,
   tray: `<div class="card radius-spec-host"><div class="tray radius-spec-well"></div></div>`,
   drawer: `<div class="spec-drawer-card radius-spec-drawer"></div>`,
   stage: `<div class="card radius-spec-sheet"></div>`,
   card: `<div class="telemetry-bar radius-spec-sheet"></div>`,
-  pill: `<div class="radius-spec-row"><span class="tag-pill">CATEGORY</span><span class="tag-pill tag-emerald">LIVE</span><button class="btn btn-pill btn-primary">ACTION</button></div>`,
+  pill: `<div class="radius-spec-row"><button class="btn btn-pill btn-primary">ACTION</button><button class="btn btn-pill btn-secondary">OPTION</button></div>`,
 };
 const radii = byPath('semantic.radius.').sort((a, b) => px(LIGHT[a]) - px(LIGHT[b]));
 document.getElementById('radii').innerHTML = radii.map((n) => {

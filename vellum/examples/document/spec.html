@@ -69,15 +69,6 @@
   margin-bottom: 36px;
 }
 
-.doc-kicker {
-  font-family: var(--font-mono); text-transform: uppercase;
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--color-text-muted);
-  letter-spacing: 0.08em;
-  margin-bottom: 8px;
-}
-
 .doc-main-title {
   font-family: var(--font-display);
   font-size: 34px;
@@ -214,7 +205,7 @@
       </div>
       <div class="doc-telemetry-box">
         <div><strong>DOCUMENT ID:</strong> VELLUM-SPEC-2026-A</div>
-        <div><strong>SPEC VERSION:</strong> 1.0.0-RC12</div>
+        <div><strong>SPEC VERSION:</strong> 1.0.0-RC13</div>
         <div><strong>LICENCE:</strong> MPL-2.0</div>
         <div><strong>PAGE:</strong> 01 OF 01</div>
       </div>
@@ -222,7 +213,6 @@
 
     <!-- Title Block -->
     <div class="doc-title-block">
-      <div class="doc-kicker">TECHNICAL SPECIFICATION</div>
       <h1 class="doc-main-title">Vellum Design System Specification</h1>
       <p class="doc-lead">
         This sheet records Vellum's core tokens and the rules that hold on every page, for the people and the AI agents who build with it.
@@ -279,7 +269,7 @@
     </div>
 
     <ul class="spec-list" style="padding-left: 18px; font-size: 13.5px; line-height: 1.7; margin: 0 0 24px;">
-      <li><strong>Pill Grammar</strong>: Neutral untinted pills (<code>.tag-pill</code>) are strictly reserved for structural categories (e.g. <code>TYPOGRAPHY</code>, <code>CONTROLS</code>). Tinted pills (red, amber, emerald, cyan, purple) are reserved for live state.</li>
+      <li><strong>Tags and States</strong>: A category (<code>.tag-pill</code>, e.g. <code>TYPOGRAPHY</code>, <code>CONTROLS</code>) is a plain mono label with no edge. A live state is a status dot beside its word (<code>.status-word</code>); the dot carries the status colour (red, amber, emerald, cyan, purple) and the word stays in ordinary ink. The capsule is kept for buttons.</li>
       <li><strong>Quiet Hover</strong>: Interactive cards rise by <code>translateY(-2px)</code>; in light mode the edge brightens, in dark the rise is the whole gesture. A coloured glow on hover is never allowed.</li>
       <li><strong>Monochrome Focus Rings</strong>: Form fields and sliders take a clean ink border (<code>border-color: var(--color-text-primary)</code>) plus a monochrome halo (<code>--color-focus-ring</code>), never the browser's blue ring.</li>
       <li><strong>Responsive Stacking</strong>: Data tables collapse into a stack of cards on screens 540px wide or narrower.</li>

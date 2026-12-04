@@ -79,6 +79,13 @@ const implFiles = [];
 // examples/ is already inside DS, so walkInto(DS) above already walked it —
 // walking it again here would double-add every example file. Filter instead.
 const EXAMPLES = path.join(DS, 'examples');
+// Two examples are whole sites in their own brand: they declare a brand, lamps and statuses, so
+// they are held to the consumer-site checks as well (DECISIONS 077). They stay in the examples
+// list for everything an example is held to, and join implFiles, which the site checks read.
+const SITE_EXAMPLES = ['field-notes', 'store'];
+for (const p of sourceFiles) {
+  if (SITE_EXAMPLES.some((d) => p.startsWith(path.join(EXAMPLES, d) + path.sep)) && !implFiles.includes(p)) implFiles.push(p);
+}
 const exampleFiles = sourceFiles.filter((p) => p.startsWith(EXAMPLES + path.sep));
 
 const styleFiles = sourceFiles.filter((p) => /\.(html|css)$/.test(p));
@@ -115,6 +122,35 @@ function flatten(tree) {
   return flat;
 }
 const flat = flatten(tokens);
+
+// DECISIONS 076. A role that carries design.vellum.solve ships what build.js solves from its
+// seed, not the seed itself. Every check below reads what ships, so the solved values take the
+// seeds' place here, once, from the same solver the build runs. A solve that cannot be made
+// fails here; the build refuses it too.
+const BUILD = require(path.join(DS, 'build.js'));
+let SOLVED = {};
+try {
+  SOLVED = BUILD.solveRoles(tokens, BUILD.flatten(tokens));
+} catch (e) {
+  fail(`SOLVED ROLES — ${e.message.replace(/\s*\n\s*/g, ' ')} (DECISIONS 076)`);
+}
+for (const [p, s] of Object.entries(SOLVED)) {
+  const ext = { ...(flat[p].$extensions || {}) };
+  ext[MODE_EXT] = { ...(ext[MODE_EXT] || {}), dark: s.dark };
+  flat[p] = { ...flat[p], $value: s.light, $extensions: ext };
+}
+// The tinted state pill's wash, as the solve names it (design.vellum.solve.on.alpha on each
+// status-*-fg), so 4f, 4f-lamps and the build read one number. Every status shares it, and the
+// .tag-status rule in styles.css is held to it (check 4f-tint, below).
+const PILL_TINT = (() => {
+  const alphas = new Set(Object.entries(SOLVED)
+    .filter(([p, s]) => /^semantic\.color\.status-[a-z]+-fg$/.test(p) && s.on && typeof s.on.alpha === 'number')
+    .map(([, s]) => s.on.alpha));
+  if (alphas.size !== 1) {
+    fail(`SOLVED ROLES — the status-*-fg solves name ${alphas.size ? [...alphas].join(', ') : 'no'} tint alpha(s); every status is laid on one tint, so they name one (design.vellum.solve.on.alpha, DECISIONS 076)`);
+  }
+  return alphas.size ? Math.max(...alphas) : 1;
+})();
 
 function cssName(tokenPath) {
   const parts = tokenPath.split('.');
@@ -652,6 +688,9 @@ const buildStale = [];
 //   3. Currency. When the folder exists on disk, it is byte-for-byte what the
 //      generator writes now (design-system.json's two timestamps aside). The hook
 //      and CI validate a copy without it, so this part only runs on a working tree.
+//   Added by DECISIONS 072: every path the exported READMEs name is a file in the
+//   export (export_design_system.js missingPaths, reported with the format), and
+//   each card's marked markup reaches its README unchanged (read here from the card).
 //
 // It cannot pass on an empty comparison: 0 tokens accounted for fails (DECISIONS 006).
 {
@@ -744,6 +783,45 @@ const buildStale = [];
       if (manifest.examples.length && examplesChecked === 0) fail('EXPORT — check 4t-export compared 0 examples, so it cannot have failed on any (DECISIONS 006).');
     }
 
+    // Markup snippets (DECISIONS 072). Each card marks the markup a consumer copies
+    // with <!-- @dsSnippet name="…" --> … <!-- /@dsSnippet -->, and the card's
+    // exported README carries it in an html fence. The regions are read again here
+    // from the card itself, not through the generator, so a README whose markup has
+    // drifted from its card fails. Every card in the Components group marks at least
+    // one region: a part with nothing to copy is not a part.
+    let snippetsChecked = 0;
+    {
+      const LFx = (s) => s.replace(/\r\n/g, '\n');
+      const byCardPath = new Map((exp.report.cards || []).map((c) => [c.path, c]));
+      for (const card of manifest.cards) {
+        const src = LFx(fs.readFileSync(path.join(DS, card.path), 'utf8'));
+        const opens = (src.match(/<!-- @dsSnippet\b/g) || []).length;
+        const closes = (src.match(/<!-- \/@dsSnippet -->/g) || []).length;
+        if (opens !== closes) fail(`EXPORT — ${card.path} opens ${opens} @dsSnippet region(s) and closes ${closes}; every region is closed by <!-- /@dsSnippet --> on a line of its own (check 4t-export).`);
+        const regions = [];
+        const lines = src.split('\n');
+        for (let i = 0; i < lines.length; i++) {
+          const open = /^\s*<!-- @dsSnippet name="([^"]+)" -->\s*$/.exec(lines[i]);
+          if (!open) continue;
+          let j = i + 1;
+          while (j < lines.length && !/^\s*<!-- \/@dsSnippet -->\s*$/.test(lines[j])) j++;
+          const body = lines.slice(i + 1, j);
+          const cut = Math.min(...body.filter((l) => l.trim()).map((l) => l.length - l.trimStart().length));
+          regions.push({ name: open[1], code: body.map((l) => l.slice(cut)).join('\n').replace(/\s+$/, '') });
+          i = j;
+        }
+        const c = byCardPath.get(card.path);
+        if (!c) continue;
+        const readme = LFx(exp.files[`components/${c.ident}/README.md`] || '');
+        if (card.group === 'Components' && regions.length === 0) fail(`EXPORT — ${card.path} is a Components card with no @dsSnippet region, so its exported README has no markup to copy (check 4t-export).`);
+        for (const r of regions) {
+          snippetsChecked++;
+          if (!readme.includes(`### ${r.name}\n\n\`\`\`html\n${r.code}\n\`\`\`\n`)) fail(`EXPORT — components/${c.ident}/README.md does not carry the "${r.name}" markup exactly as ${card.path} marks it (check 4t-export).`);
+        }
+      }
+      if (snippetsChecked === 0) fail('EXPORT — check 4t-export compared 0 markup snippets, so it cannot have failed on any (DECISIONS 006, 072).');
+    }
+
     const problems = ex.formatProblems(exp);
     for (const p of problems) fail(`EXPORT — the Design System export breaks the format: ${p} (check 4t-export).`);
 
@@ -770,7 +848,7 @@ const buildStale = [];
     const r = exp.report;
     out.push(`Design System export (check 4t-export): ${accounted} token(s) accounted for — ${r.carried.length} carried at the shipped value, ${r.dropped.length} dropped with a reason` +
       `${lost.length ? `, **${lost.length} lost**` : ''}${wrong.length ? `, **${wrong.length} wrong**` : ''}; ` +
-      `${r.styles.carried.length} type style(s) carried, ${r.styles.dropped.length} dropped; ${r.cards.length} card(s) + cover; ${examplesChecked} example(s) and tool(s) exported exactly as their sources; ` +
+      `${r.styles.carried.length} type style(s) carried, ${r.styles.dropped.length} dropped; ${r.cards.length} card(s) + cover; ${snippetsChecked} markup snippet(s) matching their cards; ${examplesChecked} example(s) and tool(s) exported exactly as their sources; ` +
       `${problems.length ? `**${problems.length} format problem(s)**` : 'inside the format\'s caps'}; ${currency}.\n`);
   }
 }
@@ -991,7 +1069,7 @@ const PAIRINGS = [
   // without anyone remembering to list it (DECISIONS 058).
   ...Object.keys(flat).filter((p) => /^semantic\.color\.status-[a-z]+$/.test(p)).map((p) => {
     const h = p.split('status-')[1];
-    return [`status pill, ${h}`, `--color-status-${h}-fg`, `--color-status-${h}`, 0.12];
+    return [`status pill, ${h}`, `--color-status-${h}-fg`, `--color-status-${h}`, PILL_TINT];
   }),
   ['status toggle badge',  '--color-status-emerald-fg', '--color-status-emerald', 0.10],
   ['action label, resting', '--color-action-fg',         '--color-action-bg',        1],
@@ -1181,7 +1259,7 @@ const SHARED = /^primitive\.color\.(neutral|ground-light|ground-dark|white|black
 const DOC_PAGES = [path.join(EXAMPLES, 'document', 'spec.html')];
 
 let brandLiterals = 0;
-for (const file of implFiles.concat(exampleFiles)) {
+for (const file of new Set(implFiles.concat(exampleFiles))) {
   if (!/\.(html|css)$/.test(file)) continue;
   const text = fs.readFileSync(file, 'utf8');
   text.split('\n').forEach((rawLine, i) => {
@@ -1338,8 +1416,10 @@ const lampColours = (decl) => {
  * from 0 to 1). build.js turns them into .light-table's opaque layers. Shared by 4j, 4p,
  * 4r and the §3.5 palette check, so all four read one declaration the same way.
  */
-const LAMP_KEYS = ['a', 'b', 'c'];
-const LAMP_DECL = /--lamp-([abc])-(color|opacity)\s*:\s*([^;]+)/g;
+// The lamps the profile sizes, in its order. Not a fixed three: the count may grow (DECISIONS 076).
+const LAMP_KEYS = keys((((tokens.semantic.lamp || {}).$extensions || {})['design.vellum.profile'] || {}).size || {});
+if (!LAMP_KEYS.length) fail('GRAMMAR §3.5 — the profile on semantic.lamp sizes no lamps, so no lamp check can read one (DECISIONS 064, 076).');
+const LAMP_DECL = /--lamp-([a-z])-(color|opacity)\s*:\s*([^;]+)/g;
 
 /** A lamp token's raw value for one mode: `semantic.lamp.<k>-<prop>`. */
 const systemLamp = (k, prop, mode) => {
@@ -1368,7 +1448,7 @@ const lampOpacity = (v) => {
 const lampDeclsIn = (rawText) => {
   // Most files declare no lamp. The block scan below is slow on long brace-free text, so
   // they return here.
-  if (!/--lamp-[abc]-(?:color|opacity)\s*:/.test(rawText)) return [];
+  if (!/--lamp-[a-z]-(?:color|opacity)\s*:/.test(rawText)) return [];
   const keep = (s) => s.replace(/[^\n]/g, '');
   const text = rawText
     .replace(/GENERATED:TOKENS:START[\s\S]*?GENERATED:TOKENS:END/g, keep)
@@ -1376,12 +1456,18 @@ const lampDeclsIn = (rawText) => {
     .replace(/\/\*[\s\S]*?\*\//g, keep);
   const lineAt = (i) => text.slice(0, i).split('\n').length;
   const decls = [];
-  for (const m of text.matchAll(/([^{}]*)\{([^{}]*--lamp-[abc]-(?:color|opacity)[^{}]*)\}/g)) {
-    const selector = m[1].split(/[;}]/).pop();
+  // Each innermost block whose body names a lamp. Its selector is the text back to the brace
+  // before it. (One regex holding both, ([^{}]*)\{...\}, backtracks quadratically over every
+  // brace-free run and cost about half a second a pass; this finds the same blocks.)
+  for (const m of text.matchAll(/\{([^{}]*)\}/g)) {
+    if (!/--lamp-[a-z]-(?:color|opacity)/.test(m[1])) continue;
+    const open = m.index;
+    const from = open === 0 ? 0 : Math.max(text.lastIndexOf('{', open - 1), text.lastIndexOf('}', open - 1)) + 1;
+    const selector = text.slice(from, open).split(/[;}]/).pop();
     const modes = /\[data-theme=["']?dark["']?\]/.test(selector) ? ['dark']
       : /(^|[\s,]):root\b|(^|[\s,])html\b/.test(selector) ? ['light'] : ['light', 'dark'];
-    const bodyStart = m.index + m[0].indexOf('{') + 1;
-    for (const d of m[2].matchAll(LAMP_DECL)) {
+    const bodyStart = open + 1;
+    for (const d of m[1].matchAll(LAMP_DECL)) {
       decls.push({ k: d[1], prop: d[2], value: d[3].trim(), modes, line: lineAt(bodyStart + d.index), inline: false });
     }
   }
@@ -1521,6 +1607,205 @@ if (!lampBounds) {
   }
   if (coloursHeld === 0) fail('GRAMMAR §3.5 — the lamp colour check held 0 colours to opaque, so it could not have failed on anything (DECISIONS 006, 064).');
 }
+
+/*
+ * 4f-lamps. Text and control edges are measured against the lamps, not only the plain canvas
+ * (DECISIONS 076, the owner's ruling 9 of 2026-11-21). 4f measures every pairing on a sheet laid
+ * over the plain canvas. The lamps are behind every page, and they eat that margin: muted text
+ * measured 4.68:1 on the canvas and 3.88:1 on the buttons card, over lamp A's peak. Four parts:
+ *
+ *   1. The window. Every lamp set, the system's and each page's or site's that repoints one, is
+ *      drawn from its tokens (build.js fieldWorst: the same stops the layers are written from) at
+ *      nine window shapes. Its worst point, the darkest in light and the brightest in dark, must
+ *      stay inside semantic.lamp's design.vellum.window. Any number of lamps.
+ *   2. The edge. Every text role and the control edge, on the bare field and on each sheet, at the
+ *      window's edge. A solved role must reach its target there; any other text role, AA.
+ *   3. The lamps themselves. The same, against each lamp set's actual worst colour, not a grey.
+ *   4. The steps. Primary, secondary and muted text stay three steps at the window's edge, each
+ *      at least STEP_L L* from the next, so solving one cannot merge it into another.
+ *
+ * Nothing here can pass on an empty comparison (DECISIONS 006).
+ */
+const windowRows = [];
+{
+  const C = BUILD.colour;
+  const bflat = BUILD.flatten(tokens);
+  const win = BUILD.lampWindow(tokens);
+  // Each text step at least this far from the next, in both modes. The owner ruled for three
+  // clearly distinct steps; dark's secondary-to-muted gap is 5.9 L* and light's 6.1 (DECISIONS 076).
+  const STEP_L = 5;
+  const STATUS_PATHS = Object.keys(flat).filter((p) => /^semantic\.color\.status-[a-z]+$/.test(p));
+  const EDGE_ROLE = '--color-action-border';
+  const TEXT_ROLES = ['--color-text-primary', '--color-text-secondary', '--color-text-muted'];
+  const targetOf = (name) => { const s = SOLVED[pathOf[name]]; return s ? s.target : null; };
+  const shipped = (name, mode) => String(readRoleIn(mode === 'dark', name));
+  // What a mode's surfaces flatten to over a field: from the build's own reader, fed the shipped values.
+  const surfaces = (field, mode) => BUILD.surfacesOver(field, flat, mode);
+  let measured = 0;
+  const measureOn = (where, field, mode, rows) => {
+    for (const [onWhat, bg] of surfaces(field, mode)) {
+      for (const name of TEXT_ROLES) {
+        const fg = C.parseColour(shipped(name, mode));
+        if (!fg || fg.a !== 1) { fail(`CONTRAST — ${name} in ${mode} is ${JSON.stringify(shipped(name, mode))}, not an opaque colour, so it cannot be measured against the lamps (DECISIONS 076)`); continue; }
+        const need = targetOf(name) && SOLVED[pathOf[name]].modes.includes(mode) ? targetOf(name) : AA;
+        const v = C.contrastOf(fg.rgb, bg);
+        measured++;
+        if (v < need - 1e-9) {
+          fail(`CONTRAST — ${name} on ${onWhat} over ${where} in ${mode}: ${v.toFixed(2)}:1, below ${need}:1 (DECISIONS 076)`);
+          driftRows.push(`| ${name} on ${onWhat}, ${where} | ${mode} | \`${v.toFixed(2)}:1\` | \`>= ${need}\` |`);
+        }
+        if (rows && name === '--color-text-muted') rows.push(['muted', onWhat, v]);
+      }
+      // A control sits on a field or a sheet; the nav holds controls too.
+      const edge = C.flattenOver(shipped(EDGE_ROLE, mode), bg);
+      const need = targetOf(EDGE_ROLE) || 3;
+      const v = edge ? C.contrastOf(edge, bg) : NaN;
+      if (!Number.isFinite(v)) { fail(`CONTRAST — ${EDGE_ROLE} in ${mode} does not composite to a colour over ${where}`); continue; }
+      measured++;
+      if (v < need - 1e-9) {
+        fail(`CONTRAST — the control edge on ${onWhat} over ${where} in ${mode}: ${v.toFixed(2)}:1, below ${need}:1 (${EDGE_ROLE}; DECISIONS 034, 076)`);
+        driftRows.push(`| control edge on ${onWhat}, ${where} | ${mode} | \`${v.toFixed(2)}:1\` | \`>= ${need}\` |`);
+      }
+      if (rows) rows.push(['edge', onWhat, v]);
+      // The tinted state pill: its -fg text on PILL_TINT of its status over this surface. Solved to its
+      // target like muted text, and held to it here (DECISIONS 076).
+      for (const p of STATUS_PATHS) {
+        const tint = C.parseColour(shipped(cssName(p), mode)), fg = C.parseColour(shipped(`${cssName(p)}-fg`, mode));
+        if (!tint || !fg) { fail(`CONTRAST — ${cssName(p)}-fg in ${mode} cannot be measured on its tint (DECISIONS 076)`); continue; }
+        const pv = C.contrastOf(fg.rgb, C.overRgb(tint.rgb, PILL_TINT, bg));
+        const pneed = targetOf(`${cssName(p)}-fg`) || AA;
+        measured++;
+        if (pv < pneed - 1e-9) {
+          fail(`CONTRAST — ${cssName(p)}-fg on its pill, on ${onWhat} over ${where} in ${mode}: ${pv.toFixed(2)}:1, below ${pneed}:1 (DECISIONS 076)`);
+          driftRows.push(`| ${cssName(p)}-fg pill on ${onWhat}, ${where} | ${mode} | \`${pv.toFixed(2)}:1\` | \`>= ${pneed}\` |`);
+        }
+        if (rows) rows.push(['pill', onWhat, pv]);
+      }
+    }
+  };
+
+  if (!win) {
+    fail('GRAMMAR §3.5 — semantic.lamp declares no design.vellum.window, so nothing bounds how far the lamps move the field, and the solved roles have no edge to be solved against (DECISIONS 076).');
+  } else {
+    const edgeOf = (mode) => (mode === 'light' ? win.light : win.dark);
+
+    // 2. At the window's edge.
+    const atEdge = {};
+    for (const mode of ['light', 'dark']) {
+      atEdge[mode] = [];
+      measureOn(`the window's edge (L* ${edgeOf(mode)})`, C.greyAt(edgeOf(mode)), mode, atEdge[mode]);
+    }
+
+    // 4. The steps, at the window's edge.
+    for (const mode of ['light', 'dark']) {
+      const field = C.greyAt(edgeOf(mode));
+      const steps = TEXT_ROLES.map((name) => {
+        const fg = C.parseColour(shipped(name, mode));
+        return fg && { name, L: C.lStar(fg.rgb), ratio: C.contrastOf(fg.rgb, field) };
+      });
+      if (steps.some((s) => !s)) continue;
+      for (let i = 1; i < steps.length; i++) {
+        const a = steps[i - 1], b = steps[i];
+        if (!(a.ratio > b.ratio) || Math.abs(a.L - b.L) < STEP_L) {
+          fail(`GRAMMAR §2.6 — ${b.name} is not a step below ${a.name} in ${mode}: L* ${b.L.toFixed(1)} against ${a.L.toFixed(1)}, ${b.ratio.toFixed(2)}:1 against ${a.ratio.toFixed(2)}:1 at the window's edge. Text keeps three steps, each at least ${STEP_L} L* from the next (DECISIONS 076).`);
+          driftRows.push(`| ${b.name} below ${a.name} | ${mode} | \`${Math.abs(a.L - b.L).toFixed(1)} L*\` | \`>= ${STEP_L} L*\` |`);
+        }
+      }
+      windowRows.push(`| Text steps, ${mode} | ${steps.map((s) => `${s.name.replace('--color-text-', '')} L* ${s.L.toFixed(1)} (${s.ratio.toFixed(2)}:1)`).join(', ')} |`);
+    }
+    for (const mode of ['light', 'dark']) {
+      const worst = (kind) => Math.min(...atEdge[mode].filter((r) => r[0] === kind).map((r) => r[2]));
+      windowRows.push(`| At the window's edge, ${mode} (L* ${edgeOf(mode)}) | muted text worst ${worst('muted').toFixed(2)}:1, control edge worst ${worst('edge').toFixed(2)}:1, state pill text worst ${worst('pill').toFixed(2)}:1 |`);
+    }
+
+    // 1 and 3. Every lamp set.
+    const systemValueOf = (name, mode) => {
+      const p = pathOf[name];
+      if (!p || !flat[p]) return undefined;
+      const ext = flat[p].$extensions && flat[p].$extensions[MODE_EXT];
+      return String(resolve(mode === 'dark' && ext && ext.dark !== undefined ? ext.dark : flat[p].$value));
+    };
+    const colourOf = (value, own, mode) => {
+      // A lamp the page leaves on the system's default still names its token: {semantic.brand.1}.
+      let v = String(/^\{[^{}]+\}$/.test(String(value).trim()) ? resolve(String(value).trim()) : value).trim();
+      for (let i = 0; i < 8; i++) {
+        const m = /^var\(\s*(--[a-z0-9-]+)\s*(?:,[^)]*)?\)$/i.exec(v);
+        if (!m) break;
+        const next = own[m[1]] !== undefined ? own[m[1]] : systemValueOf(m[1], mode);
+        if (next === undefined) return null;
+        v = String(next).trim();
+      }
+      const c = C.parseColour(v);
+      return c && c.a === 1 ? c.rgb : null;
+    };
+    const sets = [];
+    {
+      const lamps = {};
+      for (const mode of ['light', 'dark']) lamps[mode] = BUILD.systemLamps(tokens, bflat, mode);
+      sets.push({ where: 'semantic.lamp', lamps });
+    }
+    for (const file of styleFiles) {
+      if (/styles\.css$/.test(file)) continue;
+      const text = fs.readFileSync(file, 'utf8');
+      const decls = lampDeclsIn(text);
+      if (!decls.length) continue;
+      const own = {};
+      for (const m of text.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/(--[a-z0-9-]+)\s*:\s*([^;{}]+)/gi)) own[m[1]] = m[2].trim();
+      const shown = lampsShown(decls);
+      const lamps = { light: {}, dark: {} };
+      let readable = true;
+      for (const mode of ['light', 'dark']) for (const k of LAMP_KEYS) {
+        const rgb = colourOf(shown[mode][k].color.value, shown[mode][k].color.own ? own : {}, mode);
+        const op = lampOpacity(shown[mode][k].opacity.value);
+        if (op === 0) continue;
+        if (!rgb || op === null) {
+          readable = false;
+          fail(`GRAMMAR §3.5 — ${rel(file)} lamp ${k.toUpperCase()} in ${mode} cannot be drawn (colour ${JSON.stringify(shown[mode][k].color.value)}, opacity ${JSON.stringify(shown[mode][k].opacity.value)}), so it cannot be held to the window (DECISIONS 076).`);
+          continue;
+        }
+        lamps[mode][k] = { rgb, opacity: op };
+      }
+      if (readable) sets.push({ where: rel(file), lamps });
+    }
+    for (const set of sets) {
+      const cells = [];
+      for (const mode of ['light', 'dark']) {
+        const w = BUILD.fieldWorst(tokens, bflat, mode, set.lamps[mode]);
+        const out = mode === 'light' ? w.L < win.light - 1e-9 : w.L > win.dark + 1e-9;
+        if (out) {
+          fail(`GRAMMAR §3.5 — ${set.where} in ${mode}: the lamps reach L* ${w.L.toFixed(1)} (${C.rgbHex(w.rgb)}, ${w.at}), outside the window of L* ${mode === 'light' ? '>= ' + win.light : '<= ' + win.dark}. Lower the strongest lamp's opacity, or light it with a ${mode === 'light' ? 'lighter' : 'darker'} colour (DECISIONS 076).`);
+          driftRows.push(`| ${set.where} | lamp window (${mode}) | \`L* ${w.L.toFixed(1)}\` | \`${mode === 'light' ? '>= ' + win.light : '<= ' + win.dark}\` |`);
+        }
+        const rows = [];
+        measureOn(`${set.where}'s lamps`, w.rgb, mode, rows);
+        const worst = (kind) => Math.min(...rows.filter((r) => r[0] === kind).map((r) => r[2]));
+        cells.push(`${mode} L* ${w.L.toFixed(1)}${out ? ' **outside**' : ''}, muted ${worst('muted').toFixed(2)}:1, edge ${worst('edge').toFixed(2)}:1, pill ${worst('pill').toFixed(2)}:1`);
+      }
+      windowRows.push(`| \`${set.where}\` | ${cells.join('; ')} |`);
+    }
+    if (sets.length < 2) fail(`GRAMMAR §3.5 — the window check drew ${sets.length} lamp set(s); every site repoints its lamps, so the scan has stopped matching (DECISIONS 006, 076).`);
+  }
+  if (measured === 0) fail('CONTRAST — the check against the lamps measured nothing (DECISIONS 006, 076).');
+}
+
+// 4f-tint. The state pill's wash in styles.css is the tint the solve measured the -fg text on.
+// The stylesheet cannot read a solve, so its percentage is held to PILL_TINT here: change the
+// alpha in tokens.json and this fails until the rule follows (DECISIONS 076).
+{
+  const m = /\.tag-status\b[^{}]*\{[^{}]*?background\s*:\s*color-mix\(\s*in\s+srgb\s*,\s*var\(--status\)\s+([\d.]+)%\s*,\s*transparent\s*\)/
+    .exec(css.replace(/\/\*[\s\S]*?\*\//g, ''));
+  if (!m) {
+    fail('CONTRAST — styles.css has no `.tag-status { background: color-mix(in srgb, var(--status) N%, transparent) }`, so the state pill\'s tint cannot be held to the solve (DECISIONS 006, 076)');
+  } else if (Math.abs(Number(m[1]) / 100 - PILL_TINT) > 1e-9) {
+    fail(`CONTRAST — styles.css lays the state pill's tint at ${m[1]}%, but the status-*-fg roles are solved on ${+(PILL_TINT * 100).toFixed(4)}% (design.vellum.solve.on.alpha). Change one to match the other and rebuild (DECISIONS 076)`);
+    driftRows.push(`| .tag-status tint | styles.css | \`${m[1]}%\` | \`${+(PILL_TINT * 100).toFixed(4)}%\` |`);
+  }
+}
+out.push('## Against the lamps (check 4f-lamps)\n');
+out.push('Every lamp set\'s worst point, drawn from its tokens at nine window shapes, and the worst muted text and control edge over it, on the bare field and every sheet (DECISIONS 076).\n');
+out.push('| Where | Measured |');
+out.push('| :--- | :--- |');
+out.push(...windowRows, '');
 
 
 // 4l. the browser must be told the scheme, or it paints its own chrome light.
@@ -1732,7 +2017,7 @@ function traysNestedInCards(text, trayClasses) {
 // nothing. It now also recognises `.tray` wherever an element carries it, and reads
 // the examples as well (DECISIONS 023).
 let trayFiles = 0;
-for (const file of implFiles.concat(exampleFiles)) {
+for (const file of new Set(implFiles.concat(exampleFiles))) {
   if (!/\.(html|css)$/.test(file)) continue;
   const text = fs.readFileSync(file, 'utf8');
   const trayClasses = new Set();
@@ -2830,8 +3115,6 @@ const RENAME_LOG = [
   ['examples/deck/example-deck.html', '139', '[ SWISS TYPOGRAPHY & FROSTED HARDWARE ] → [ SWISS TYPOGRAPHY & FROSTED GLASS ]', 'Cover kicker'],
   ['examples/landing/index.html', '7', '<title>Universal Frosted Design System — Landing Starter</title> → Vellum — Landing Starter', 'Page title'],
   ['styles.css', '5', 'Default Light Mode (light mode) → generated light mode token block', 'Mode name'],
-  ['foundations/cmf.html', '116, 123', 'light mode → light mode', 'Mode name'],
-  ['foundations/cmf.html', '142, 149', 'dark mode → dark mode', 'Mode name'],
   ['readme.md', '62', 'light mode → light mode', 'Mode name'],
   ['examples/deck/example-deck.html', '238', 'Light & Dark Engine → light mode & dark mode Engine', 'Mode name'],
   ['examples/document/spec.html', '252', 'Light Value (light mode) → Light Value (light mode)', 'Mode name'],
@@ -3425,7 +3708,7 @@ grammarRows.push(
  */
 const wrappablePills = [];
 const pillsNotFound = [];
-for (const sel of ['.btn', '.tag-pill', '.tag']) {
+for (const sel of ['.btn', '.tag-pill']) {
   // The rule itself, at the start of a line. Unanchored, `.btn {` also matched inside
   // `.modal-actions .btn {`, and once the rule was written `.btn{` that was the one it
   // read. A selector not found at all used to pass without checking anything.
@@ -3438,6 +3721,82 @@ for (const p of wrappablePills) fail(`GRAMMAR §2.7 — ${p} can wrap; a capsule
 for (const p of pillsNotFound) fail(`GRAMMAR §2.7 — no \`${p} {\` rule at the start of a line in styles.css, so whether ${p} can wrap was not checked`);
 grammarRows.push(
   `| §2.7 | Capsules never wrap | ${wrappablePills.length + pillsNotFound.length === 0 ? 'pass' : '**' + wrappablePills.length + ' can wrap, ' + pillsNotFound.length + ' not found**'} | ${wrappablePills.concat(pillsNotFound).map((p) => '`' + p + '`').join(', ') || '—'} |`
+);
+
+/*
+ * §2.1 — a bracket mark opens and closes (DECISIONS 074).
+ *
+ * A `[+]` or `[-]` in a page's markup sits inside a button that carries aria-expanded, and
+ * in an element marked aria-hidden="true": the mark is what a sighted reader sees, and
+ * aria-expanded is what a screen reader hears. Read from source, outside scripts and styles,
+ * so a mark written by script alone is not seen here. The placeholder note, the bracket's
+ * other job, holds words and is not a mark.
+ */
+const bracketFaults = [];
+let bracketMarks = 0;
+for (const f of sourceFiles.filter((x) => /\.html$/.test(x) && (!implFiles.includes(x) || exampleFiles.includes(x)))) {
+  const text = fs.readFileSync(f, 'utf8')
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, '')
+    .replace(/(\s(?:on\w+|style))\s*=\s*"[^"]*"/gi, '$1=""');
+  let rest = text;
+  for (const m of text.matchAll(/<button\b([^>]*)>([\s\S]*?)<\/button>/gi)) {
+    const marks = [...m[2].matchAll(/\[[+-]\]/g)].length;
+    if (!marks) continue;
+    bracketMarks += marks;
+    rest = rest.replace(m[0], '');
+    if (!/\baria-expanded\s*=\s*"(?:true|false)"/.test(m[1])) bracketFaults.push(`${rel(f)}: a button holding ${m[2].match(/\[[+-]\]/)[0]} has no aria-expanded`);
+    const hidden = [...m[2].matchAll(/<(\w+)\b[^>]*aria-hidden\s*=\s*"true"[^>]*>\s*\[[+-]\]\s*<\/\1>/g)].length;
+    if (hidden < marks) bracketFaults.push(`${rel(f)}: a ${m[2].match(/\[[+-]\]/)[0]} mark inside a button is not in an aria-hidden element`);
+  }
+  for (const m of rest.matchAll(/\[[+-]\]/g)) {
+    bracketMarks++;
+    bracketFaults.push(`${rel(f)}: ${m[0]} outside a button; a bracket mark is the control of something that opens and closes`);
+  }
+}
+for (const b of bracketFaults) fail(`GRAMMAR §2.1 — ${b} (DECISIONS 074)`);
+grammarRows.push(
+  `| §2.1 | A bracket mark sits on a toggle that says whether it is open | ${bracketFaults.length === 0 ? 'pass (' + bracketMarks + ' marks)' : '**' + bracketFaults.length + '**'} | — |`
+);
+
+/*
+ * §2.1 — a heading stands on its own: no eyebrow (DECISIONS 075).
+ *
+ * An eyebrow is a small uppercase mono line directly above a heading. Read from source: a
+ * label (a class holding label or kicker, or a mono inline style) whose words are not a
+ * number, standing as the heading's immediate previous sibling, alone in its wrapper or with
+ * none. A label in a header row beside other items, a number such as `01 · TYPOGRAPHY` or
+ * `02 / 05`, and the DO / DON'T badges are not eyebrows and are not read. A heading is an
+ * `h1` to `h6`, a card or slide title div, or a display-face div. The check reads entities, a
+ * label the stylesheet capitalises, and an untinted `.tag-pill`. It cannot see a label nested
+ * two wrappers deep or with an inline child, a title in some other element, or a label whose
+ * words start with a digit ("3D PRINTING" reads as a number). It finds the plain case and
+ * cannot prove a page has none.
+ */
+const eyebrowFaults = [];
+let eyebrowPages = 0;
+for (const f of sourceFiles.filter((x) => /\.html$/.test(x) && (!implFiles.includes(x) || exampleFiles.includes(x)))) {
+  eyebrowPages++;
+  const blank = (s) => s.replace(/[^\n]/g, ' '); // keeps every line number true
+  const text = fs.readFileSync(f, 'utf8')
+    .replace(/<!--[\s\S]*?-->/g, blank)
+    .replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, blank);
+  // A heading is h1-h6, or a title div: a card-feature or slide title, or a display-face inline style.
+  const HEADING = '<(?:h([1-6])\\b|(?:div|p)\\b[^>]*(?:class\\s*=\\s*"[^"]*(?:card-feature-title|slide-title)|font-family:\\s*var\\(--font-display\\)))';
+  const re = new RegExp('(<(?:div|span)\\b[^>]*>\\s*)?<(div|span|p)\\b([^>]*)>([^<]{1,80})<\\/\\2>(\\s*<\\/(?:div|span)>)?\\s*' + HEADING, 'gi');
+  for (const m of text.matchAll(re)) {
+    if (m[5] && !m[1]) continue; // a label in a row beside other items, not alone above the heading
+    const words = m[4].replace(/&(?:amp|#38);/gi, '&').replace(/&[a-z]+;|&#\d+;/gi, ' ').trim();
+    const cls = (m[3].match(/class\s*=\s*"([^"]*)"/i) || [, ''])[1];
+    const isLabel = /\b(?:label|kicker|eyebrow)\b/i.test(cls) || /--font-mono/i.test(m[3]) || (/\btag-pill\b/i.test(cls) && !/\btag-(?:red|amber|emerald|cyan|purple|status)\b/i.test(cls));
+    const shownUpper = /\b(?:label|tag-pill)\b/i.test(cls) || /text-transform:\s*uppercase/i.test(m[3]); // the stylesheet capitalises it
+    if (!isLabel || /badge-/i.test(cls) || !/[A-Za-z]/.test(words) || (!shownUpper && /[a-z]/.test(words)) || /^[\d✓✕]/.test(words)) continue;
+    eyebrowFaults.push(`${rel(f)}:${text.slice(0, m.index).split('\n').length} "${words}" sits directly above a heading`);
+  }
+}
+for (const e of eyebrowFaults) fail(`GRAMMAR §2.1 — ${e}; a heading stands on its own, with no eyebrow (DECISIONS 075)`);
+grammarRows.push(
+  `| §2.1 | A heading stands on its own: no eyebrow | ${eyebrowFaults.length === 0 ? 'pass (' + eyebrowPages + ' pages read)' : '**' + eyebrowFaults.length + '**'} | — |`
 );
 
 /*
@@ -3907,7 +4266,7 @@ if (writeReport) fs.writeFileSync(reportPath, header.concat(out).join('\n'), 'ut
 
 console.log('=== Vellum: system validation ===');
 console.log(`  cards            ${manifest.cards.length}`);
-console.log(`  consumer sites   ${new Set(implFiles.map((f) => path.relative(IMPLEMENTATIONS, f).split(path.sep)[0])).size} (held to the same grammar)`);
+console.log(`  consumer sites   ${new Set(implFiles.map((f) => path.relative(f.startsWith(IMPLEMENTATIONS) ? IMPLEMENTATIONS : EXAMPLES, f).split(path.sep)[0])).size} (held to the same grammar)`);
 console.log(`  examples         ${manifest.examples.length}`);
 console.log(`  semantic roles   ${semanticPaths.length} (${dualCount} dual-mode)`);
 console.log(`  properties       ${definedProps.size} defined, ${usedBy.size} referenced`);

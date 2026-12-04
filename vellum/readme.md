@@ -2,7 +2,7 @@
 
 **Author**: Jonathan Hockaday
 **License**: MPL-2.0
-**Version**: 1.0.0-RC12
+**Version**: 1.0.0-RC13
 
 Swiss International Typographic Style, translucent vellum layering, and Dieter Rams functionalism, in
 light and dark modes.
@@ -31,16 +31,18 @@ vellum/
 ├── theme.json             # Theme summary for host tooling (checked against the tokens, rule 4r)
 ├── thumbnail.html         # Cover card
 │
-├── foundations/           # 12 cards — grammar, colour, type, sheets, spacing, icons,
-│                          #   wayfinding, anti-patterns, specimen, states, CMF, print
+├── foundations/           # 11 cards — grammar, colour, type, sheets, spacing, icons,
+│                          #   wayfinding, anti-patterns, specimen, states, print
 ├── components/            # 7 cards — buttons, console, cards, navigation, forms,
 │                          #   tables, dialogs
-└── examples/              # 5 examples to check output against — landing, dashboard, deck, pitch deck, spec sheet
+└── examples/              # 7 examples to check output against — landing, dashboard, deck, pitch deck, spec sheet, Field Notes, store
 ```
 
 `build.js`, `validate_system.js`, `verify.html` and `VERIFICATION.md` are repository tooling.
 They are not part of a synced design-system project, which carries the cards, the examples,
 `styles.css`, `derive_ramp.js` and the four specification files below.
+`export_design_system.js` lays those out as Claude's Design System format. That export has its
+own README, written for someone using Vellum without this repository: `design-system-readme.md`.
 
 The specification lives one level up in [`../spec/`](../spec/):
 
@@ -106,7 +108,8 @@ The full set is [`GRAMMAR.md`](../spec/GRAMMAR.md) §2. The ones broken most oft
    across modes. The five status colours (red, amber, emerald, cyan, purple) report live
    state only — never a button fill, never a headline. A project may recolour them within
    limits and add its own (GRAMMAR §3.9).
-2. **Pills are binary.** Untinted means category; tinted means live state.
+2. **A capsule is a button.** A category is a plain mono label; a state is a status dot
+   beside its word.
 3. **Hover is quiet.** Lift 2px; in light mode the edge brightens too. Never a glow.
 4. **The elevation ladder is fixed.** Rungs may be skipped, never reordered. A cavity is a
    hole, not a pane: opaque and unblurred.
@@ -115,7 +118,7 @@ The full set is [`GRAMMAR.md`](../spec/GRAMMAR.md) §2. The ones broken most oft
 
 And the one that makes this a system rather than a skin: **there is no required page
 shape.** Layout, section count, and composition are per-project. The landing example's
-ten-section structure is documented as [that example's anatomy](./examples/landing/ANATOMY.md),
+nine-section structure is documented as [that example's anatomy](./examples/landing/ANATOMY.md),
 not as a rule.
 
 ---

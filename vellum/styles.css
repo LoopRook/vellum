@@ -88,8 +88,8 @@
   --color-surface-sunken: #0F172A;
   --color-surface-document: #FFFFFF;
   --color-text-primary: #0F172A;
-  --color-text-secondary: #475569;
-  --color-text-muted: #5F7086;
+  --color-text-secondary: #3F4D61;
+  --color-text-muted: #4C5C71;
   --color-text-ghost: rgba(15, 23, 42, 0.15);
   --color-text-document: #0F172A;
   --color-text-on-sunken: #FFFFFF;
@@ -105,7 +105,7 @@
   --color-action-bg-hover: #1E293B;
   --color-action-bg-active: #0F172A;
   --color-action-fg: #FFFFFF;
-  --color-action-border: rgba(0, 0, 0, 0.42);
+  --color-action-border: rgba(0, 0, 0, 0.49);
   --color-divider: rgba(0, 0, 0, 0.06);
   --color-rule-strong: rgba(0, 0, 0, 0.4);
   --color-rule-document: #0F172A;
@@ -120,14 +120,14 @@
   --color-status-emerald: #13B37D;
   --color-status-cyan: #00ADCA;
   --color-status-purple: #B68AEB;
-  --color-status-red-fg: #A94F4A;
-  --color-status-amber-fg: #965E00;
-  --color-status-emerald-fg: #007A53;
-  --color-status-cyan-fg: #007589;
-  --color-status-purple-fg: #7D5AA6;
+  --color-status-red-fg: #98403C;
+  --color-status-amber-fg: #864F00;
+  --color-status-emerald-fg: #006944;
+  --color-status-cyan-fg: #006478;
+  --color-status-purple-fg: #6F4C97;
   --color-doc-affirm: #13B37D;
   --color-doc-negate: #EF4444;
-  --color-accent: #38BDF8;
+  --color-accent: var(--brand-1);
 
   /* semantic · elevation */
   --elevation-stage: 0 20px 50px rgba(0, 0, 0, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.95);
@@ -277,8 +277,8 @@
   --color-surface-sunken: #0B0C0D;
   --color-surface-document: #0F1218;
   --color-text-primary: #FFFFFF;
-  --color-text-secondary: #94A3B8;
-  --color-text-muted: #75859B;
+  --color-text-secondary: #A1B1C6;
+  --color-text-muted: #91A1B8;
   --color-text-ghost: rgba(255, 255, 255, 0.18);
   --color-text-document: #F8FAFC;
   --color-text-on-sunken: #FFFFFF;
@@ -294,7 +294,7 @@
   --color-action-bg-hover: #FFFFFF;
   --color-action-bg-active: #C6C6C6;
   --color-action-fg: #000000;
-  --color-action-border: rgba(255, 255, 255, 0.33);
+  --color-action-border: rgba(255, 255, 255, 0.41);
   --color-divider: rgba(255, 255, 255, 0.08);
   --color-rule-strong: rgba(255, 255, 255, 0.4);
   --color-rule-document: rgba(255, 255, 255, 0.2);
@@ -309,14 +309,14 @@
   --color-status-emerald: #13B37D;
   --color-status-cyan: #00ADCA;
   --color-status-purple: #B68AEB;
-  --color-status-red-fg: #F07B74;
-  --color-status-amber-fg: #D98E1E;
-  --color-status-emerald-fg: #13B37D;
-  --color-status-cyan-fg: #00ADCA;
-  --color-status-purple-fg: #B68AEB;
+  --color-status-red-fg: #FA847C;
+  --color-status-amber-fg: #E2972C;
+  --color-status-emerald-fg: #27BC85;
+  --color-status-cyan-fg: #1CB5D2;
+  --color-status-purple-fg: #C093F5;
   --color-doc-affirm: #13B37D;
   --color-doc-negate: #EF4444;
-  --color-accent: #38BDF8;
+  --color-accent: var(--brand-1);
 
   /* semantic · elevation (Dark) */
   --elevation-stage: 0 0px 0px rgba(0, 0, 0, 0), inset 0 1px 0 rgba(255, 255, 255, 0);
@@ -752,6 +752,26 @@ code, kbd, samp, pre, .literal, .unit { text-transform: none !important; }
   border-color: var(--color-action-bg);
 }
 
+/* A row of page controls that holds the mode toggle is persistent chrome (GRAMMAR §2.9): it
+   stays in reach while the page scrolls under it. The row itself lets the page through; its
+   controls take the nav density, because they pass over whatever the page scrolls beneath
+   them (GRAMMAR §3.6, DECISIONS 076). */
+.theme-toggle-row,
+.print-action-bar {
+  position: sticky;
+  top: var(--space-3);
+  z-index: 5;
+  pointer-events: none;
+}
+.theme-toggle-row { display: flex; justify-content: flex-end; margin-bottom: var(--space-4); }
+.theme-toggle-row > *,
+.print-action-bar > * {
+  pointer-events: auto;
+  background-color: var(--color-surface-nav);
+  backdrop-filter: blur(var(--blur-nav));
+  -webkit-backdrop-filter: blur(var(--blur-nav));
+}
+
 /* Row 2 & Row 3 Secondary Chip (Dark Outline on Light Background) */
 .btn-chip {
   padding: 5px 9px;
@@ -833,7 +853,9 @@ code, kbd, samp, pre, .literal, .unit { text-transform: none !important; }
 }
 
 /* ==========================================================================
-   Pill Badges & Tags (Canonical Rule: Capsule Radius 100px)
+   Tags and States
+   A category tag is a plain mono label: no edge, no fill, no padding. The capsule
+   belongs to buttons (GRAMMAR §2.7, §2.8; DECISIONS 074).
    ========================================================================== */
 .tag-pill {
   display: inline-flex;
@@ -844,21 +866,40 @@ code, kbd, samp, pre, .literal, .unit { text-transform: none !important; }
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
-  padding: 4px 12px;
-  border-radius: var(--radius-pill);
+  padding: 0;
   font-family: var(--font-mono);
   font-size: var(--type-label);
   font-weight: var(--weight-bold);
   letter-spacing: var(--tracking-mono);
   text-transform: uppercase;
   background: transparent;
-  border: 1px solid var(--color-action-border);
+  border: 0;
   color: var(--color-text-secondary);
 }
 
-/* Semantic Status Tints
+/* A state: a status dot beside the word that names it. The dot carries the colour; the
+   word stays in ordinary ink, never the status hue. This is the default way to show a
+   state, alone or in a column (GRAMMAR §2.5, §2.7; DECISIONS 074). */
+.status-word {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: var(--type-label);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-mono);
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+
+/* Tinted state pill: allowed, not the default (DECISIONS 074). A state is a dot and its
+   word (.status-word above); this capsule stays defined for a project that has a reason
+   to want it, and is the one place a tag keeps the capsule.
    One paint for every status. Each status class sets two component-scoped properties,
    --status and --status-fg, to its pair of roles; the wash, border and text come from them.
+   The wash's percentage is the tint the -fg roles are solved on (design.vellum.solve.on.alpha
+   in tokens.json); check 4f-tint fails if the two disagree (DECISIONS 076).
    A project adds a status (GRAMMAR §3.9) with one such rule of its own, used beside the
    tag-status class. */
 .tag-pill.tag-status, .tag-status,
@@ -867,6 +908,8 @@ code, kbd, samp, pre, .literal, .unit { text-transform: none !important; }
 .tag-pill.tag-emerald, .tag-emerald,
 .tag-pill.tag-cyan, .tag-cyan,
 .tag-pill.tag-purple, .tag-purple {
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--status) 12%, transparent);
   color: var(--status-fg);
   border: 1px solid color-mix(in srgb, var(--status) 30%, transparent);
@@ -891,27 +934,6 @@ code, kbd, samp, pre, .literal, .unit { text-transform: none !important; }
 .tag-purple {
   --status: var(--color-status-purple);
   --status-fg: var(--color-status-purple-fg);
-}
-
-.tag-pill.tag-neutral, .tag-neutral {
-  background: var(--color-wash-active);
-  color: var(--color-text-muted);
-  border: 1px solid var(--color-action-border);
-}
-
-/* Legacy tag alias */
-.tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  white-space: nowrap;
-  padding: 4px 12px;
-  border-radius: var(--radius-pill);
-  font-family: var(--font-mono);
-  font-size: var(--type-label);
-  font-weight: var(--weight-bold);
-  letter-spacing: var(--tracking-mono);
-  text-transform: uppercase;
 }
 
 /* ==========================================================================
@@ -1185,7 +1207,7 @@ code, kbd, samp, pre, .literal, .unit { text-transform: none !important; }
   font-weight: var(--weight-headline);
   line-height: 1;
   color: var(--color-text-primary);
-  letter-spacing: var(--tracking-statement);
+  letter-spacing: var(--tracking-display);
   display: flex;
   align-items: baseline;
   justify-content: center;
@@ -1203,60 +1225,6 @@ code, kbd, samp, pre, .literal, .unit { text-transform: none !important; }
   display: flex;
   justify-content: flex-end;
   gap: 10px;
-}
-
-/* ==========================================================================
-   Full-Bleed Stats Grid
-   ========================================================================== */
-.stats-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  align-items: center;
-  text-align: center;
-}
-
-.stat-item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  padding: 0 24px;
-  border-right: 1px solid var(--color-divider);
-}
-
-.stat-item:last-child {
-  border-right: none;
-}
-
-.stat-num {
-  font-family: var(--font-display);
-  font-size: clamp(36px, 4.5vw, 60px);
-  font-weight: var(--weight-headline);
-  line-height: 1;
-  letter-spacing: var(--tracking-statement);
-  color: var(--color-text-primary);
-  display: flex;
-  align-items: baseline;
-  justify-content: center;
-}
-
-.stat-unit {
-  font-family: var(--font-mono); text-transform: uppercase;
-  font-size: var(--type-lead);
-  font-weight: var(--weight-bold);
-  color: var(--color-text-muted);
-  margin-left: 3px;
-}
-
-@media (max-width: 860px) {
-  .stats-grid {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 28px 16px;
-  }
-  .stat-item {
-    padding: 0;
-    border-right: none;
-  }
 }
 
 /* ==========================================================================
@@ -1653,7 +1621,9 @@ code, kbd, samp, pre, .literal, .unit { text-transform: none !important; }
   .table-container,
   .spec-drawer-card,
   .telemetry-bar,
-  .input {
+  .input,
+  .theme-toggle-row > *,
+  .print-action-bar > * {
     background: var(--color-surface-solid);
   }
 
@@ -1707,7 +1677,6 @@ code, kbd, samp, pre, .literal, .unit { text-transform: none !important; }
   /* Physical Hairline Card & Console Borders (0.5pt to 1pt) */
   .card,
   .console-card,
-  .cmf-card,
   .states-table-wrap,
   .doc-sheet {
     background: var(--print-paper) !important;

@@ -136,10 +136,14 @@ const isDualMode = (p) => DUAL_MODE_GROUPS.some((g) => p.startsWith(g));
 // would otherwise resolve to the hex; it is emitted as var(--brand-n) instead, so a project
 // that repoints a brand colour moves the lamp lit by it, as the old gradient string did
 // (GRAMMAR §3.5, DECISIONS 046, 064).
-const KEEPS_LINK = /^semantic\.lamp\.[a-z]+-color$/;
+// The accent keeps it too: it is a brand colour by name, so a project that repoints
+// --brand-1 moves the accent with it, as the rules have always said it does (DECISIONS 047,
+// 076). Before 076 it resolved to the hex, and a new brand left Vellum's sky behind.
+const KEEPS_LINK = /^semantic\.lamp\.[a-z]+-color$|^semantic\.color\.accent$/;
 
-/** The value a token is emitted with, for one mode. */
-function emitValue(p, token, flat, mode) {
+/** The value a token is emitted with, for one mode. A solved role emits its solved value. */
+function emitValue(p, token, flat, mode, solved = {}) {
+  if (solved[p]) return solved[p][mode];
   if (KEEPS_LINK.test(p)) {
     const ext = token.$extensions && token.$extensions[MODE_EXT];
     const raw = mode === 'dark' && ext && ext.dark !== undefined ? ext.dark : token.$value;
@@ -332,6 +336,291 @@ function renderLamps(source, flat) {
   ].join('\n');
 }
 
+/* ============================================================================
+   Readable roles, solved at the edge of the lamp window (DECISIONS 076)
+   ----------------------------------------------------------------------------
+   The lamps darken the light table in light mode and brighten it in dark. The
+   window on semantic.lamp bounds how far: no point of the field darker than
+   L* 88 in light, none brighter than L* 20 in dark. Every lamp set the
+   validator sees must stay inside it, at every width it measures.
+
+   A role that carries `design.vellum.solve` is not set by hand. Its $value (and
+   dark value) is a seed: for a colour, its OKLCH hue and chroma are kept and only
+   its lightness moves; for a translucent edge, its ink is kept and only its
+   opacity moves. The build moves it until the role reaches its target contrast
+   against the window's edge: the worst point any lamp set may put behind it. It
+   is solved once per mode, so every palette inside the window ships the same
+   value, and a new palette needs no new decision.
+
+   Contrast depends only on luminance, and L* is a function of luminance, so a
+   grey at the window's edge stands for every colour at that edge. The solve
+   checks the bare field and every sheet composited over it and keeps the worst.
+   ========================================================================== */
+
+const SOLVE_EXT = 'design.vellum.solve';
+const WINDOW_EXT = 'design.vellum.window';
+
+const hexRgb = (h) => { const s = String(h).trim().replace('#', ''); return [0, 2, 4].map((i) => parseInt(s.slice(i, i + 2), 16)); };
+const rgbHex = (c) => '#' + c.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('').toUpperCase();
+const linC = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+const delinC = (v) => { v = Math.max(0, Math.min(1, v)); return 255 * (v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055); };
+const lumY = (c) => 0.2126 * linC(c[0]) + 0.7152 * linC(c[1]) + 0.0722 * linC(c[2]);
+const contrastOf = (a, b) => { const x = lumY(a), y = lumY(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+const lStarOfY = (y) => 116 * (y > 216 / 24389 ? Math.cbrt(y) : (24389 / 27 * y + 16) / 116) - 16;
+const lStar = (c) => lStarOfY(lumY(c));
+const yOfLStar = (L) => { const f = (L + 16) / 116; return L > 8 ? f * f * f : L * 27 / 24389; };
+/** A neutral grey (8-bit channels, unrounded) at a given L*. */
+const greyAt = (L) => { const v = delinC(yOfLStar(L)); return [v, v, v]; };
+const overRgb = (fg, a, bg) => [0, 1, 2].map((i) => a * fg[i] + (1 - a) * bg[i]);
+/** rgba()/rgb()/#hex to { rgb, a }, or null. */
+function parseColour(v) {
+  const s = String(v).trim();
+  const m = /^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[,\s/]+([\d.]+%?))?\s*\)$/i.exec(s);
+  if (m) {
+    const a = m[4] === undefined ? 1 : /%$/.test(m[4]) ? parseFloat(m[4]) / 100 : parseFloat(m[4]);
+    return { rgb: [+m[1], +m[2], +m[3]], a };
+  }
+  if (/^#[0-9a-f]{6}$/i.test(s)) return { rgb: hexRgb(s), a: 1 };
+  if (/^#[0-9a-f]{3}$/i.test(s)) return { rgb: s.slice(1).split('').map((x) => parseInt(x + x, 16)), a: 1 };
+  return null;
+}
+/** A colour (any parseColour form) laid over an opaque backdrop. */
+const flattenOver = (v, under) => { const c = parseColour(v); return c ? overRgb(c.rgb, c.a, under) : null; };
+
+function rgbOklch(c) {
+  const [r, g, b] = c.map(linC);
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  const L = 0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s;
+  const A = 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s;
+  const B = 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s;
+  return [L, Math.hypot(A, B), Math.atan2(B, A)];
+}
+function oklchRgb(L, C, h) {
+  const A = C * Math.cos(h), B = C * Math.sin(h);
+  const l = Math.pow(L + 0.3963377774 * A + 0.2158037573 * B, 3);
+  const m = Math.pow(L - 0.1055613458 * A - 0.0638541728 * B, 3);
+  const s = Math.pow(L - 0.0894841775 * A - 1.2914855480 * B, 3);
+  return [
+    4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+    -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s,
+  ].map(delinC);
+}
+
+/**
+ * The lightest (light mode) or darkest (dark mode) hex on the seed's hue and chroma that
+ * reaches `target` against every backdrop. Text darkens toward its target in light mode and
+ * lightens in dark. Rounded to 8 bits the way CSS sees it, and nudged on if rounding fell short.
+ */
+function solveText(seedHex, backdrops, target, mode) {
+  const [, C, h] = rgbOklch(hexRgb(seedHex));
+  const worst = (rgb) => Math.min(...backdrops.map((b) => contrastOf(rgb, b)));
+  let lo = 0, hi = 1;
+  for (let i = 0; i < 60; i++) {
+    const mid = (lo + hi) / 2;
+    const ok = worst(oklchRgb(mid, C, h)) >= target;
+    if (mode === 'light') { if (ok) lo = mid; else hi = mid; } else if (ok) hi = mid; else lo = mid;
+  }
+  let L = mode === 'light' ? lo : hi;
+  let hex = rgbHex(oklchRgb(L, C, h));
+  for (let i = 0; i < 200 && worst(hexRgb(hex)) < target; i++) {
+    L += mode === 'light' ? -0.001 : 0.001;
+    hex = rgbHex(oklchRgb(L, C, h));
+  }
+  return hex;
+}
+
+/** The smallest opacity, in hundredths, at which the seed's ink reaches `target` over every backdrop. */
+function solveEdge(inkRgb, backdrops, target) {
+  for (let i = 0; i <= 100; i++) {
+    const a = i / 100;
+    if (backdrops.every((b) => contrastOf(overRgb(inkRgb, a, b), b) >= target)) return a;
+  }
+  return null;
+}
+
+/** The window declared on semantic.lamp: { light: { darkest }, dark: { brightest } }, as L*. */
+function lampWindow(source) {
+  const ext = (((source.semantic || {}).lamp || {}).$extensions || {})[WINDOW_EXT];
+  if (!ext || !ext.light || !ext.dark || typeof ext.light.darkest !== 'number' || typeof ext.dark.brightest !== 'number') return null;
+  return { light: ext.light.darkest, dark: ext.dark.brightest };
+}
+
+/** The surfaces text and controls sit on, flattened over a backdrop, as [label, rgb]. */
+function surfacesOver(field, flat, mode) {
+  const role = (n) => resolveMode(flat[`semantic.color.${n}`], flat, mode);
+  const sheet = flattenOver(role('surface'), field);
+  return [
+    ['the bare field', field],
+    ['a sheet', sheet],
+    ['a tray', sheet && flattenOver(role('surface-raised'), sheet)],
+    ['the nav sheet', flattenOver(role('surface-nav'), field)],
+  ].filter((s) => s[1]);
+}
+
+/**
+ * Every solved role, per mode: { [path]: { light, dark, target, seed: { light, dark } } }.
+ * The light and dark values are what the build emits. Throws BuildError when a solve cannot be made.
+ */
+function solveRoles(source, flat) {
+  const solved = {};
+  const paths = Object.keys(flat).filter((p) => p.startsWith('semantic.') && flat[p].$extensions && flat[p].$extensions[SOLVE_EXT]);
+  if (!paths.length) return solved;
+  const win = lampWindow(source);
+  if (!win) throw new BuildError(`semantic.lamp declares no ${WINDOW_EXT}, so the solved roles have nothing to be solved against.`, [`It needs { light: { darkest: <L*> }, dark: { brightest: <L*> } } (DECISIONS 076).`]);
+  const problems = [];
+  for (const p of paths) {
+    const spec = flat[p].$extensions[SOLVE_EXT];
+    const modes = spec.modes || ['light', 'dark'];
+    const entry = { kind: spec.kind, target: spec.target, on: spec.on, modes, seed: {}, light: undefined, dark: undefined };
+    for (const mode of ['light', 'dark']) {
+      const seed = String(resolveMode(flat[p], flat, mode));
+      entry.seed[mode] = seed;
+      if (!modes.includes(mode)) { entry[mode] = seed; continue; }
+      // A target is one number for both modes, or { light, dark }.
+      const target = typeof spec.target === 'number' ? spec.target : (spec.target || {})[mode];
+      if (typeof target !== 'number') { problems.push(`${p} (${mode}): ${SOLVE_EXT}.target is not a number`); continue; }
+      const field = greyAt(mode === 'light' ? win.light : win.dark);
+      let backdrops = surfacesOver(field, flat, mode).map((s) => s[1]);
+      // Text on a tint (a status pill's -fg) is solved against the tint laid over every surface.
+      if (spec.on) {
+        const tintRef = /^\{([a-z0-9.-]+)\}$/i.exec(String(spec.on.tint || ''));
+        const tint = tintRef && flat[tintRef[1]] ? parseColour(resolveMode(flat[tintRef[1]], flat, mode)) : null;
+        if (!tint || typeof spec.on.alpha !== 'number') { problems.push(`${p} (${mode}): ${SOLVE_EXT}.on needs a tint reference and an alpha`); continue; }
+        backdrops = backdrops.map((b) => overRgb(tint.rgb, spec.on.alpha, b));
+      }
+      const c = parseColour(seed);
+      if (!c) { problems.push(`${p} (${mode}): seed ${JSON.stringify(seed)} is not a colour`); continue; }
+      if (spec.kind === 'text') {
+        if (c.a !== 1) { problems.push(`${p} (${mode}): a text seed is opaque; ${JSON.stringify(seed)} is not`); continue; }
+        entry[mode] = solveText(rgbHex(c.rgb), backdrops, target, mode);
+      } else if (spec.kind !== 'edge') {
+        problems.push(`${p}: ${SOLVE_EXT}.kind is ${JSON.stringify(spec.kind)}; it is "text" (lightness moves) or "edge" (opacity of the ink moves)`);
+        continue;
+      } else {
+        const a = solveEdge(c.rgb, backdrops, target);
+        if (a === null) { problems.push(`${p} (${mode}): no opacity of ${seed}'s ink reaches ${target}:1`); continue; }
+        entry[mode] = `rgba(${c.rgb.map((v) => Math.round(v)).join(', ')}, ${a})`;
+      }
+    }
+    solved[p] = entry;
+  }
+  if (problems.length) throw new BuildError('The solved roles could not be solved:', problems);
+  return solved;
+}
+
+/* ---------------------------------------------- the lamp field, as numbers */
+
+// The widths and heights the window is checked at: phone, tablet, laptops, desktops, a deck,
+// and one wide and one tall extreme. The pins mix % of the height with vw sizes, so where two
+// lamps overlap depends on the shape of the window; each shape is sampled.
+const FIELD_VIEWPORTS = [[375, 812], [768, 1024], [1280, 800], [1440, 900], [1512, 950], [1920, 1080], [2560, 1440], [3440, 1440], [1024, 1366]];
+const FIELD_GRID = 96;
+
+const _stopCache = new Map();
+/** Each lamp's layer geometry for one mode, from the profile: as renderLamps writes it. */
+function lampGeometry(source, flat, modeId) {
+  const lampGroup = (source.semantic || {}).lamp || {};
+  const profile = (lampGroup.$extensions || {})['design.vellum.profile'];
+  const scale = Number(resolveMode(flat['semantic.lamp.scale'], flat, modeId));
+  const soft = profile.soft[modeId];
+  return keys(profile.size).map((n) => {
+    const halfVw = parseFloat(profile.size[n]) / 2;
+    const blur = String(resolve(profile.blur[n], flat));
+    const ratio = softnessRatio(blur, halfVw, scale, soft, null);
+    const key = `${ratio}|${profile.segments}`;
+    if (!_stopCache.has(key)) _stopCache.set(key, lampStops(ratio, profile.segments));
+    const { rho, stops } = _stopCache.get(key);
+    const pin = (side) => { const t = flat[`semantic.lamp.${n}-${side}`]; return t ? parseFloat(resolveMode(t, flat, modeId)) / 100 : null; };
+    return { n, halfVw, scale, rho, stops, top: pin('top'), left: pin('left'), right: pin('right') };
+  });
+}
+
+/** The weight a lamp's stops give at a fraction (0-100) of its reach. */
+function weightAt(stops, f) {
+  // The stops are evenly spaced from 0 to 100 (lampStops), so the segment is found by division.
+  if (f >= 100) return 0;
+  const seg = 100 / (stops.length - 1);
+  const i = Math.min(stops.length - 2, Math.floor(f / seg));
+  const t = (f - stops[i].f) / (stops[i + 1].f - stops[i].f);
+  return stops[i].w + t * (stops[i + 1].w - stops[i].w);
+}
+
+/**
+ * The worst point of a lamp set's field, per mode: the darkest in light, the brightest in dark,
+ * over every viewport in FIELD_VIEWPORTS. `lamps` is { [n]: { rgb, opacity } } for that mode;
+ * a lamp missing from it is off. Returns { L, rgb, at: 'WxH x,y', peaks: { [n]: L* of its peak alone } }.
+ *
+ * Memoised per token tree and per lit lamp set: the deck and the spec sheet repeat the system's
+ * set, and many sites share a colour and opacity per mode, so each distinct set is drawn once.
+ * A lamp at opacity 0 is off either way, so it does not split the key.
+ */
+const _fieldCache = new WeakMap();
+function fieldWorst(source, flat, modeId, lamps) {
+  if (!_fieldCache.has(flat)) _fieldCache.set(flat, new Map());
+  const cache = _fieldCache.get(flat);
+  const key = modeId + '|' + Object.keys(lamps).filter((n) => lamps[n] && lamps[n].opacity > 0).sort()
+    .map((n) => `${n}:${lamps[n].rgb.join(',')}@${lamps[n].opacity}`).join(';');
+  if (!cache.has(key)) cache.set(key, drawFieldWorst(source, flat, modeId, lamps));
+  const w = cache.get(key);
+  return { ...w, rgb: w.rgb.slice(), peaks: { ...w.peaks } };
+}
+function drawFieldWorst(source, flat, modeId, lamps) {
+  const canvas = hexRgb(resolveMode(flat['semantic.color.bg-canvas'], flat, modeId));
+  const geo = lampGeometry(source, flat, modeId).filter((g) => lamps[g.n] && lamps[g.n].opacity > 0);
+  const pick = modeId === 'light' ? Math.min : Math.max;
+  const better = modeId === 'light' ? (a, b) => a < b : (a, b) => a > b;
+  const peaks = {};
+  for (const g of geo) {
+    const l = lamps[g.n];
+    peaks[g.n] = lStar(overRgb(l.rgb, l.opacity * g.stops[0].w, canvas));
+  }
+  let worst = { Y: lumY(canvas), L: lStar(canvas), rgb: canvas, at: 'the canvas' };
+  for (const [W, H] of FIELD_VIEWPORTS) {
+    const layers = geo.map((g) => {
+      const half = (g.halfVw * W / 100) * g.scale;
+      const cx = g.left !== null ? g.left * W + half : W - g.right * W - half;
+      const cy = g.top * H + half;
+      return { g, cx, cy, r: half * g.rho, l: lamps[g.n] };
+    });
+    const points = [];
+    for (let i = 0; i <= FIELD_GRID; i++) for (let j = 0; j <= FIELD_GRID; j++) points.push([(W * i) / FIELD_GRID, (H * j) / FIELD_GRID]);
+    for (const L of layers) points.push([Math.min(W, Math.max(0, L.cx)), Math.min(H, Math.max(0, L.cy))]);
+    for (const [x, y] of points) {
+      let r = canvas[0], gg = canvas[1], b = canvas[2];
+      for (const L of layers) {
+        const w = weightAt(L.g.stops, (100 * Math.hypot(x - L.cx, y - L.cy)) / L.r) * L.l.opacity;
+        if (w <= 0) continue;
+        const c = L.l.rgb;
+        r = pick(r, canvas[0] + w * (c[0] - canvas[0]));
+        gg = pick(gg, canvas[1] + w * (c[1] - canvas[1]));
+        b = pick(b, canvas[2] + w * (c[2] - canvas[2]));
+      }
+      // L* only moves with luminance, so the comparison is made on luminance and L* taken once.
+      const Y = lumY([r, gg, b]);
+      if (better(Y, worst.Y)) {
+        worst = { Y, L: lStarOfY(Y), rgb: [r, gg, b], at: `${W}×${H} at ${Math.round(x)},${Math.round(y)}` };
+      }
+    }
+  }
+  return { ...worst, peaks };
+}
+
+/** The system's own lamps for one mode, as fieldWorst takes them. */
+function systemLamps(source, flat, modeId) {
+  const out = {};
+  for (const g of lampGeometry(source, flat, modeId)) {
+    const c = flat[`semantic.lamp.${g.n}-color`], o = flat[`semantic.lamp.${g.n}-opacity`];
+    if (!c || !o) continue;
+    out[g.n] = { rgb: hexRgb(resolveMode(c, flat, modeId)), opacity: Number(resolveMode(o, flat, modeId)) };
+  }
+  return out;
+}
+
+const colour = { hexRgb, rgbHex, lumY, contrastOf, lStar, greyAt, overRgb, parseColour, flattenOver, rgbOklch };
+
 /* ------------------------------------------------ tokens.generated.js output */
 
 function renderGeneratedJs(data, source) {
@@ -416,7 +705,6 @@ const CARD_ORDER = [
   'foundations/antipatterns.html',
   'foundations/states.html',
   'foundations/specimen.html',
-  'foundations/cmf.html',
   'foundations/print.html',
   'components/buttons.html',
   'components/console.html',
@@ -479,6 +767,9 @@ function generate() {
   }
   if (errors.length) throw new BuildError('Token build failed:', errors);
 
+  // The readable roles, solved against the lamp window before anything is emitted (DECISIONS 076).
+  const solved = solveRoles(source, flat);
+
   function emitGroup(paths, mode, label) {
     const lines = [];
     let lastGroup = null;
@@ -490,7 +781,7 @@ function generate() {
         lastGroup = group;
       }
       const token = flat[p];
-      lines.push(`  ${cssName(p)}: ${emitValue(p, token, flat, mode)};`);
+      lines.push(`  ${cssName(p)}: ${emitValue(p, token, flat, mode, solved)};`);
     }
     return lines.join('\n');
   }
@@ -546,8 +837,8 @@ function generate() {
   for (const p of [...primitivePaths, ...semanticPaths]) {
     const token = flat[p];
     const name = cssName(p);
-    data.light[name] = emitValue(p, token, flat, 'light');
-    data.dark[name] = emitValue(p, token, flat, 'dark');
+    data.light[name] = emitValue(p, token, flat, 'light', solved);
+    data.dark[name] = emitValue(p, token, flat, 'dark', solved);
     data.meta[name] = {
       path: p,
       type: token.$type || null,
@@ -559,6 +850,11 @@ function generate() {
     // so a card can state the rule from the tokens (GRAMMAR §3.9, DECISIONS 058).
     const status = (token.$extensions || {})['design.vellum.status'];
     if (status) data.meta[name].status = status;
+    // A solved role names its seeds and target instead of an alias: what it ships is computed (DECISIONS 076).
+    if (solved[p]) {
+      data.meta[name].alias = null;
+      data.meta[name].solved = { kind: solved[p].kind, target: solved[p].target, modes: solved[p].modes, seed: solved[p].seed };
+    }
   }
 
   const generatedJs = renderGeneratedJs(data, source);
@@ -639,7 +935,7 @@ function generate() {
       .filter((p) => isDualMode(p) || /^semantic\.(font|radius|blur|type)\./.test(p))
       .map((p) => ({
         name: cssName(p),
-        value: emitValue(p, flat[p], flat, 'light'),
+        value: emitValue(p, flat[p], flat, 'light', solved),
         kind: (flat[p].$type || 'other').toLowerCase(),
         definedIn: 'styles.css',
       })),
@@ -753,6 +1049,9 @@ function main() {
   console.log('\x1b[32m✔ Build passed\x1b[0m');
 }
 
-module.exports = { generate, BuildError, START, END, NAV_START, NAV_END, LAMPS_START, LAMPS_END };
+module.exports = {
+  generate, BuildError, START, END, NAV_START, NAV_END, LAMPS_START, LAMPS_END,
+  flatten, resolveMode, solveRoles, lampWindow, surfacesOver, fieldWorst, systemLamps, colour, SOLVE_EXT, WINDOW_EXT,
+};
 
 if (require.main === module) main();

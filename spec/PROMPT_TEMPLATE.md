@@ -35,7 +35,7 @@ Link styles.css; do not restate its token values.
 - Tone:
 
 - Sections I actually need, in order:
-  (Decide from my content. Do NOT default to a ten-section layout — that belongs to one
+  (Decide from my content. Do NOT default to the landing example's layout — that belongs to one
   example, not to the system. Three sections is a valid answer.)
 
 - Primary action, and what it does:
@@ -61,7 +61,15 @@ Link styles.css; do not restate its token values.
 6. Status colours (red = failure, amber = warning, emerald = live; cyan and purple are the
    project's to name, GRAMMAR §3.9) and the accent report LIVE STATE only. If you cannot
    name the state one reports, remove it. Brand colour is carried by the lamps.
-7. Pills are binary: untinted = category, tinted = live state. Never tint a category.
+7. A capsule is a button. A category is a plain mono label (.tag-pill), never tinted.
+   A state is a status dot beside its word (.status-word), alone or in a column; the word
+   stays in ordinary ink, never the status colour. A tag must say something the words
+   beside it do not: never a kicker above a headline, never a list bullet. No eyebrow
+   either: no small mono line of any kind directly above a heading. A section number
+   (01 ·) or a slide counter is fine. Brackets only
+   for a mark that opens and closes ([+] / [-]) or a placeholder note; never a counter,
+   a label or an action. An arrow only where it is a direction (previous, next,
+   back to top, leaving the site), never on every button.
 8. Elevation ladder, in order: page → sheet (--blur-stage) → drawer → nav → tray
    (--blur-raised) → field → cavity (opaque, NO blur). Skip rungs freely; never reorder.
 9. Sheets: blur on the sheet only, never on text or buttons. Edge is mode-aware: in
@@ -126,7 +134,7 @@ Sources: tokens.json (semantic.print for inks), DESIGN.md §7, GRAMMAR.md §2.11
 5. Numeric columns are right-aligned monospace so digits align.
 6. Print inks are mode-invariant. Never emit a dark-mode variant for paper.
 7. Email signature only: table-based layout, inline CSS only, zero external stylesheets,
-   max-width 460px, 2px solid left-border accent with 12px padding. Must survive Gmail,
+   max-width 460px, 2px solid ink left border with 12px padding. Must survive Gmail,
    Outlook, Apple Mail, and iOS.
 ````
 

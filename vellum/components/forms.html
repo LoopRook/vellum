@@ -34,10 +34,12 @@
 
   <div class="demo-head">Text fields &amp; labels (click a field to see the focus ring)</div>
   <div class="form-grid">
+    <!-- @dsSnippet name="Text field with its label" -->
     <div class="field">
       <label class="label">PROJECT NAME</label>
       <input type="text" class="input" placeholder="e.g. Project name" value="NORTHWIND" />
     </div>
+    <!-- /@dsSnippet -->
     <div class="field">
       <label class="label">FILTER CATEGORY</label>
       <input type="text" class="input" placeholder="e.g. Motion Design" value="3D_AND_MOTION" />
@@ -45,6 +47,7 @@
   </div>
 
   <div class="demo-head">Range slider (handle and filled track)</div>
+  <!-- @dsSnippet name="Range slider with its readout" -->
   <div class="card" style="padding: 18px 20px;">
     <div style="display: flex; justify-content: space-between; margin-bottom: 12px;">
       <span class="label">REFRESH RATE:</span>
@@ -54,6 +57,7 @@
       <input type="range" class="range-slider" min="30" max="240" value="120" style="width: 100%; --range-progress: 43%;" oninput="const pct = ((this.value - 30)/(240 - 30) * 100).toFixed(0); this.style.setProperty('--range-progress', pct + '%'); document.getElementById('sliderReadout').textContent = this.value + ' HZ';" />
     </div>
   </div>
+  <!-- /@dsSnippet -->
 </main>
 </body>
 </html>

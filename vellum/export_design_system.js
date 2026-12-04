@@ -17,7 +17,7 @@
  * and, when the folder exists, that what is on disk is what the sources say now.
  *
  * Every value comes from the current build (build.js generate(), the same
- * in-memory outputs check 4t compares), the card files, readme.md and the spec.
+ * in-memory outputs check 4t compares), the card files, design-system-readme.md and the spec.
  * Nothing here holds a design value of its own.
  *
  * Not published from here. Publishing is a separate, owner-approved step.
@@ -180,7 +180,7 @@ const TYPE_STYLES = [
 const GROUP_OF_FAMILY = { display: 'Display', body: 'Body', mono: 'Mono' };
 
 // Cards whose component identifier would not read well from the file name alone.
-const CARD_IDENT = { 'foundations/cmf.html': 'CMF' };
+const CARD_IDENT = {};
 
 /* ------------------------------------------------------------ CSS scanning */
 
@@ -254,6 +254,27 @@ function usageFor(source, tokenPath) {
     if (d) return d.length > RULES.maxUsage ? d.slice(0, RULES.maxUsage - 1) + '…' : d;
   }
   return null;
+}
+
+/**
+ * The markup regions a card marks for copying, in order:
+ *
+ *   <!-- @dsSnippet name="Feature card" -->
+ *   ...markup...
+ *   <!-- /@dsSnippet -->
+ *
+ * Each region's lines, with their shared indentation removed. The comments
+ * render nothing, so marking a region changes nothing on the card.
+ */
+function snippetsOf(html) {
+  const out = [];
+  const re = /^[ \t]*<!-- @dsSnippet name="([^"]+)" -->\n([\s\S]*?)\n[ \t]*<!-- \/@dsSnippet -->[ \t]*$/gm;
+  for (const m of LF(html).matchAll(re)) {
+    const lines = m[2].split('\n');
+    const indent = Math.min(...lines.filter((l) => l.trim()).map((l) => /^[ \t]*/.exec(l)[0].length));
+    out.push({ name: m[1], code: lines.map((l) => l.slice(indent)).join('\n').replace(/\s+$/, '') });
+  }
+  return out;
 }
 
 /** Drop a YAML frontmatter block; the brand book renders it as stray text. */
@@ -433,7 +454,7 @@ function generateExport({ now = new Date().toISOString() } = {}) {
       paths: {
         tokens: ['systems/spec/tokens.json'],
         styles: ['systems/vellum/styles.css'],
-        docs: ['systems/vellum/readme.md', 'systems/spec/DESIGN.md', 'systems/spec/GRAMMAR.md', 'systems/spec/PROMPT_TEMPLATE.md'],
+        docs: ['systems/vellum/design-system-readme.md', 'systems/spec/DESIGN.md', 'systems/spec/GRAMMAR.md', 'systems/spec/PROMPT_TEMPLATE.md'],
       },
       generator: 'systems/vellum/export_design_system.js',
     },
@@ -517,20 +538,35 @@ function generateExport({ now = new Date().toISOString() } = {}) {
     for (const m of body.matchAll(/class="([^"]+)"/g)) {
       for (const c of m[1].split(/\s+/)) if (c && definedClasses.has(c) && !used.includes(c)) used.push(c);
     }
+    // The markup a consumer copies, lifted from the card's own marked regions
+    // (snippetsOf), so it is the card's markup and cannot drift from it.
+    const snippets = snippetsOf(text);
+    const markup = [];
+    for (const s of snippets) {
+      markup.push(`### ${s.name}`, '', '```html', s.code, '```', '');
+      const own = [];
+      for (const m of s.code.matchAll(/class="([^"]+)"/g)) {
+        for (const c of m[1].split(/\s+/)) if (c && !definedClasses.has(c) && !own.includes(c)) own.push(c);
+      }
+      if (own.length) markup.push(`${own.map((c) => '`.' + c + '`').join(', ')} ${own.length === 1 ? 'is' : 'are'} styled by the card's own \`<style>\`, not by \`components/bundle.css\`. Lay ${own.length === 1 ? 'it' : 'them'} out yourself, or leave ${own.length === 1 ? 'it' : 'them'} out.`, '');
+    }
     const readme = [
       `# ${name}`,
       '',
       `${subtitle.charAt(0).toUpperCase()}${subtitle.slice(1)}.`,
       '',
-      'A consumer loads `components/bundle.css` (it carries the tokens and every class below) and supplies the markup; the preview shows it in place.',
+      `Load \`components/bundle.css\` (see Consuming this system in \`README.md\`); it styles every class below. You supply the markup and the words. The live card is \`components/${ident}/preview.html\`.`,
       '',
-      used.length ? `Classes shown: ${used.map((c) => '`.' + c + '`').join(', ')}.` : 'This card shows no stylesheet classes; it renders from the tokens.',
+      ...(snippets.length
+        ? ['## Markup', '', 'Copied from the card. Replace the words with your own; keep the classes.', '', ...markup]
+        : ['No markup on this card is marked for copying: it shows a rule or a set of values rather than a part to place. The preview shows the classes below in use.', '']),
+      '## Classes',
       '',
-      `Source: \`systems/vellum/${card.path}\`.`,
+      used.length ? `Classes from \`components/bundle.css\` on this card: ${used.map((c) => '`.' + c + '`').join(', ')}.` : 'This card uses no stylesheet classes; it renders from the tokens.',
       '',
     ].join('\n');
     files[`components/${ident}/README.md`] = readme;
-    report.cards.push({ ident, path: card.path, group: card.group, width: w, height: h, classes: used.length });
+    report.cards.push({ ident, path: card.path, group: card.group, name, subtitle, width: w, height: h, classes: used.length, snippets: snippets.length });
   }
 
   // The cover: the repository's own cover card, unchanged but for the frame contract.
@@ -576,9 +612,11 @@ function generateExport({ now = new Date().toISOString() } = {}) {
     files[`components/${ident}/preview.html`] = `${marker}\n${body}`;
 
     const anatomy = path.join(DS_DIR, ex.folder, 'ANATOMY.md');
+    // What an example is for, said the same way on every example's README.
+    const exampleUse = `The page is \`components/${ident}/preview.html\`, exported as its source is. It is a reference to check a finished page against, not a layout to copy: build from the components and their markup, then hold your page beside this one and ask whether it reads as the same system.`;
     files[`components/${ident}/README.md`] = fs.existsSync(anatomy)
-      ? repairLinks(read(anatomy), { 'GRAMMAR.md': '../../GRAMMAR.md', 'DESIGN.md': '../../DESIGN.md', 'PROMPT_TEMPLATE.md': '../../PROMPT_TEMPLATE.md', 'tokens.json': '../../spec/vellum.tokens.json' })
-      : [`# ${ex.name}`, '', ex.description || '', '', 'A worked example, exported exactly as the source is. It is a showcase page, not a component.', '', `Source: \`systems/vellum/${ex.entryPath}\`.`, ''].join('\n');
+      ? repairLinks(read(anatomy), { 'GRAMMAR.md': '../../GRAMMAR.md', 'DESIGN.md': '../../DESIGN.md', 'PROMPT_TEMPLATE.md': '../../PROMPT_TEMPLATE.md', 'tokens.json': '../../spec/vellum.tokens.json' }).replace(/\n*$/, '\n') + `\n---\n\n${exampleUse}\n`
+      : [`# ${ex.name}`, '', ex.description || '', '', exampleUse, ''].join('\n');
     report.examples.push({ name: ex.name, path: ex.entryPath, kind: 'page', to: `components/${ident}/preview.html`, ident, readme: fs.existsSync(anatomy) ? `${ex.folder}/ANATOMY.md` : null });
   }
 
@@ -613,31 +651,48 @@ function generateExport({ now = new Date().toISOString() } = {}) {
   })();
   const pages = report.examples.filter((e) => e.kind === 'page');
   const kept = report.examples.filter((e) => e.kind === 'kept');
-  const examplesAndTools = [
+  const groupsInOrder = [...new Set(report.cards.map((c) => c.group))];
+  const generatedIndex = [
+    '## The parts',
     '',
-    '## Examples and tools',
+    'Each part has a README with the markup to copy, lifted from its card; the card itself is `components/<Comp>/preview.html` in the same folder. Read a part\'s README before you use it.',
     '',
-    `Worked examples, under Components in the Examples group, as showcase pages: ${pages.map((e) => `${e.name} (\`${e.to}\`)`).join(', ')}. They show how the parts compose; they are not components to copy.`,
+    ...groupsInOrder.flatMap((g) => [
+      `**${g}**`,
+      '',
+      ...report.cards.filter((c) => c.group === g).map((c) => `- ${c.name}: ${c.subtitle}. \`components/${c.ident}/README.md\``),
+      '',
+    ]),
+    '## Examples',
     '',
-    ...kept.map((e) => `- \`${e.to}\` — ${e.name}, kept to read, not rendered here: it is written for a canvas runtime this system does not ship.`),
-    '- `tools/derive_ramp.js` — derives a nine-rung ramp from a brand colour (GRAMMAR §3.4). Run it with Node (`node tools/derive_ramp.js "#0F62FE"`), or load it in a page with `<script src="../../tools/derive_ramp.js">`, which exposes the same functions as `window.VellumRamp`.',
+    'Whole pages, in the Examples group. Each is a reference to check a finished page against, not a layout to copy: build from the parts above, then hold your page beside an example and ask whether it reads as the same system.',
     '',
-  ].join('\n');
-  const notSynced = [
-    examplesAndTools,
-    '## Not synced',
+    ...pages.map((e) => `- ${e.name}: \`${e.to}\``),
+    ...kept.map((e) => `- ${e.name}: \`${e.to}\`, kept to read, not rendered here. It is written for a canvas runtime this system does not ship.`),
     '',
-    'Generated from the repository. `components/bundle.css` is `styles.css` whole and declares every custom property, so the previews show everything; the token views below show only what the format can hold. Not in `tokens.json`:',
+    '## Tools',
+    '',
+    '`tools/derive_ramp.js` derives the nine steps of a brand colour (GRAMMAR §3.4). Run it with Node (`node tools/derive_ramp.js "#0F62FE" --css --name brand-1`), or load it in a page with a `<script>` tag, which gives `window.VellumRamp.deriveRamp(hex)`.',
+    '',
+    '## What the token views leave out',
+    '',
+    '`components/bundle.css` declares every custom property, in both modes, so a page that loads it has everything. The token views of the published Design System show only what its format can hold. Not in `tokens.json`:',
     '',
     ...dropLines,
     '',
     `Shown as plain values only: ${report.textOnly.map((t) => '`--' + t.name + '`').join(', ')}.`,
     '',
-    'The full token source, with every value and both modes, is `spec/vellum.tokens.json` (W3C DTCG). Components are static HTML cards styled by `components/bundle.css`; there is no JavaScript bundle.',
-    '',
+    'The full token source, with every value and both modes, is `spec/vellum.tokens.json` (W3C DTCG).',
   ].join('\n');
 
-  files['README.md'] = repairLinks(read(path.join(DS_DIR, 'readme.md')), LINKS).replace(/\n*$/, '\n') + notSynced;
+  // The README is written for the export (DECISIONS 072): design-system-readme.md,
+  // whose leading comment is for the repository only, with the generated index
+  // put where its marker stands. readme.md stays the repository's own.
+  const README_SOURCE = path.join(DS_DIR, 'design-system-readme.md');
+  const INDEX_MARKER = '<!-- GENERATED:INDEX -->';
+  const readmeSource = read(README_SOURCE).replace(/^<!--[\s\S]*?-->\n+/, '');
+  if (readmeSource.split(INDEX_MARKER).length !== 2) throw new Error(`design-system-readme.md: expected ${INDEX_MARKER} exactly once, on a line of its own`);
+  files['README.md'] = repairLinks(readmeSource.replace(INDEX_MARKER, generatedIndex), LINKS).replace(/\n*$/, '\n');
   for (const doc of ['DESIGN.md', 'GRAMMAR.md', 'PROMPT_TEMPLATE.md']) {
     files[doc] = repairLinks(stripFrontmatter(read(path.join(SPEC_DIR, doc))), LINKS);
   }
@@ -676,6 +731,39 @@ function generateExport({ now = new Date().toISOString() } = {}) {
 /* ================================================================ checks */
 
 /**
+ * Every path the exported READMEs name must be a file in the export (DECISIONS 072).
+ * Read from README.md and every components/<Comp>/README.md, outside code fences:
+ *   - a markdown link target, resolved from the README's own folder;
+ *   - a code span that is a file path (one or more plain segments ending in
+ *     .css .js .json .md .html .svg or .txt), read from the project root, which
+ *     is how these READMEs write paths in prose.
+ * A code span holding a space or a "<" is a command or a placeholder, not a path.
+ * Returns a list of problems; empty means every named file is there.
+ */
+function missingPaths(files) {
+  const problems = [];
+  const readmes = Object.keys(files).filter((p) => p === 'README.md' || /^components\/[^/]+\/README\.md$/.test(p));
+  const FILE = /^[A-Za-z0-9_.-]+(\/[A-Za-z0-9_.-]+)*\.(css|js|json|md|html|svg|txt)$/;
+  for (const p of readmes) {
+    const prose = LF(files[p]).replace(/^```[\s\S]*?^```[ \t]*$/gm, '');
+    for (const m of prose.matchAll(/\]\(([^)\s]+)\)/g)) {
+      const target = m[1].split('#')[0];
+      if (!target || /^(https?:|mailto:)/.test(target)) continue;
+      const resolved = path.posix.normalize(path.posix.join(path.posix.dirname(p), target));
+      if (!files[resolved]) problems.push(`${p} links ${m[1]}, which the export does not carry`);
+    }
+    for (const m of prose.replace(/\]\([^)]*\)/g, '').matchAll(/`([^`\n]+)`/g)) {
+      const span = m[1];
+      const relative = /^(\.\.?\/)+/.test(span);
+      if (!FILE.test(span.replace(/^(\.\.?\/)+/, ''))) continue;
+      const resolved = relative ? path.posix.normalize(path.posix.join(path.posix.dirname(p), span)) : span;
+      if (!files[resolved]) problems.push(`${p} names \`${span}\`, which the export does not carry`);
+    }
+  }
+  return problems;
+}
+
+/**
  * Every format rule the tree must keep. Returns a list of problems; empty means
  * the tree is inside the caps. The validator reports these as errors.
  */
@@ -696,6 +784,7 @@ function formatProblems({ files, tokens }) {
   if (sections.length > RULES.maxSections) problems.push(`${sections.length} brand-book sections; the cap is ${RULES.maxSections}`);
   if (!files['README.md']) problems.push('README.md is missing');
   if (!files['design-system.json']) problems.push('design-system.json is missing');
+  for (const miss of missingPaths(files)) problems.push(miss);
 
   // Components: identifier folders, the marker on line 1.
   for (const p of paths.filter((x) => /^components\/[^/]+\/preview\.html$/.test(x))) {

@@ -1,4 +1,4 @@
-<!-- @dsCard group="Components" name="Toolbars &amp; Segmented Controls" subtitle="Multi-row control trays, segmented mode pills, steppers, and range sliders" viewport="640x480" -->
+<!-- @dsCard group="Components" name="Toolbars &amp; Segmented Controls" subtitle="A tray that holds any controls: segmented choices, steppers, chips, a toggle and a range slider" viewport="640x480" -->
 <!doctype html>
 <html lang="en">
 <head>
@@ -14,6 +14,7 @@
   margin: var(--space-6) 0 var(--space-3);
 }
 .theme-toggle-row { display: flex; justify-content: flex-end; margin-bottom: 16px; }
+.demo-note { font-size: var(--type-small); color: var(--color-text-secondary); margin: 0 0 var(--space-3); max-width: 68ch; }
 </style>
 </head>
 <body>
@@ -23,7 +24,9 @@
   </div>
 
   <div class="demo-head">A three-row control tray</div>
+  <p class="demo-note">The tray is not tied to any product. It holds whatever controls the product has: the rows below are placeholders, grouped by kind of control.</p>
 
+  <!-- @dsSnippet name="Control tray, three rows" -->
   <div class="console-card">
     <!-- Row 1: Display Mode (Solid Active Inversion) & Stepper -->
     <div class="console-row">
@@ -34,41 +37,43 @@
       </div>
 
       <div class="console-group">
-        <span class="label label-right">ENTRY:</span>
+        <span class="label label-right">PAGE:</span>
         <button class="btn-stepper" onclick="const e=document.getElementById('demoEntry'); let val=parseInt(e.textContent.split('/')[0]); val = val > 1 ? val - 1 : 4; e.textContent=`${val}/4`">← PREV</button>
         <span id="demoEntry" style="font-family: var(--font-mono); text-transform: uppercase; font-size: 12px; color: var(--color-text-secondary); min-width: 32px; text-align: center;">2/4</span>
         <button class="btn-stepper" onclick="const e=document.getElementById('demoEntry'); let val=parseInt(e.textContent.split('/')[0]); val = val < 4 ? val + 1 : 1; e.textContent=`${val}/4`">NEXT →</button>
       </div>
     </div>
 
-    <!-- Row 2: Geometry & Layout Axis (Outline Active Chip) -->
+    <!-- Row 2: a filter (Outline Active Chip) -->
     <div class="console-row-sub">
       <div class="console-group">
-        <span class="label label-left">AXIS:</span>
-        <button class="btn-chip active" onclick="this.parentElement.querySelectorAll('.btn-chip').forEach(b=>b.classList.remove('active')); this.classList.add('active');">45° DIAG</button>
-        <button class="btn-chip" onclick="this.parentElement.querySelectorAll('.btn-chip').forEach(b=>b.classList.remove('active')); this.classList.add('active');">HORIZ</button>
-        <button class="btn-chip" onclick="this.parentElement.querySelectorAll('.btn-chip').forEach(b=>b.classList.remove('active')); this.classList.add('active');">VERT</button>
+        <span class="label label-left">FILTER:</span>
+        <button class="btn-chip active" onclick="this.parentElement.querySelectorAll('.btn-chip').forEach(b=>b.classList.remove('active')); this.classList.add('active');">ALL</button>
+        <button class="btn-chip" onclick="this.parentElement.querySelectorAll('.btn-chip').forEach(b=>b.classList.remove('active')); this.classList.add('active');">OPEN</button>
+        <button class="btn-chip" onclick="this.parentElement.querySelectorAll('.btn-chip').forEach(b=>b.classList.remove('active')); this.classList.add('active');">DONE</button>
       </div>
     </div>
 
-    <!-- Row 3: Presets (Outline Active Chip) & Status/Audio Toggle + Slider -->
+    <!-- Row 3: a sort (Outline Active Chip) & an on/off Toggle + Slider -->
     <div class="console-row-sub">
       <div class="console-group">
-        <span class="label label-left">SPEED:</span>
-        <button class="btn-chip active" onclick="this.parentElement.querySelectorAll('.btn-chip').forEach(b=>b.classList.remove('active')); this.classList.add('active');">FLUID (1250<span class="unit">ms</span>)</button>
-        <button class="btn-chip" onclick="this.parentElement.querySelectorAll('.btn-chip').forEach(b=>b.classList.remove('active')); this.classList.add('active');">SNAPPY (700<span class="unit">ms</span>)</button>
+        <span class="label label-left">SORT:</span>
+        <button class="btn-chip active" onclick="this.parentElement.querySelectorAll('.btn-chip').forEach(b=>b.classList.remove('active')); this.classList.add('active');">NAME</button>
+        <button class="btn-chip" onclick="this.parentElement.querySelectorAll('.btn-chip').forEach(b=>b.classList.remove('active')); this.classList.add('active');">DATE</button>
       </div>
 
       <div class="console-group">
-        <span class="label label-right">AUDIO:</span>
-        <button class="btn-status-toggle" id="demoSoundBtn" onclick="const s = this.textContent.trim() === 'SOUND ON'; this.textContent = s ? 'MUTED' : 'SOUND ON'; this.style.borderColor = s ? 'var(--color-action-border)' : 'var(--color-status-emerald)'; this.style.color = s ? 'var(--color-text-secondary)' : 'var(--color-status-emerald)'; this.style.backgroundColor = s ? 'transparent' : 'color-mix(in srgb, var(--color-status-emerald) 10%, transparent)';">
-          SOUND ON
+        <span class="label label-right">REFRESH:</span>
+        <button class="btn-status-toggle" id="demoRefreshBtn" onclick="const s = this.textContent.trim() === 'ON'; this.textContent = s ? 'PAUSED' : 'ON'; this.style.borderColor = s ? 'var(--color-action-border)' : 'var(--color-status-emerald)'; this.style.color = s ? 'var(--color-text-secondary)' : 'var(--color-status-emerald)'; this.style.backgroundColor = s ? 'transparent' : 'color-mix(in srgb, var(--color-status-emerald) 10%, transparent)';">
+          ON
         </button>
-        <input type="range" class="range-slider" min="0" max="100" value="46" style="--range-progress: 46%;" oninput="this.style.setProperty('--range-progress', this.value + '%'); document.getElementById('demoCal').textContent=this.value+'%'" />
+        <span class="label label-right">LEVEL:</span>
+        <input type="range" class="range-slider" aria-label="Level" min="0" max="100" value="46" style="--range-progress: 46%;" oninput="this.style.setProperty('--range-progress', this.value + '%'); document.getElementById('demoCal').textContent=this.value+'%'" />
         <span id="demoCal" style="font-family: var(--font-mono); text-transform: uppercase; font-size: 11px; color: var(--color-text-primary); font-weight: 700; width: 28px;">46%</span>
       </div>
     </div>
   </div>
+  <!-- /@dsSnippet -->
 </main>
 </body>
 </html>

@@ -94,6 +94,10 @@
 <div class="light-table"></div>
 
 <main class="demo">
+  <div class="theme-toggle-row">
+    <button data-mode-toggle class="btn btn-control" onclick="const d = document.documentElement.getAttribute('data-theme') === 'dark'; if(d) { document.documentElement.removeAttribute('data-theme'); } else { document.documentElement.setAttribute('data-theme', 'dark'); }">TOGGLE DARK</button>
+  </div>
+
   <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
     <div>
       <h2 style="font-family: var(--font-display); font-size: 24px; font-weight: 900; text-transform: uppercase; letter-spacing: var(--tracking-title); margin: 0 0 4px;">
@@ -103,12 +107,10 @@
         Where numbers go on a web page, a slide and a printed sheet, and where they should not.
       </p>
     </div>
-    <button data-mode-toggle class="btn btn-control" onclick="const d = document.documentElement.getAttribute('data-theme') === 'dark'; if(d) { document.documentElement.removeAttribute('data-theme'); } else { document.documentElement.setAttribute('data-theme', 'dark'); }">TOGGLE DARK</button>
   </div>
 
   <div class="demo-head">
     <span>01 / The Three Web Patterns Side-by-Side</span>
-    <span class="tag-pill">WEB</span>
   </div>
 
   <div class="compare-grid">
@@ -123,9 +125,6 @@
         <div class="label" style="margin-bottom: 12px; opacity: 0.8;">03 / SYSTEM CAPABILITIES</div>
         
         <div class="card card-feature" style="padding: 20px;">
-          <div style="margin-bottom: 12px;">
-            <span class="tag-pill">TYPOGRAPHY</span>
-          </div>
           <div class="card-feature-title" style="font-size: 18px;">Swiss Hierarchy</div>
           <p style="font-size: 13px;">Geist Display paired with JetBrains Mono.</p>
         </div>
@@ -147,24 +146,21 @@
         <div style="height: 25px;"></div>
         
         <div class="card card-feature" style="padding: 20px;">
-          <div style="margin-bottom: 12px;">
-            <span class="tag-pill">TYPOGRAPHY</span>
-          </div>
           <div class="card-feature-title" style="font-size: 18px;">Swiss Hierarchy</div>
           <p style="font-size: 13px;">Geist Display paired with JetBrains Mono.</p>
         </div>
       </div>
 
       <div class="annotation-note">
-        <strong>Why it works:</strong> Nothing floats above the card. The pill and the heading inside it say what it is.
+        <strong>Why it works:</strong> Nothing floats above the card, and nothing sits above its heading. The heading says what it is.
       </div>
     </div>
 
-    <!-- Column 3: Integrated Catalog Pill Numbering -->
+    <!-- Column 3: The number in the card's own label -->
     <div class="compare-card">
       <div>
         <div class="compare-banner banner-good">
-          ✓ Integrated Catalog Pill
+          ✓ Number in the Label
         </div>
 
         <!-- No floating tag above -->
@@ -172,7 +168,7 @@
         
         <div class="card card-feature" style="padding: 20px;">
           <div style="margin-bottom: 12px;">
-            <span class="tag-pill">[ 01 · TYPOGRAPHY ]</span>
+            <span class="tag-pill">01 · TYPOGRAPHY</span>
           </div>
           <div class="card-feature-title" style="font-size: 18px;">Swiss Hierarchy</div>
           <p style="font-size: 13px;">Geist Display paired with JetBrains Mono.</p>
@@ -180,7 +176,7 @@
       </div>
 
       <div class="annotation-note">
-        <strong>Why it works:</strong> If numbers are desired on web, embedding them <em>inside</em> the pill (<code>[ 01 · ... ]</code>) makes them feel like a structured catalog part.
+        <strong>Why it works:</strong> If numbers are wanted on the web, put the number in the card's own label (<code>01 · ...</code>), so it reads as part of the card. No brackets: a bracket marks something that opens and closes.
       </div>
     </div>
   </div>
@@ -188,13 +184,11 @@
   <!-- 02. Sequential Workflow & Process Steps -->
   <div class="demo-head">
     <span>02 / Sequential Process Numbering (When Numbers Explain Workflow)</span>
-    <span class="tag-pill">STEPS</span>
   </div>
 
   <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 36px;">
     <div class="card" style="padding: 24px;">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-        <span class="tag-pill">STEP 01</span>
         <span style="font-family: var(--font-mono); text-transform: uppercase; font-size: 16px; font-weight: 900; color: var(--color-text-muted);">01</span>
       </div>
       <h3 style="font-size: 17px; font-weight: 800; text-transform: uppercase; margin: 0 0 8px;">Set Your Colours</h3>
@@ -203,7 +197,6 @@
 
     <div class="card" style="padding: 24px;">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-        <span class="tag-pill">STEP 02</span>
         <span style="font-family: var(--font-mono); text-transform: uppercase; font-size: 16px; font-weight: 900; color: var(--color-text-muted);">02</span>
       </div>
       <h3 style="font-size: 17px; font-weight: 800; text-transform: uppercase; margin: 0 0 8px;">Compose the Page</h3>
@@ -212,7 +205,6 @@
 
     <div class="card" style="padding: 24px;">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-        <span class="tag-pill">STEP 03</span>
         <span style="font-family: var(--font-mono); text-transform: uppercase; font-size: 16px; font-weight: 900; color: var(--color-text-muted);">03</span>
       </div>
       <h3 style="font-size: 17px; font-weight: 800; text-transform: uppercase; margin: 0 0 8px;">Check Every Width</h3>
@@ -223,7 +215,6 @@
   <!-- 03. Cross-Medium Wayfinding Rule Matrix -->
   <div class="demo-head">
     <span>03 / Cross-Medium Wayfinding Guidelines</span>
-    <span class="tag-pill">BY MEDIUM</span>
   </div>
 
   <div class="table-container">
@@ -240,13 +231,13 @@
         <tr>
           <td class="td-primary">1. Marketing Web</td>
           <td class="td-type">Continuous scroll</td>
-          <td class="td-latency">Inside Pills (<code>[ 01 · ... ]</code>) or Steps</td>
+          <td class="td-latency">In the card's label (<code>01 · ...</code>) or steps</td>
           <td class="td-badge"><span class="tag-pill">PURE FLOW</span></td>
         </tr>
         <tr>
           <td class="td-primary">2. 16:9 Slide Decks</td>
           <td class="td-type">Isolated slide frames</td>
-          <td class="td-latency">Header kickers &amp; <code>[ 02 / 05 ]</code> counters</td>
+          <td class="td-latency">Header kickers &amp; <code>02 / 05</code> counters</td>
           <td class="td-badge"><span class="tag-pill">AUDIENCE WAYFINDING</span></td>
         </tr>
         <tr>

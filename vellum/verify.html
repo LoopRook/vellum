@@ -87,8 +87,8 @@ const RULES = [
   { id: 'mono', title: 'Monospace case', ref: 'GRAMMAR §2.1',
     says: 'Monospace renders uppercase, except code, identifiers and units, which keep their literal case.',
     passes: [{ width: 1280, mode: 'light' }] },
-  { id: 'capsule', title: 'Capsules never wrap', ref: 'GRAMMAR §2.7',
-    says: 'Anything drawn as a capsule — rounded to at least half its height — holds its text on one line.',
+  { id: 'capsule', title: 'A capsule is a button', ref: 'GRAMMAR §2.7, §2.8',
+    says: 'Anything drawn as a capsule — rounded to at least half its height, with an edge or a fill — is a button, or the allowed tinted state pill, and holds its text on one line.',
     passes: [{ width: 1280, mode: 'light' }, { width: 375, mode: 'light' }] },
   { id: 'dot', title: 'A dot has a word', ref: 'GRAMMAR §2.5',
     says: 'A status dot sits beside the word that names its state. The word carries the meaning; the dot never stands alone.',
@@ -112,8 +112,8 @@ const RULES = [
     says: 'A tray and a stage cavity are cut into a sheet. Neither sits on the bare canvas.',
     passes: [{ width: 1280, mode: 'light' }] },
   { id: 'toggle', title: 'Mode toggle reachable', ref: 'GRAMMAR §2.9',
-    says: 'A page with a mode toggle shows one on its first screen, 1280×800 and 375×812, without scrolling.',
-    passes: [{ width: 1280, mode: 'light' }, { width: 375, mode: 'light' }] },
+    says: 'A page with a mode toggle keeps one within reach: on its first screen, and again after scrolling to the middle and to the end, at 1280×800 and 375×812. A header that hides on the way down counts if it comes back on the way up.',
+    passes: [{ width: 1280, height: 800, mode: 'light' }, { width: 375, height: 812, mode: 'light' }] },
   { id: 'reach', title: 'Every rule can match', ref: 'DECISIONS 054',
     says: 'Every selector in the system stylesheet and in a page’s own styles matches an element on some page, in light or dark. A rule that matches nothing is dead code, and the validator counts it as a use.',
     passes: [{ width: 1280, mode: 'light' }, { width: 1280, mode: 'dark' }] },
@@ -123,10 +123,14 @@ const RULES = [
 const DEPICTS_VIOLATIONS = ['foundations/antipatterns.html'];
 const COMPACT = '.btn-control, .btn-chip, .btn-stepper, .btn-status-toggle, .console-group .label';
 const EXCEPTION = 'code, kbd, samp, pre, .literal, .unit';
-const CONTROLS = 'input, textarea, select, button, .btn, .tag-pill, .tag, .btn-chip, .btn-control, .range-slider';
+const CONTROLS = 'input, textarea, select, button, .btn, .tag-pill, .btn-chip, .btn-control, .range-slider';
 // What mono owns: labels, badges, buttons, table headers (GRAMMAR §2.1).
-const LABELS = 'button, .btn, .tag-pill, .tag, .label, .btn-chip, .btn-control, th';
+const LABELS = 'button, .btn, .tag-pill, .label, .status-word, .btn-chip, .btn-control, th';
 const PROSE_IN_CONTROL = '.faq-trigger';
+// What may be drawn as a capsule (DECISIONS 074): a button, and the tinted state pill, which is
+// allowed but not the default. A category tag is a plain label; a state is a dot and its word.
+const PRESSABLE = 'button, .btn, [role="button"], input, select';
+const STATE_PILL = '.tag-status, .tag-red, .tag-amber, .tag-emerald, .tag-cyan, .tag-purple';
 const SHEETS = '.card, .console-card, .tray';
 const words = (s) => String(s).trim().split(/\s+/).filter((w) => /\w/.test(w)).length;
 
@@ -155,10 +159,10 @@ const textElements = (doc, win) => [...doc.body.querySelectorAll('*')].filter((e
 });
 
 /* ------------------------------------------------------------ reach: every rule can match
-   Pages that are not cards or examples, read for this rule only: the workbench, and the three
-   consumer sites. They carry classes the cards do not (.sidebar, .status-dot-live). */
+   Pages that are not cards or examples, read for this rule only: the workbench, and the consumer
+   site that is not an example. They carry classes the cards do not (.sidebar, .status-dot-live). */
 const REACH_EXTRA = ['index.html', 'thumbnail.html',
-  '../../implementations/_acceptance-test/index.html', '../../implementations/_test-portfolio/index.html', '../../implementations/_test-store/index.html'];
+  '../../implementations/_test-portfolio/index.html'];
 
 /* Classes that script adds after load, so a rule naming one cannot match a page at rest.
    Each is written down with where it is added. A selector is tried with these treated as present. */
@@ -171,7 +175,6 @@ const STATE_CLASSES = [
    an offered class which no page shows is a recorded decision and not an accident. An entry that
    matches after all fails, so the list cannot go stale. */
 const REACH_EXCEPTIONS = [
-  { origin: 'styles.css', selector: '.tag-pill.tag-neutral', reason: 'the half of a pair that nothing carries; .tag-neutral alone is used (workbench). Owner to decide' },
   { origin: 'styles.css', selector: 'samp', reason: 'one of five elements in the case reset; no page shows one' },
   { origin: 'styles.css', selector: 'pre', reason: 'same list; no page has a <pre> since the pill review list was removed (053)' },
   // Reached only by something a person does, or by a branch that has not run.
@@ -287,6 +290,9 @@ const CHECK = {
       const r = el.getBoundingClientRect();
       if (!r.height || r.height > 60 || parseFloat(cs.borderTopLeftRadius) < r.height / 2 - 0.5) continue;
       if (!/nowrap|^pre$/.test(cs.whiteSpace)) out.push({ where: describe(el), found: `white-space ${cs.whiteSpace} at ${pass.width}px, ${Math.round(r.height)}px tall` });
+      const edged = parseFloat(cs.borderTopWidth) > 0 && alphas(cs.borderTopColor).some((a) => a > 0);
+      const filled = alphas(cs.backgroundColor).some((a) => a > 0) || cs.backgroundImage !== 'none';
+      if ((edged || filled) && !el.closest(PRESSABLE) && !el.matches(STATE_PILL)) out.push({ where: describe(el), found: 'a capsule that is not a button' });
     }
     return out;
   },
@@ -423,21 +429,48 @@ const CHECK = {
     }
     return out;
   },
-  toggle(doc, win, pass) {
+  // GRAMMAR §2.9 asks for persistent chrome, so the toggle is looked for at the top, half-way
+  // down and at the end of the page, not only on the first screen. Until DECISIONS 076 it was
+  // the first screen alone, and a toggle that scrolled away on a phone passed. In reach means
+  // inside the frame and the topmost thing under its own centre, so a toggle covered by
+  // another sheet does not count. A header that hides while the reader scrolls down and returns
+  // when they scroll up (GRAMMAR §3.6) is given that scroll back: 120px up, then looked for again.
+  async toggle(doc, win, pass) {
     const toggles = [...doc.querySelectorAll('[data-mode-toggle]')];
     // A fixed-viewport example declares the narrowest screen it is made for (GRAMMAR §2.12),
-    // and its first screen is not measured below that.
+    // and is not measured below that.
     if (!toggles.length || pass.width < (pass.minWidth || 0)) return [];
-    const screen = pass.width <= 420 ? 812 : 800;
-    const seen = toggles.some((el) => {
+    const W = win.innerWidth, H = win.innerHeight;
+    const inReach = () => toggles.some((el) => {
       const cs = win.getComputedStyle(el);
       const r = el.getBoundingClientRect();
-      return cs.display !== 'none' && cs.visibility !== 'hidden' && r.width > 0 && r.height > 0 &&
-        r.top >= 0 && r.bottom <= screen && r.left >= 0 && r.right <= pass.width;
+      if (cs.display === 'none' || cs.visibility === 'hidden' || r.width <= 0 || r.height <= 0) return false;
+      if (r.top < 0 || r.bottom > H || r.left < 0 || r.right > W) return false;
+      const hit = doc.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return !!hit && (hit === el || el.contains(hit));
     });
-    if (seen) return [];
-    const r = toggles[0].getBoundingClientRect();
-    return [{ where: describe(toggles[0]), found: `none of ${toggles.length} on the first ${pass.width}×${screen} screen; the first is at ${Math.round(r.left)},${Math.round(r.top)}` }];
+    const scrollTo = async (y) => {
+      win.scrollTo(0, y);
+      // The frame is off screen, where the browser may not deliver scroll events promptly;
+      // a page's own scroll handler is given one, as a reader's scroll would.
+      win.dispatchEvent(new win.Event('scroll'));
+      await new Promise((r) => setTimeout(r, 60));
+    };
+    const end = Math.max(0, (doc.scrollingElement || doc.documentElement).scrollHeight - H);
+    const stops = [['the first screen', 0]];
+    if (end > 0) stops.push(['half-way down', Math.round(end / 2)], ['the end', end]);
+    const out = [];
+    for (const [label, y] of stops) {
+      await scrollTo(y);
+      let ok = inReach();
+      if (!ok && y > 0) { await scrollTo(Math.max(0, y - 120)); ok = inReach(); }
+      if (!ok) {
+        const r = toggles[0].getBoundingClientRect();
+        out.push({ where: describe(toggles[0]), found: `none of ${toggles.length} in reach at ${label} (${Math.round(y)}px of ${Math.round(end)}) on a ${W}×${H} screen; the first is at ${Math.round(r.left)},${Math.round(r.top)}` });
+      }
+    }
+    await scrollTo(0);
+    return out;
   },
 };
 
@@ -458,10 +491,10 @@ const MIN_WIDTH = {};
 // The address is set before the frame is added. Added first, a frame fires its load event
 // for the empty about:blank document at once, and every rule then measures a blank page and
 // finds nothing wrong. That is how the first draft of this page passed the pre-fix system.
-function load(src, width) {
+function load(src, width, height = 900) {
   return new Promise((resolve) => {
     const f = document.createElement('iframe');
-    f.style.cssText = `position:absolute;left:-10000px;top:0;border:0;width:${width}px;height:900px`;
+    f.style.cssText = `position:absolute;left:-10000px;top:0;border:0;width:${width}px;height:${height}px`;
     f.src = src + (src.includes('?') ? '&' : '?') + 'verify=' + Date.now();
     f.onload = () => resolve(f);
     document.body.appendChild(f);
@@ -469,7 +502,7 @@ function load(src, width) {
 }
 
 async function measure(src, pass, rules) {
-  const f = await load(src, pass.width);
+  const f = await load(src, pass.width, pass.height);
   const doc = f.contentDocument, win = f.contentWindow;
   if (!doc || !doc.head) {
     f.remove();
@@ -490,7 +523,7 @@ async function measure(src, pass, rules) {
   if (!seen) {
     found.load = [{ where: '(the whole page)', found: `nothing rendered to measure at ${pass.width}px ${pass.mode}; it did not load, or has no text` }];
   } else {
-    for (const r of rules) found[r.id] = CHECK[r.id](doc, win, pass);
+    for (const r of rules) found[r.id] = await CHECK[r.id](doc, win, pass);
   }
   f.remove();
   return found;
@@ -535,7 +568,7 @@ async function run() {
   const skipped = [];
   const passes = [];
   for (const r of RULES) for (const pass of r.passes) {
-    const key = `${pass.width}-${pass.mode}`;
+    const key = `${pass.width}-${pass.height || 900}-${pass.mode}`;
     let entry = passes.find((x) => x.key === key);
     if (!entry) passes.push(entry = { key, pass, rules: [] });
     entry.rules.push(r);
@@ -579,7 +612,7 @@ function render(fails, checked, skipped) {
   $('summary').innerHTML = RULES.map((r) => {
     const n = fails.filter((f) => f.rule === r.id).length;
     return `<div class="card rule-card">
-      <span class="tag-pill ${n ? 'tag-amber' : 'tag-emerald'}">${n ? 'FAIL' : 'PASS'}</span>
+      <span class="status-word"><span class="status-dot ${n ? 'status-dot-red' : 'status-dot-emerald'}"></span>${n ? 'FAIL' : 'PASS'}</span>
       <h3>${esc(r.title)}</h3>
       <p>${esc(r.says)}</p>
       <div class="rule-count">${esc(r.ref)} · ${n} FAILURE${n === 1 ? '' : 'S'}</div>

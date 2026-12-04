@@ -1,10 +1,10 @@
-<!-- @dsExample name="Dashboard" description="A workspace application: a navigation sidebar, a strip of key figures, run controls, and a data grid." -->
+<!-- @dsExample name="Dashboard" description="A workspace application for a made-up product, Halyard, built with Vellum: a navigation sidebar, a strip of key figures, run controls, and a data grid." -->
 <!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Vellum — Operations Console</title>
+<title>Halyard — Operations Console</title>
 <link rel="stylesheet" href="../../styles.css" />
 <style>
 /* Dashboard Layout Architecture */
@@ -136,6 +136,11 @@
   .app-topbar {
     padding: 0 16px;
   }
+  /* Here the page scrolls, not .app-main, so .app-main must not clip: the sticky top bar,
+     and the mode toggle in it, then stays in reach on a phone (GRAMMAR §2.9, DECISIONS 076). */
+  .app-main {
+    overflow: visible;
+  }
   .app-content {
     padding: 20px 16px;
   }
@@ -175,7 +180,7 @@
   <aside class="app-sidebar">
     <div>
       <div class="app-brand">
-        VELLUM OPS
+        HALYARD
       </div>
 
       <nav class="app-nav-list">
@@ -202,7 +207,7 @@
     <div style="background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-control); padding: 12px;">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
         <span class="label" style="font-size: var(--type-micro);">STORAGE</span>
-        <span class="tag-pill tag-emerald" style="font-size: var(--type-micro); padding: 1px 6px;">NORMAL</span>
+        <span class="status-word" style="font-size: var(--type-micro);"><span class="status-dot status-dot-emerald"></span>NORMAL</span>
       </div>
       <div style="height: 4px; background: var(--color-divider); border-radius: var(--radius-pill); overflow: hidden;">
         <div style="height: 100%; width: 28%; background: var(--color-status-emerald);"></div>
@@ -215,19 +220,19 @@
     <!-- Top Bar -->
     <header class="app-topbar" data-header="persistent">
       <div class="app-breadcrumbs">
-        <span>VELLUM</span>
+        <span>HALYARD</span>
         <span>/</span>
         <span class="active">FLEET OVERVIEW</span>
       </div>
 
       <div style="display: flex; align-items: center; gap: 14px;">
-        <span class="tag-pill tag-emerald">ALL SYSTEMS NOMINAL</span>
+        <span class="status-word"><span class="status-dot status-dot-emerald"></span>ALL SYSTEMS NOMINAL</span>
 
         <button data-mode-toggle class="btn btn-icon" onclick="toggleAppTheme()" id="appThemeBtn" aria-label="Switch to dark mode" aria-pressed="false">
           <svg id="appThemeIcon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
         </button>
 
-        <button class="btn btn-pill btn-primary" style="padding: 7px 16px; font-size: 11px;">[ + ] NEW JOB</button>
+        <button class="btn btn-pill btn-primary" style="padding: 7px 16px; font-size: 11px;">NEW JOB</button>
       </div>
     </header>
 
@@ -259,7 +264,7 @@
         <div class="card" style="padding: 24px;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
             <div class="label">RUN CONTROL</div>
-            <span class="tag-pill tag-emerald">LIVE</span>
+            <span class="status-word"><span class="status-dot status-dot-emerald status-dot-live"></span>LIVE</span>
           </div>
 
           <div style="margin-bottom: 20px;">
@@ -313,25 +318,25 @@
                   <td class="td-primary">Directory Service</td>
                   <td class="td-type"><code style="font-size: 11px;">gRPC</code></td>
                   <td class="td-latency" style="font-family: var(--font-mono); text-transform: uppercase;">18 <span class="unit">ms</span></td>
-                  <td class="td-badge"><span class="tag-pill tag-emerald" style="padding: 2px 8px; font-size: var(--type-micro);">ACTIVE</span></td>
+                  <td class="td-badge"><span class="status-word"><span class="status-dot status-dot-emerald"></span>ACTIVE</span></td>
                 </tr>
                 <tr>
                   <td class="td-primary">Search Index</td>
                   <td class="td-type"><code style="font-size: 11px;">REST</code></td>
                   <td class="td-latency" style="font-family: var(--font-mono); text-transform: uppercase;">64 <span class="unit">ms</span></td>
-                  <td class="td-badge"><span class="tag-pill tag-cyan" style="padding: 2px 8px; font-size: var(--type-micro);">READY</span></td>
+                  <td class="td-badge"><span class="status-word"><span class="status-dot status-dot-cyan"></span>READY</span></td>
                 </tr>
                 <tr>
                   <td class="td-primary">Archive Store</td>
                   <td class="td-type"><code style="font-size: 11px;">SFTP</code></td>
                   <td class="td-latency" style="font-family: var(--font-mono); text-transform: uppercase;">—</td>
-                  <td class="td-badge"><span class="tag-pill" style="padding: 2px 8px; font-size: var(--type-micro);">IDLE</span></td>
+                  <td class="td-badge"><span class="status-word"><span class="status-dot"></span>IDLE</span></td>
                 </tr>
                 <tr>
                   <td class="td-primary">Notification Relay</td>
                   <td class="td-type"><code style="font-size: 11px;">AMQP</code></td>
                   <td class="td-latency" style="font-family: var(--font-mono); text-transform: uppercase;">31 <span class="unit">ms</span></td>
-                  <td class="td-badge"><span class="tag-pill tag-emerald" style="padding: 2px 8px; font-size: var(--type-micro);">BUFFERED</span></td>
+                  <td class="td-badge"><span class="status-word"><span class="status-dot status-dot-emerald"></span>BUFFERED</span></td>
                 </tr>
               </tbody>
             </table>
@@ -341,11 +346,10 @@
           <div class="spec-drawer-card">
             <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
               <div>
-                <div class="label" style="margin-bottom: 4px;">ARCHITECTURE</div>
                 <h4 style="margin: 0; font-size: 15px; text-transform: uppercase;">Service configuration</h4>
               </div>
-              <button class="btn btn-pill btn-secondary" onclick="const g = document.getElementById('dashSpecGrid'); const open = g.style.display !== 'none'; g.style.display = open ? 'none' : 'grid'; this.className = open ? 'btn btn-pill btn-secondary' : 'btn btn-pill btn-primary'; this.firstElementChild.textContent = open ? '[ + ] VIEW SPECS' : '[ - ] HIDE SPECS';">
-                <span>[ + ] VIEW SPECS</span>
+              <button class="btn btn-pill btn-secondary" aria-expanded="false" aria-controls="dashSpecGrid" onclick="const g = document.getElementById('dashSpecGrid'); const open = g.style.display !== 'none'; g.style.display = open ? 'none' : 'grid'; this.className = open ? 'btn btn-pill btn-secondary' : 'btn btn-pill btn-primary'; this.children[0].textContent = open ? '[+]' : '[-]'; this.children[1].textContent = open ? 'VIEW SPECS' : 'HIDE SPECS'; this.setAttribute('aria-expanded', String(!open));">
+                <span aria-hidden="true">[+]</span><span>VIEW SPECS</span>
               </button>
             </div>
 

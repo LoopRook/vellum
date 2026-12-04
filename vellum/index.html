@@ -155,7 +155,7 @@ body {
   <div class="sidebar-header">
     <div style="display: flex; justify-content: space-between; align-items: center;">
       <span style="font-family: var(--font-display); font-weight: 900; font-size: 16px; letter-spacing: var(--tracking-title);">VELLUM</span>
-      <span class="tag tag-emerald" id="sfVersion">…</span>
+      <span class="tag-pill literal" id="sfVersion">…</span>
     </div>
   </div>
 
@@ -172,7 +172,6 @@ body {
     <div class="nav-item" onclick="loadCard('foundations/antipatterns.html', this)">Do&#39;s &amp; Don&#39;ts (Anti-Patterns)</div>
     <div class="nav-item" onclick="loadCard('foundations/states.html', this)">Component State Anatomy</div>
     <div class="nav-item" onclick="loadCard('foundations/specimen.html', this)">System Specimen</div>
-    <div class="nav-item" onclick="loadCard('foundations/cmf.html', this)">CMF &amp; Material</div>
     <div class="nav-item" onclick="loadCard('foundations/print.html', this)">Print &amp; Physical Stationery</div>
     <div class="nav-section-title">Components</div>
     <div class="nav-item" onclick="loadCard('components/buttons.html', this)">Buttons &amp; Controls</div>
@@ -185,9 +184,11 @@ body {
     <div class="nav-section-title">Examples</div>
     <div class="nav-item" onclick="loadCard('examples/dashboard/index.html', this)">Dashboard</div>
     <div class="nav-item" onclick="loadCard('examples/deck/Deck.dc.html', this)">Deck</div>
+    <div class="nav-item" onclick="loadCard('examples/field-notes/index.html', this)">Field Notes</div>
     <div class="nav-item" onclick="loadCard('examples/landing/index.html', this)">Landing</div>
     <div class="nav-item" onclick="loadCard('examples/deck/example-deck.html', this)">Pitch Deck</div>
     <div class="nav-item" onclick="loadCard('examples/document/spec.html', this)">Printable Spec Sheet</div>
+    <div class="nav-item" onclick="loadCard('examples/store/index.html', this)">Store</div>
     <div class="nav-item" onclick="loadCard('thumbnail.html', this)">Cover Thumbnail</div>
     <!-- GENERATED:NAV:END -->
   </nav>
@@ -198,7 +199,7 @@ body {
   <header class="stage-topbar">
     <div style="display: flex; align-items: center; gap: 12px;">
       <span id="currentCardLabel" style="font-family: var(--font-display); font-weight: 800; font-size: 15px; letter-spacing: var(--tracking-title);">Color &amp; Ramps</span>
-      <span id="currentCardPath" class="tag tag-neutral">foundations/color.html</span>
+      <code id="currentCardPath" class="tag-pill">foundations/color.html</code>
     </div>
 
     <div class="stage-actions" style="display: flex; align-items: center; gap: 8px;">

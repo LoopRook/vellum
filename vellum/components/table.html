@@ -103,6 +103,7 @@
   <!-- 1. Metric / Stat Strip -->
   <div class="demo-head">Stat strip</div>
   <p class="demo-note">Grid-locked columns, display numerals, monospace units.</p>
+  <!-- @dsSnippet name="Stat strip" -->
   <div class="telemetry-bar" style="margin-bottom: 24px;">
     <div class="telemetry-col">
       <div class="label">RESPONSE</div>
@@ -121,10 +122,12 @@
       <div class="telemetry-stat">0<span class="telemetry-unit unit">%</span></div>
     </div>
   </div>
+  <!-- /@dsSnippet -->
 
   <!-- 2. Structured Data Table -->
   <div class="demo-head">Data table</div>
   <p class="demo-note">Hairline rows, collapsing to a card stack below the mobile breakpoint.</p>
+  <!-- @dsSnippet name="Data table" -->
   <div class="table-container">
     <table class="data-table">
       <thead>
@@ -140,34 +143,35 @@
           <td class="td-primary">Directory Service</td>
           <td class="td-type"><code style="font-size: 11px;">gRPC</code></td>
           <td class="td-latency" style="font-family: var(--font-mono); text-transform: uppercase;">18 <span class="unit">ms</span></td>
-          <td class="td-badge"><span class="tag-pill tag-emerald" style="padding: 2px 8px; font-size: var(--type-micro);">ACTIVE</span></td>
+          <td class="td-badge"><span class="status-word"><span class="status-dot status-dot-emerald"></span>ACTIVE</span></td>
         </tr>
         <tr>
           <td class="td-primary">Search Index</td>
           <td class="td-type"><code style="font-size: 11px;">REST</code></td>
           <td class="td-latency" style="font-family: var(--font-mono); text-transform: uppercase;">64 <span class="unit">ms</span></td>
-          <td class="td-badge"><span class="tag-pill tag-cyan" style="padding: 2px 8px; font-size: var(--type-micro);">READY</span></td>
+          <td class="td-badge"><span class="status-word"><span class="status-dot status-dot-cyan"></span>READY</span></td>
         </tr>
         <tr>
           <td class="td-primary">Archive Store</td>
           <td class="td-type"><code style="font-size: 11px;">Batch</code></td>
           <td class="td-latency" style="font-family: var(--font-mono); text-transform: uppercase;">—</td>
-          <td class="td-badge"><span class="tag-pill" style="padding: 2px 8px; font-size: var(--type-micro);">IDLE</span></td>
+          <td class="td-badge"><span class="status-word"><span class="status-dot"></span>IDLE</span></td>
         </tr>
       </tbody>
     </table>
   </div>
+  <!-- /@dsSnippet -->
 
   <!-- 3. Collapsible Specification Drawer -->
   <div class="demo-head">Specification drawer — disclosure over a sheet</div>
+  <!-- @dsSnippet name="Specification drawer" -->
   <div class="spec-drawer-card">
     <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
       <div>
-        <div class="label" style="margin-bottom: 4px;">CONFIGURATION</div>
         <h4 style="margin: 0; font-size: 16px; text-transform: uppercase;">Service Configuration</h4>
       </div>
-      <button class="btn btn-pill btn-secondary" onclick="const g = document.getElementById('demoSpecGrid'); const open = g.style.display !== 'none'; g.style.display = open ? 'none' : 'grid'; this.className = open ? 'btn btn-pill btn-secondary' : 'btn btn-pill btn-primary'; this.firstElementChild.textContent = open ? '[ + ] VIEW DETAILS' : '[ - ] HIDE DETAILS';">
-        <span>[ + ] VIEW DETAILS</span>
+      <button class="btn btn-pill btn-secondary" aria-expanded="false" aria-controls="demoSpecGrid" onclick="const g = document.getElementById('demoSpecGrid'); const open = g.style.display !== 'none'; g.style.display = open ? 'none' : 'grid'; this.className = open ? 'btn btn-pill btn-secondary' : 'btn btn-pill btn-primary'; this.children[0].textContent = open ? '[+]' : '[-]'; this.children[1].textContent = open ? 'VIEW DETAILS' : 'HIDE DETAILS'; this.setAttribute('aria-expanded', String(!open));">
+        <span aria-hidden="true">[+]</span><span>VIEW DETAILS</span>
       </button>
     </div>
 
@@ -188,6 +192,7 @@
       </div>
     </div>
   </div>
+  <!-- /@dsSnippet -->
 </main>
 </body>
 </html>

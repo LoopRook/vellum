@@ -140,7 +140,6 @@
   <!-- 01. Surfaces & Hover Physics -->
   <div class="demo-head">
     <span>01 / Surface &amp; Card Hover Elevation</span>
-    <span class="tag-pill">SURFACES</span>
   </div>
 
   <div class="compare-pair">
@@ -148,9 +147,8 @@
     <div class="compare-box" style="border-color: color-mix(in srgb, var(--color-doc-affirm) 30%, transparent);">
       <div>
         <div class="badge-do">✓ DO: the quiet lift</div>
-        <div class="card card-feature" style="padding: 20px;">
-          <span class="tag-pill">SURFACE</span>
-          <div class="card-feature-title" style="font-size: 18px; margin: 10px 0 6px;">Multi-Layer Blur</div>
+        <div class="card card-feature" style="padding: 20px; min-height: 0;">
+          <div class="card-feature-title" style="font-size: 18px; margin: 0 0 6px;">Multi-Layer Blur</div>
           <p style="font-size: 13px; margin: 0;">Hover me: Uses <code>translateY(-2px)</code>; in light mode the edge brightens too.</p>
         </div>
       </div>
@@ -164,8 +162,7 @@
       <div>
         <div class="badge-dont">✕ DON'T: Neon Glow Outlines</div>
         <div class="card anti-neon-card" style="padding: 20px;">
-          <span class="tag-pill">SURFACE</span>
-          <div style="font-family: var(--font-display); font-size: 18px; font-weight: 800; letter-spacing: var(--tracking-title); margin: 10px 0 6px;">Multi-Layer Blur</div>
+          <div style="font-family: var(--font-display); font-size: 18px; font-weight: 800; letter-spacing: var(--tracking-title); margin: 0 0 6px;">Multi-Layer Blur</div>
           <p style="font-size: 13px; margin: 0;">Hover me: Uses loud neon cyan borders and glowing drop shadows.</p>
         </div>
       </div>
@@ -178,7 +175,6 @@
   <!-- 02. Typography & Headline Color -->
   <div class="demo-head">
     <span>02 / Typography &amp; Headline Hierarchy</span>
-    <span class="tag-pill">TYPOGRAPHY</span>
   </div>
 
   <div class="compare-pair">
@@ -215,10 +211,9 @@
     </div>
   </div>
 
-  <!-- 03. Pill Grammar & Semantic Tints -->
+  <!-- 03. Category labels and states -->
   <div class="demo-head">
-    <span>03 / Pill Category vs. Status Grammar</span>
-    <span class="tag-pill">PILL SYSTEM</span>
+    <span>03 / Category vs. State</span>
   </div>
 
   <div class="compare-pair">
@@ -226,13 +221,13 @@
     <div class="compare-box" style="border-color: color-mix(in srgb, var(--color-doc-affirm) 30%, transparent);">
       <div>
         <div class="badge-do">✓ DO: Strict Separation</div>
-        <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px;">
+        <div style="display: flex; gap: 8px 20px; flex-wrap: wrap; align-items: center; margin-bottom: 12px;">
           <span class="tag-pill">TYPOGRAPHY</span>
           <span class="tag-pill">CONTROLS</span>
-          <span class="tag-pill tag-emerald">LIVE</span>
+          <span class="status-word"><span class="status-dot status-dot-emerald"></span>LIVE</span>
         </div>
         <p style="font-size: 13px; color: var(--color-text-secondary); margin: 0;">
-          Neutral pills for structural categories; tinted pills strictly for live state.
+          A category is a plain mono label; a live state is a status dot beside its word.
         </p>
       </div>
       <div class="rule-desc">
@@ -262,7 +257,6 @@
   <!-- 04. Focus on form fields -->
   <div class="demo-head">
     <span>04 / Focus on Form Fields</span>
-    <span class="tag-pill">CONTROLS &amp; FORMS</span>
   </div>
 
   <div class="compare-pair">

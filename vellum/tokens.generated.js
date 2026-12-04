@@ -96,8 +96,8 @@ var VellumTokens = (function () {
   "--color-surface-sunken": "#0F172A",
   "--color-surface-document": "#FFFFFF",
   "--color-text-primary": "#0F172A",
-  "--color-text-secondary": "#475569",
-  "--color-text-muted": "#5F7086",
+  "--color-text-secondary": "#3F4D61",
+  "--color-text-muted": "#4C5C71",
   "--color-text-ghost": "rgba(15, 23, 42, 0.15)",
   "--color-text-document": "#0F172A",
   "--color-text-on-sunken": "#FFFFFF",
@@ -113,7 +113,7 @@ var VellumTokens = (function () {
   "--color-action-bg-hover": "#1E293B",
   "--color-action-bg-active": "#0F172A",
   "--color-action-fg": "#FFFFFF",
-  "--color-action-border": "rgba(0, 0, 0, 0.42)",
+  "--color-action-border": "rgba(0, 0, 0, 0.49)",
   "--color-divider": "rgba(0, 0, 0, 0.06)",
   "--color-rule-strong": "rgba(0, 0, 0, 0.4)",
   "--color-rule-document": "#0F172A",
@@ -128,14 +128,14 @@ var VellumTokens = (function () {
   "--color-status-emerald": "#13B37D",
   "--color-status-cyan": "#00ADCA",
   "--color-status-purple": "#B68AEB",
-  "--color-status-red-fg": "#A94F4A",
-  "--color-status-amber-fg": "#965E00",
-  "--color-status-emerald-fg": "#007A53",
-  "--color-status-cyan-fg": "#007589",
-  "--color-status-purple-fg": "#7D5AA6",
+  "--color-status-red-fg": "#98403C",
+  "--color-status-amber-fg": "#864F00",
+  "--color-status-emerald-fg": "#006944",
+  "--color-status-cyan-fg": "#006478",
+  "--color-status-purple-fg": "#6F4C97",
   "--color-doc-affirm": "#13B37D",
   "--color-doc-negate": "#EF4444",
-  "--color-accent": "#38BDF8",
+  "--color-accent": "var(--brand-1)",
   "--elevation-stage": "0 20px 50px rgba(0, 0, 0, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.95)",
   "--elevation-hover": "0 25px 60px rgba(0, 0, 0, 0.08), inset 0 1px 0 rgba(255, 255, 255, 1)",
   "--elevation-sm": "0 1px 2px rgba(0, 0, 0, 0.05)",
@@ -320,8 +320,8 @@ var VellumTokens = (function () {
   "--color-surface-sunken": "#0B0C0D",
   "--color-surface-document": "#0F1218",
   "--color-text-primary": "#FFFFFF",
-  "--color-text-secondary": "#94A3B8",
-  "--color-text-muted": "#75859B",
+  "--color-text-secondary": "#A1B1C6",
+  "--color-text-muted": "#91A1B8",
   "--color-text-ghost": "rgba(255, 255, 255, 0.18)",
   "--color-text-document": "#F8FAFC",
   "--color-text-on-sunken": "#FFFFFF",
@@ -337,7 +337,7 @@ var VellumTokens = (function () {
   "--color-action-bg-hover": "#FFFFFF",
   "--color-action-bg-active": "#C6C6C6",
   "--color-action-fg": "#000000",
-  "--color-action-border": "rgba(255, 255, 255, 0.33)",
+  "--color-action-border": "rgba(255, 255, 255, 0.41)",
   "--color-divider": "rgba(255, 255, 255, 0.08)",
   "--color-rule-strong": "rgba(255, 255, 255, 0.4)",
   "--color-rule-document": "rgba(255, 255, 255, 0.2)",
@@ -352,14 +352,14 @@ var VellumTokens = (function () {
   "--color-status-emerald": "#13B37D",
   "--color-status-cyan": "#00ADCA",
   "--color-status-purple": "#B68AEB",
-  "--color-status-red-fg": "#F07B74",
-  "--color-status-amber-fg": "#D98E1E",
-  "--color-status-emerald-fg": "#13B37D",
-  "--color-status-cyan-fg": "#00ADCA",
-  "--color-status-purple-fg": "#B68AEB",
+  "--color-status-red-fg": "#FA847C",
+  "--color-status-amber-fg": "#E2972C",
+  "--color-status-emerald-fg": "#27BC85",
+  "--color-status-cyan-fg": "#1CB5D2",
+  "--color-status-purple-fg": "#C093F5",
   "--color-doc-affirm": "#13B37D",
   "--color-doc-negate": "#EF4444",
-  "--color-accent": "#38BDF8",
+  "--color-accent": "var(--brand-1)",
   "--elevation-stage": "0 0px 0px rgba(0, 0, 0, 0), inset 0 1px 0 rgba(255, 255, 255, 0)",
   "--elevation-hover": "0 0px 0px rgba(0, 0, 0, 0), inset 0 1px 0 rgba(255, 255, 255, 0)",
   "--elevation-sm": "0 1px 2px rgba(0, 0, 0, 0)",
@@ -507,7 +507,7 @@ var VellumTokens = (function () {
     "type": "color",
     "alias": null,
     "dualMode": false,
-    "description": "BOUNDARY RUNG. AA on the dark sheet needs text lighter than L* 53.1 (re-derived at the dark-ground lift, task 9 — was L* 51.7 against the pre-lift sheet); this sits at 55.0, the first rung clear of that threshold, with a tighter margin than before. Also fills the largest gap in the scale (500->600 is 18.4 L*). See DECISIONS 002, RC6 addendum."
+    "description": "BOUNDARY RUNG. AA on the dark sheet needs text lighter than L* 53.1 (re-derived at the dark-ground lift, task 9 — was L* 51.7 against the pre-lift sheet); this sits at 55.0, the first rung clear of that threshold, with a tighter margin than before. Also fills the largest gap in the scale (500->600 is 18.4 L*). See DECISIONS 002, RC6 addendum. Since DECISIONS 076 it is the dark seed of text-muted: the solve keeps its hue and chroma, and ships a lighter lightness."
   },
   "--color-neutral-600": {
     "path": "primitive.color.neutral.600",
@@ -521,7 +521,7 @@ var VellumTokens = (function () {
     "type": "color",
     "alias": null,
     "dualMode": false,
-    "description": "BOUNDARY RUNG. AA on the light sheet needs text darker than L* 49.1; this sits at 46.6, clear of it, where 600 at 48.3 leaves almost no margin. Functional rather than expressive. See DECISIONS 002, RC6 addendum."
+    "description": "BOUNDARY RUNG. AA on the light sheet needs text darker than L* 49.1; this sits at 46.6, clear of it, where 600 at 48.3 leaves almost no margin. Functional rather than expressive. See DECISIONS 002, RC6 addendum. Since DECISIONS 076 it is the light seed of text-muted: the solve keeps its hue and chroma, and ships a darker lightness."
   },
   "--color-neutral-700": {
     "path": "primitive.color.neutral.700",
@@ -969,7 +969,7 @@ var VellumTokens = (function () {
     "type": "color",
     "alias": null,
     "dualMode": false,
-    "description": "Machined fill for physical control handles. Not a text or surface colour."
+    "description": "Fill for control handles. Not a text or surface colour."
   },
   "--color-action-ink-dark": {
     "path": "primitive.color.action-ink-dark",
@@ -1023,16 +1023,43 @@ var VellumTokens = (function () {
   "--color-text-secondary": {
     "path": "semantic.color.text-secondary",
     "type": "color",
-    "alias": "primitive.color.neutral.700",
+    "alias": null,
     "dualMode": true,
-    "description": "Body paragraphs, captions, descriptive copy."
+    "description": "Body paragraphs, captions, descriptive copy. Solved, not set: build.js keeps the seed's hue and chroma (neutral-700 in light, neutral-500 in dark) and moves its lightness until it reaches 6.25:1 (light) or 6.0:1 (dark) against the edge of the lamp window, about 6 L* clear of muted text in each mode (DECISIONS 076).",
+    "solved": {
+      "kind": "text",
+      "target": {
+        "light": 6.25,
+        "dark": 6
+      },
+      "modes": [
+        "light",
+        "dark"
+      ],
+      "seed": {
+        "light": "#475569",
+        "dark": "#94A3B8"
+      }
+    }
   },
   "--color-text-muted": {
     "path": "semantic.color.text-muted",
     "type": "color",
-    "alias": "primitive.color.neutral.650",
+    "alias": null,
     "dualMode": true,
-    "description": "Monospace labels, units, counters, table headers. The smallest type in the system, so it carries the tightest contrast requirement — 4.5:1, not the 3:1 large-text allowance."
+    "description": "Monospace labels, units, counters, table headers. The smallest type in the system, so it carries the tightest contrast requirement. Solved, not set: $value and the dark value are seeds, whose hue and chroma it keeps, and build.js moves only the lightness until it reaches 5.0:1 against the edge of the lamp window (semantic.lamp, design.vellum.window), in each mode. One value per mode, the same for every palette inside the window. What ships is in styles.css and tokens.generated.js (DECISIONS 076).",
+    "solved": {
+      "kind": "text",
+      "target": 5,
+      "modes": [
+        "light",
+        "dark"
+      ],
+      "seed": {
+        "light": "#5F7086",
+        "dark": "#75859B"
+      }
+    }
   },
   "--color-text-ghost": {
     "path": "semantic.color.text-ghost",
@@ -1060,7 +1087,7 @@ var VellumTokens = (function () {
     "type": "color",
     "alias": "primitive.color.neutral.500",
     "dualMode": true,
-    "description": "Quieter text on `surface-sunken` — captions and labels beneath `text-on-sunken`, the second step of a two-step ladder. Mode-invariant for the same reason: the well is dark in both modes. It is `neutral-500`, the value `text-secondary` takes in dark mode. Named for its step, not for the monospace it happens to be set in. Pairing declared and measured as for `text-on-sunken`."
+    "description": "Quieter text on `surface-sunken` — captions and labels beneath `text-on-sunken`, the second step of a two-step ladder. Mode-invariant for the same reason: the well is dark in both modes. It is `neutral-500`, the value `text-secondary` took in dark mode until DECISIONS 076 solved dark's secondary against the lamps; a cavity has no lamps behind it, so this keeps the rung. Named for its step, not for the monospace it happens to be set in. Pairing declared and measured as for `text-on-sunken`."
   },
   "--color-surface": {
     "path": "semantic.color.surface",
@@ -1144,7 +1171,19 @@ var VellumTokens = (function () {
     "type": "color",
     "alias": null,
     "dualMode": true,
-    "description": "Edge of an unselected control or secondary action, and the slider's track. Set at the opacity that gives 3:1 against the ground and a sheet in each mode, WCAG 1.4.11's minimum for a control's boundary; was 0.12 / 0.15, at 1.31:1 / 1.57:1 (DECISIONS 034)."
+    "description": "Edge of an unselected control or secondary action, and the slider's track. Solved, not set: $value and the dark value are the ink (black in light, white in dark), and build.js finds the smallest opacity of it, in hundredths, that reaches 3.5:1 against the edge of the lamp window, on the bare field and on every sheet, in each mode. WCAG 1.4.11 asks 3:1 of a control's boundary; 3.5 is that and a margin. What ships is an rgba() in styles.css (DECISIONS 034, 076).",
+    "solved": {
+      "kind": "edge",
+      "target": 3.5,
+      "modes": [
+        "light",
+        "dark"
+      ],
+      "seed": {
+        "light": "#000000",
+        "dark": "#FFFFFF"
+      }
+    }
   },
   "--color-divider": {
     "path": "semantic.color.divider",
@@ -1200,7 +1239,7 @@ var VellumTokens = (function () {
     "type": "color",
     "alias": "primitive.color.steel",
     "dualMode": true,
-    "description": "Fill of a slider handle. Reads as a machined part, not a UI dot."
+    "description": "Fill of a slider handle. Reads as a solid handle, not a dot."
   },
   "--color-control-thumb-ring": {
     "path": "semantic.color.control-thumb-ring",
@@ -1284,37 +1323,97 @@ var VellumTokens = (function () {
   "--color-status-red-fg": {
     "path": "semantic.color.status-red-fg",
     "type": "color",
-    "alias": "primitive.color.red.700",
+    "alias": null,
     "dualMode": true,
-    "description": "Text on a red status tint. A RUNG, not a chosen colour: 700 in light mode, 500 in dark. The 12% tint composites to L* ~94 in light mode and ~15 in dark mode, so no single value clears AA in both. Across every hue angle the 700 rung clears 4.5:1 on the light tint (worst 4.62:1, at hue 189) and the 500 rung clears it on the dark tint (worst 5.60:1, at hue 300), so a replaced or declared status is legible by construction (DECISIONS 058). Changing the tint percentage invalidates this pairing — see the contrast-pairing check in validate_system.js."
+    "description": "Text on a red status tint. Solved, not set (DECISIONS 076): build.js keeps the seed's hue and chroma (the 700 rung in light mode, 500 in dark) and moves only its lightness until it reaches 4.5:1 on its tint (the alpha in design.vellum.solve.on, which the .tag-status wash in styles.css follows) over the bare field, a sheet, a tray and the nav sheet at the edge of the lamp window. Every lamp set inside the window is therefore held too; check 4f-lamps measures it. A status a project adds is not solved and takes the 700 / 500 rungs, which are set against the plain sheet (GRAMMAR §3.9, DECISIONS 058).",
+    "solved": {
+      "kind": "text",
+      "target": 4.5,
+      "modes": [
+        "light",
+        "dark"
+      ],
+      "seed": {
+        "light": "#A94F4A",
+        "dark": "#F07B74"
+      }
+    }
   },
   "--color-status-amber-fg": {
     "path": "semantic.color.status-amber-fg",
     "type": "color",
-    "alias": "primitive.color.amber.700",
+    "alias": null,
     "dualMode": true,
-    "description": "Text on a amber status tint. A RUNG, not a chosen colour: 700 in light mode, 500 in dark. The 12% tint composites to L* ~94 in light mode and ~15 in dark mode, so no single value clears AA in both. Across every hue angle the 700 rung clears 4.5:1 on the light tint (worst 4.62:1, at hue 189) and the 500 rung clears it on the dark tint (worst 5.60:1, at hue 300), so a replaced or declared status is legible by construction (DECISIONS 058). Changing the tint percentage invalidates this pairing — see the contrast-pairing check in validate_system.js."
+    "description": "Text on an amber status tint. Solved, not set (DECISIONS 076): build.js keeps the seed's hue and chroma (the 700 rung in light mode, 500 in dark) and moves only its lightness until it reaches 4.5:1 on its tint (the alpha in design.vellum.solve.on, which the .tag-status wash in styles.css follows) over the bare field, a sheet, a tray and the nav sheet at the edge of the lamp window. Every lamp set inside the window is therefore held too; check 4f-lamps measures it. A status a project adds is not solved and takes the 700 / 500 rungs, which are set against the plain sheet (GRAMMAR §3.9, DECISIONS 058).",
+    "solved": {
+      "kind": "text",
+      "target": 4.5,
+      "modes": [
+        "light",
+        "dark"
+      ],
+      "seed": {
+        "light": "#965E00",
+        "dark": "#D98E1E"
+      }
+    }
   },
   "--color-status-emerald-fg": {
     "path": "semantic.color.status-emerald-fg",
     "type": "color",
-    "alias": "primitive.color.emerald.700",
+    "alias": null,
     "dualMode": true,
-    "description": "Text on a emerald status tint. A RUNG, not a chosen colour: 700 in light mode, 500 in dark. The 12% tint composites to L* ~94 in light mode and ~15 in dark mode, so no single value clears AA in both. Across every hue angle the 700 rung clears 4.5:1 on the light tint (worst 4.62:1, at hue 189) and the 500 rung clears it on the dark tint (worst 5.60:1, at hue 300), so a replaced or declared status is legible by construction (DECISIONS 058). Changing the tint percentage invalidates this pairing — see the contrast-pairing check in validate_system.js."
+    "description": "Text on an emerald status tint. Solved, not set (DECISIONS 076): build.js keeps the seed's hue and chroma (the 700 rung in light mode, 500 in dark) and moves only its lightness until it reaches 4.5:1 on its tint (the alpha in design.vellum.solve.on, which the .tag-status wash in styles.css follows) over the bare field, a sheet, a tray and the nav sheet at the edge of the lamp window. Every lamp set inside the window is therefore held too; check 4f-lamps measures it. A status a project adds is not solved and takes the 700 / 500 rungs, which are set against the plain sheet (GRAMMAR §3.9, DECISIONS 058).",
+    "solved": {
+      "kind": "text",
+      "target": 4.5,
+      "modes": [
+        "light",
+        "dark"
+      ],
+      "seed": {
+        "light": "#007A53",
+        "dark": "#13B37D"
+      }
+    }
   },
   "--color-status-cyan-fg": {
     "path": "semantic.color.status-cyan-fg",
     "type": "color",
-    "alias": "primitive.color.cyan.700",
+    "alias": null,
     "dualMode": true,
-    "description": "Text on a cyan status tint. A RUNG, not a chosen colour: 700 in light mode, 500 in dark. The 12% tint composites to L* ~94 in light mode and ~15 in dark mode, so no single value clears AA in both. Across every hue angle the 700 rung clears 4.5:1 on the light tint (worst 4.62:1, at hue 189) and the 500 rung clears it on the dark tint (worst 5.60:1, at hue 300), so a replaced or declared status is legible by construction (DECISIONS 058). Changing the tint percentage invalidates this pairing — see the contrast-pairing check in validate_system.js."
+    "description": "Text on a cyan status tint. Solved, not set (DECISIONS 076): build.js keeps the seed's hue and chroma (the 700 rung in light mode, 500 in dark) and moves only its lightness until it reaches 4.5:1 on its tint (the alpha in design.vellum.solve.on, which the .tag-status wash in styles.css follows) over the bare field, a sheet, a tray and the nav sheet at the edge of the lamp window. Every lamp set inside the window is therefore held too; check 4f-lamps measures it. A status a project adds is not solved and takes the 700 / 500 rungs, which are set against the plain sheet (GRAMMAR §3.9, DECISIONS 058).",
+    "solved": {
+      "kind": "text",
+      "target": 4.5,
+      "modes": [
+        "light",
+        "dark"
+      ],
+      "seed": {
+        "light": "#007589",
+        "dark": "#00ADCA"
+      }
+    }
   },
   "--color-status-purple-fg": {
     "path": "semantic.color.status-purple-fg",
     "type": "color",
-    "alias": "primitive.color.purple.700",
+    "alias": null,
     "dualMode": true,
-    "description": "Text on a purple status tint. A RUNG, not a chosen colour: 700 in light mode, 500 in dark. The 12% tint composites to L* ~94 in light mode and ~15 in dark mode, so no single value clears AA in both. Across every hue angle the 700 rung clears 4.5:1 on the light tint (worst 4.62:1, at hue 189) and the 500 rung clears it on the dark tint (worst 5.60:1, at hue 300), so a replaced or declared status is legible by construction (DECISIONS 058). Changing the tint percentage invalidates this pairing — see the contrast-pairing check in validate_system.js."
+    "description": "Text on a purple status tint. Solved, not set (DECISIONS 076): build.js keeps the seed's hue and chroma (the 700 rung in light mode, 500 in dark) and moves only its lightness until it reaches 4.5:1 on its tint (the alpha in design.vellum.solve.on, which the .tag-status wash in styles.css follows) over the bare field, a sheet, a tray and the nav sheet at the edge of the lamp window. Every lamp set inside the window is therefore held too; check 4f-lamps measures it. A status a project adds is not solved and takes the 700 / 500 rungs, which are set against the plain sheet (GRAMMAR §3.9, DECISIONS 058).",
+    "solved": {
+      "kind": "text",
+      "target": 4.5,
+      "modes": [
+        "light",
+        "dark"
+      ],
+      "seed": {
+        "light": "#7D5AA6",
+        "dark": "#B68AEB"
+      }
+    }
   },
   "--color-doc-affirm": {
     "path": "semantic.color.doc-affirm",
@@ -1335,7 +1434,7 @@ var VellumTokens = (function () {
     "type": "color",
     "alias": "semantic.brand.1",
     "dualMode": true,
-    "description": "One colour for small marks: a status pill, a dot, a rule. It is one of the brand colours, named from the palette, never a hex of its own: brand 1 by default, and a project may point it at any brand colour it declares (DECISIONS 047). The same in both modes: a brand hex does not change with the ground. The brand itself is carried by the lamps, from the palette (semantic.brand, GRAMMAR §3.3, §3.5). The accent stays bound by the status-only rule: it may tint a pill, a dot, or a rule, and may never fill a primary action or colour a headline. The status colours do not move with it (DECISIONS 058). Before DECISIONS 046 this held the same hex as a literal."
+    "description": "One colour for small marks of a live state: a status dot, or the allowed tinted pill (DECISIONS 074, 075). It is one of the brand colours, named from the palette, never a hex of its own: brand 1 by default, and a project may point it at any brand colour it declares (DECISIONS 047). The same in both modes: a brand hex does not change with the ground. The brand itself is carried by the lamps, from the palette (semantic.brand, GRAMMAR §3.3, §3.5). The accent stays bound by the status-only rule: it marks a live state, so it colours a dot or tints the allowed state pill, and is never a decorative rule, a primary-action fill or a headline colour. The status colours do not move with it (DECISIONS 058). Before DECISIONS 046 this held the same hex as a literal."
   },
   "--elevation-stage": {
     "path": "semantic.elevation.stage",
@@ -1580,7 +1679,7 @@ var VellumTokens = (function () {
     "type": "fontWeight",
     "alias": "primitive.font.weight.700",
     "dualMode": false,
-    "description": "The emphasis weight and the workhorse: labels, table headers, spec keys, eyebrows, and the selected half of every 500/700 pair (GRAMMAR §2.13)."
+    "description": "The emphasis weight and the workhorse: labels, table headers, spec keys, and the selected half of every 500/700 pair (GRAMMAR §2.13)."
   },
   "--weight-medium": {
     "path": "semantic.weight.medium",
@@ -1636,7 +1735,7 @@ var VellumTokens = (function () {
     "type": "dimension",
     "alias": "primitive.tracking.widest",
     "dualMode": false,
-    "description": "Monospace standing alone as a section eyebrow or kicker. Wider because it has no enclosing border to give it structure."
+    "description": "Monospace standing alone, as a caption or a counter. Wider because it has no enclosing border to give it structure."
   },
   "--tracking-numeral": {
     "path": "semantic.tracking.numeral",
@@ -1818,7 +1917,7 @@ var VellumTokens = (function () {
     "type": "dimension",
     "alias": "primitive.radius.3xl",
     "dualMode": false,
-    "description": "Outer sheet: the stage, a card, the telemetry bar. Since DECISIONS 048 the only 20px role."
+    "description": "Outer sheet: the stage, a card, a stat strip. Since DECISIONS 048 the only 20px role."
   },
   "--radius-drawer": {
     "path": "semantic.radius.drawer",
@@ -1853,7 +1952,7 @@ var VellumTokens = (function () {
     "type": "dimension",
     "alias": "primitive.radius.sm",
     "dualMode": false,
-    "description": "Machined control: mode button, stepper, input."
+    "description": "A control: mode button, stepper, input."
   },
   "--radius-chip": {
     "path": "semantic.radius.chip",
@@ -1867,7 +1966,7 @@ var VellumTokens = (function () {
     "type": "dimension",
     "alias": "primitive.radius.full",
     "dualMode": false,
-    "description": "Capsule. Badges, tags, primary CTAs."
+    "description": "Capsule: a button, primary or secondary. Also a fully rounded end, such as a slider track. A category tag is a plain label and a state is a dot, so neither takes it; the tinted state pill may, as an allowed form that is not the default (DECISIONS 074)."
   },
   "--blur-stage": {
     "path": "semantic.blur.stage",
@@ -2062,7 +2161,7 @@ var VellumTokens = (function () {
 
   return {
     NAME: "Vellum",
-    VERSION: "1.0.0-RC12",
+    VERSION: "1.0.0-RC13",
     LIGHT: LIGHT,
     DARK: DARK,
     META: META,

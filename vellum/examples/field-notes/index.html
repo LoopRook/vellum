@@ -1,0 +1,384 @@
+<!-- @dsExample name="Field Notes" description="A worked editorial page in a magenta brand, for reference: a sticky masthead rail with a contents list, long-form articles, a pull quote and one aside sheet. It shows one colour in, a whole palette out, and the page still reading as Vellum." -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Field Notes — Vellum Editorial Example</title>
+<link rel="stylesheet" href="../../styles.css" />
+<style>
+/* ---------------------------------------------------------------------------
+   FIELD NOTES — a Vellum example, built from GRAMMAR.md + tokens.json only.
+
+   Deliberately shares NO layout with the landing example: no hero, no stage,
+   no cavity, no console, no 2x2 grid, no four-column stat bar, no FAQ. An
+   asymmetric two-column editorial page instead.
+
+   Deliberately varies every §3 variable: magenta project accent, warm lamps
+   hues, denser rhythm, different section count and order.
+
+   Deliberately obeys every §2 constant. If this reads as Vellum, the
+   grammar layer is doing its job and the system is a toolkit,
+   not a template.
+   --------------------------------------------------------------------------- */
+
+/* §3.3 — the one colour token designed to be repointed. */
+:root {
+  /* --- Brand -------------------------------------------------------------
+     ONE value is supplied. Everything below is derived from it:
+       node systems/vellum/derive_ramp.js "#E0218A" --css --name brand-1
+     The brand colour is used exactly as given; the ramp gives it tints and
+     shades. Nothing here is borrowed from Vellum's own palette.            */
+  --brand-1: #E0218A;
+  --color-accent: var(--brand-1);
+
+  --color-brand-1-100: #FFECF3;
+  --color-brand-1-200: #FFD4E4;
+  --color-brand-1-300: #FFB8D3;
+  --color-brand-1-400: #FA98C0;
+  --color-brand-1-500: #E87AAA;
+  --color-brand-1-600: #C8628E;
+  --color-brand-1-700: #A34E74;
+  --color-brand-1-800: #823E5C;
+  --color-brand-1-900: #69334A;
+
+  /* The light table is this brand's own light (GRAMMAR §3.5). */
+  --lamp-a-color: var(--brand-1);
+  --lamp-a-opacity: 0.24; /* 0.28 reached L* 86.9, outside the lamp window (DECISIONS 076) */
+  --lamp-b-color: var(--color-brand-1-300);
+  --lamp-b-opacity: 0.22;
+  --lamp-c-color: var(--color-neutral-400);
+  --lamp-c-opacity: 0.14;
+}
+/* Dark is a screen mode; paper is light (GRAMMAR §2.11). */
+@media screen {
+  [data-theme="dark"] {
+    --lamp-a-color: var(--brand-1);
+    --lamp-a-opacity: 0.07;
+    --lamp-b-color: var(--color-brand-1-300);
+    --lamp-b-opacity: 0.07;
+    --lamp-c-color: var(--color-neutral-400);
+    --lamp-c-opacity: 0.07;
+  }
+}
+
+.shell {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: var(--space-12) var(--space-6);
+  display: grid;
+  grid-template-columns: 250px 1fr;
+  gap: var(--space-16);
+  align-items: start;
+  position: relative;
+  z-index: 1;
+}
+
+/* --- Masthead rail ------------------------------------------------------- */
+.rail { position: sticky; top: var(--space-12); }
+
+.rail-head {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  gap: var(--space-3); margin-bottom: var(--space-2);
+}
+.rail-head .wordmark { margin-bottom: 0; }
+
+.wordmark {
+  font-family: var(--font-display);
+  font-size: var(--type-heading);
+  font-weight: var(--weight-headline);
+  letter-spacing: var(--tracking-title);
+  line-height: var(--leading-display);
+  text-transform: uppercase;
+  color: var(--color-text-primary);
+  margin-bottom: var(--space-2);
+}
+
+.rail-meta {
+  font-family: var(--font-mono);
+  font-size: var(--type-micro);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-mono-wide);
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--color-divider);
+  margin-bottom: var(--space-4);
+}
+
+.toc { display: flex; flex-direction: column; gap: var(--space-1); margin-bottom: var(--space-6); }
+.toc a {
+  display: flex; gap: var(--space-3); align-items: baseline;
+  padding: 5px 0;
+  font-size: var(--type-small);
+  color: var(--color-text-secondary);
+  transition: color var(--duration-fast) var(--easing-spring);
+}
+.toc a:hover, .toc a:focus-visible { color: var(--color-text-primary); }
+.toc .idx {
+  font-family: var(--font-mono); text-transform: uppercase;
+  font-size: var(--type-micro);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-numeral);
+  color: var(--color-text-muted);
+  flex: none;
+}
+
+/* --- Article column ------------------------------------------------------ */
+.entry { margin-bottom: var(--space-16); }
+
+.entry-kicker {
+  font-family: var(--font-mono);
+  font-size: var(--type-micro);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-mono-wide);
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+  margin-bottom: var(--space-3);
+}
+
+.entry-title {
+  font-family: var(--font-display);
+  font-size: var(--type-display);
+  font-weight: var(--weight-headline);
+  letter-spacing: var(--tracking-display);
+  line-height: var(--leading-display);
+  text-transform: uppercase;
+  color: var(--color-text-primary);
+  margin: 0 0 var(--space-4);
+}
+
+.entry-lead {
+  font-size: var(--type-lead);
+  line-height: var(--leading-body);
+  letter-spacing: var(--tracking-body);
+  color: var(--color-text-secondary);
+  max-width: 60ch;
+  margin: 0 0 var(--space-6);
+}
+
+.entry-body { max-width: 66ch; }
+.entry-body p { margin-bottom: var(--space-4); }
+
+.pull {
+  margin: var(--space-8) 0;
+  padding: var(--space-6) 0 var(--space-6) var(--space-6);
+  border-left: 2px solid var(--color-text-primary);
+  font-family: var(--font-display);
+  font-size: var(--type-heading);
+  font-weight: var(--weight-title);
+  letter-spacing: var(--tracking-title);
+  line-height: var(--leading-title);
+  color: var(--color-text-primary);
+  max-width: 46ch;
+}
+
+.tags { display: flex; gap: var(--space-2); flex-wrap: wrap; margin-bottom: var(--space-4); }
+
+/* A single sheet, used once, where the content is genuinely an aside. */
+.aside-card { padding: var(--space-6); margin: var(--space-8) 0; }
+.aside-title {
+  font-family: var(--font-mono);
+  font-size: var(--type-label);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-mono);
+  text-transform: uppercase;
+  color: var(--color-text-primary);
+  margin-bottom: var(--space-3);
+}
+.aside-card p { margin: 0; font-size: var(--type-small); }
+
+.footer-rule {
+  border-top: 1px solid var(--color-divider);
+  padding-top: var(--space-4);
+  display: flex; justify-content: space-between; flex-wrap: wrap; gap: var(--space-3);
+  font-family: var(--font-mono);
+  font-size: var(--type-micro);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-mono);
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+@media (max-width: 860px) {
+  .shell { grid-template-columns: 1fr; gap: var(--space-8); padding: var(--space-8) var(--space-4); }
+  .rail { position: static; }
+  /* The rail no longer follows the reader on a phone, so the mode toggle does: it stays
+     fixed at the top right, in reach at every scroll position (GRAMMAR §2.9, DESIGN §5.6). */
+  .rail-head .btn-icon {
+    position: fixed;
+    top: var(--space-3);
+    right: var(--space-4);
+    z-index: 20;
+    /* It passes over the text, so it takes the nav's density (GRAMMAR §3.6). */
+    background-color: var(--color-surface-nav);
+    backdrop-filter: blur(var(--blur-nav));
+    -webkit-backdrop-filter: blur(var(--blur-nav));
+  }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  @media (max-width: 860px) { .rail-head .btn-icon { background-color: var(--color-surface-solid); } }
+}
+</style>
+</head>
+<body>
+<div class="light-table"></div>
+
+<div class="shell">
+  <aside class="rail">
+    <!-- Rail head: wordmark and the mode toggle form one cluster, so the control
+         reads as part of the chrome rather than as loose furniture below it. -->
+    <div class="rail-head">
+      <div class="wordmark">Field<br/>Notes</div>
+      <button data-mode-toggle class="btn btn-icon" id="themeToggle" aria-label="Switch to dark mode" aria-pressed="false">
+        <svg id="themeIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+        </svg>
+      </button>
+    </div>
+    <div class="rail-meta">Vol. 04 · Winter</div>
+
+    <nav class="toc">
+      <a href="#one"><span class="idx">01</span><span>On measuring the wrong thing</span></a>
+      <a href="#two"><span class="idx">02</span><span>Substrates and their memory</span></a>
+      <a href="#three"><span class="idx">03</span><span>A note on tolerances</span></a>
+    </nav>
+
+    <!-- Updated today is a fact, not a live feed, so the dot does not pulse (DESIGN §5.8). -->
+    <div class="status-word"><span class="status-dot status-dot-accent"></span>Updated today</div>
+
+  </aside>
+
+  <main>
+    <article class="entry" id="one">
+      <div class="entry-kicker">01 · Method</div>
+      <h1 class="entry-title">On measuring<br/>the wrong thing</h1>
+      <p class="entry-lead">
+        Every instrument answers the question it was built for, which is rarely the
+        question you brought to it.
+      </p>
+
+      <div class="tags">
+        <span class="tag-pill">Method</span>
+        <span class="tag-pill">Instrumentation</span>
+      </div>
+
+      <div class="entry-body">
+        <p>
+          The failure is almost never the reading. It is the decision, made much earlier
+          and usually without comment, about which quantity deserved an instrument at all.
+          A well-calibrated answer to an unexamined question travels a long way before
+          anyone notices it has been going the wrong direction.
+        </p>
+        <p>
+          What follows is a set of working notes rather than conclusions — kept because
+          the intermediate states turned out to be more instructive than the results, and
+          because the record of a wrong turn is worth more than a clean summary that hides
+          it.
+        </p>
+
+        <div class="pull">
+          Precision is cheap. Knowing what deserves precision is the entire problem.
+        </div>
+
+        <p>
+          The instruments improved faster than the questions did. That gap is where most
+          of the interesting mistakes live, and it does not close on its own.
+        </p>
+      </div>
+    </article>
+
+    <article class="entry" id="two">
+      <div class="entry-kicker">02 · Materials</div>
+      <h2 class="entry-title">Substrates and<br/>their memory</h2>
+      <p class="entry-lead">
+        Anodised aluminium remembers every fixture that ever held it, and will tell you
+        under the right light.
+      </p>
+
+      <div class="tags">
+        <span class="tag-pill">Materials</span>
+        <span class="tag-pill">Finishing</span>
+      </div>
+
+      <div class="entry-body">
+        <p>
+          Bead-blasting is usually described as a finish. It is closer to an erasure — an
+          attempt to give a surface a uniform history by destroying the uneven one it
+          arrived with. The attempt is never quite complete, which is why two panels from
+          the same run will still disagree under raking light.
+        </p>
+
+        <div class="card aside-card">
+          <div class="aside-title">Working note</div>
+          <p>
+            Three panels held back from the January run, same alloy, same blast media,
+            different fixtures. All three read as identical under diffuse light and as
+            obviously distinct at a low angle. The fixture is the variable; the finish only
+            reports it.
+          </p>
+        </div>
+
+        <p>
+          The practical consequence is that a specification written in terms of the finish
+          is under-specified. It has to name the fixture, or it has named nothing.
+        </p>
+      </div>
+    </article>
+
+    <article class="entry" id="three">
+      <div class="entry-kicker">03 · Practice</div>
+      <h2 class="entry-title">A note on<br/>tolerances</h2>
+      <p class="entry-lead">
+        A tolerance is a promise about variation, not a promise about a number.
+      </p>
+
+      <div class="entry-body">
+        <p>
+          Tightening a tolerance without asking what consumes it is the most expensive
+          reflex in the discipline. The number gets better, the cost goes up, and the thing
+          the tolerance was protecting was never sensitive to that dimension in the first
+          place.
+        </p>
+        <p>
+          The useful question is always the same, and it is rarely asked early enough: what
+          breaks, and at what magnitude, if this drifts? Everything else is decoration.
+        </p>
+      </div>
+    </article>
+
+    <div class="footer-rule">
+      <span>Field Notes · Vol. 04</span>
+      <span>Set in Geist &amp; Inter</span>
+    </div>
+  </main>
+</div>
+
+<script>
+const MOON = '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />';
+const SUN  = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="M4.93 4.93l1.41 1.41"/><path d="M17.66 17.66l1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="M6.34 17.66l-1.41 1.41"/><path d="M19.07 4.93l-1.41 1.41"/>';
+
+const btn = document.getElementById('themeToggle');
+const icon = document.getElementById('themeIcon');
+
+function apply(mode) {
+  const dark = mode === 'dark';
+  document.documentElement.toggleAttribute('data-theme', dark);
+  if (dark) document.documentElement.setAttribute('data-theme', 'dark');
+  else document.documentElement.removeAttribute('data-theme');
+  icon.innerHTML = dark ? SUN : MOON;
+  btn.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
+  btn.setAttribute('aria-pressed', String(dark));
+  try { localStorage.setItem('site_theme', mode); } catch (e) {}
+}
+
+btn.addEventListener('click', () =>
+  apply(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark')
+);
+
+let saved = null;
+try { saved = localStorage.getItem('site_theme'); } catch (e) {}
+apply(saved || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+</script>
+</body>
+</html>

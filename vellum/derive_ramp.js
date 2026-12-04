@@ -181,7 +181,9 @@ if (typeof require !== 'undefined' && typeof module !== 'undefined' && require.m
     console.log(`  --status: var(--color-status-${st});`);
     console.log(`  --status-fg: var(--color-status-${st}-fg);`);
     console.log('}');
-    console.log(`/* use: <span class="tag-pill tag-status tag-${st}">...</span> */`);
+    console.log(`.status-dot-${st} { background: var(--color-status-${st}); }`);
+    console.log(`/* use: <span class="status-word"><span class="status-dot status-dot-${st}"></span>WORD</span> */`);
+    console.log(`/* allowed, not the default (DECISIONS 074): <span class="tag-pill tag-status tag-${st}">WORD</span> */`);
   } else if (args.includes('--json')) {
     const obj = {};
     for (const s of STEPS) obj[s] = { $value: steps[s].hex };

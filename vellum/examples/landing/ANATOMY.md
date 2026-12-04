@@ -1,23 +1,24 @@
 # Landing Example — Anatomy
 
-**This describes one example's composition, not a system rule, and not a recipe to follow.**
+**This describes one example's composition, not a system rule, and not a layout to copy.**
 
-The ten-section structure below, the 560px stage, the three console rows, the 2×2
-feature grid and the four-column stat strip all used to be documented as Vellum
-invariants. They are not. They are the composition *this* example makes. They are
+The nine-section structure below, the 560px stage, the three console rows and the 2×2
+feature grid all used to be documented as Vellum invariants. They are not. They are the composition *this* example makes. They are
 written down here so the example can be read and checked against, without the system
 claiming every project must look like it. An example is a reference for verifying
 output, not a starting point for producing it.
 
-For what actually is invariant, see [`../../../spec/GRAMMAR.md`](../../../spec/GRAMMAR.md).
+For what actually is invariant, see [GRAMMAR.md](../../../spec/GRAMMAR.md).
 A single-column editorial page with no hero, no stage and no console is fully
 Vellum provided it obeys that document.
 
-Use this file when you want *this* layout. Ignore it freely when you don't.
+Build a page from the components and the grammar, then hold it beside this example
+to check that it reads as the same system. Reuse a part of this layout only where your
+content needs it, and ignore the rest freely.
 
 ---
 
-## The ten sections
+## The nine sections
 
 | # | Section | What it does | Notes |
 | :--- | :--- | :--- | :--- |
@@ -27,10 +28,9 @@ Use this file when you want *this* layout. Ignore it freely when you don't.
 | 04 | Specification drawer | Four-column disclosure, collapsed by default | `--blur-drawer` |
 | 05 | Statement banner | Alternating solid and ghost lines of display type | The only place `--color-text-ghost` appears |
 | 06 | Feature grid | 2×2 on desktop, single column below the desktop breakpoint | Quiet lift on hover |
-| 07 | Stat strip | Four columns divided by hairlines, collapsing to 2×2 on mobile | Display numerals, monospace units |
-| 08 | Conversion callout | Centred, narrow measure, one primary action | The one place centred text is correct — it is not a paragraph |
-| 09 | FAQ accordion | Stacked disclosure, 760px measure | `[+]` / `[−]` monospace indicator |
-| 10 | Footer | Monospace, minimal | |
+| 07 | Conversion callout | Centred, narrow measure, one primary action | The one place centred text is correct — it is not a paragraph |
+| 08 | FAQ accordion | Stacked disclosure, 760px measure | `[+]` / `[-]` monospace indicator |
+| 09 | Footer | Monospace, minimal | |
 
 ## The stage
 
@@ -67,9 +67,9 @@ project, and so the parts most worth not reproducing:
 
 1. **The stage.** Most projects do not have a live interactive asset. If yours does
    not, delete sections 03 and 04 rather than filling the cavity with a screenshot.
-2. **The stat strip.** Four numbers only if you have four that matter. Numbers nobody
-   asked for read as filler in a system this spare.
-3. **Section count.** Ten sections is a product launch page. A portfolio, a service
+2. **A stat strip.** This example has none (DECISIONS 075). Add one only if you have four
+   numbers that matter; numbers nobody asked for read as filler in a system this spare.
+3. **Section count.** Nine sections is a product launch page. A portfolio, a service
    page, or a piece of writing wants a different count — usually fewer.
 4. **The console.** Purely demonstrative here. Keep it only if your product actually
    has controls to expose.
@@ -81,5 +81,5 @@ most often broken when drawing on an example:
 
 - The primary action stays monochrome ink. Not your brand hue.
 - Headlines stay untinted.
-- Category pills stay untinted; tinted pills mean live state.
+- A category is a plain mono label; a state is a status dot beside its word.
 - Card hover lifts; in light mode its edge brightens too. It never glows.

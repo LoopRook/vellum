@@ -74,13 +74,6 @@
       "name": "System Specimen"
     },
     {
-      "path": "foundations/cmf.html",
-      "group": "Foundations",
-      "viewport": "1000x820",
-      "subtitle": "Colour, material, and finish mapping from screen tokens to physical hardware",
-      "name": "CMF & Material"
-    },
-    {
       "path": "foundations/print.html",
       "group": "Foundations",
       "viewport": "1000x820",
@@ -91,14 +84,14 @@
       "path": "components/buttons.html",
       "group": "Components",
       "viewport": "640x520",
-      "subtitle": "Pill CTAs, secondary actions, mode controls, chips, and icon triggers",
+      "subtitle": "Capsule buttons, icon triggers, category tags and states",
       "name": "Buttons & Controls"
     },
     {
       "path": "components/console.html",
       "group": "Components",
       "viewport": "640x480",
-      "subtitle": "Multi-row control trays, segmented mode pills, steppers, and range sliders",
+      "subtitle": "A tray that holds any controls: segmented choices, steppers, chips, a toggle and a range slider",
       "name": "Toolbars & Segmented Controls"
     },
     {
@@ -140,7 +133,7 @@
   "examples": [
     {
       "name": "Dashboard",
-      "description": "A workspace application: a navigation sidebar, a strip of key figures, run controls, and a data grid.",
+      "description": "A workspace application for a made-up product, Halyard, built with Vellum: a navigation sidebar, a strip of key figures, run controls, and a data grid.",
       "folder": "examples/dashboard",
       "entryPath": "examples/dashboard/index.html"
     },
@@ -150,6 +143,12 @@
       "folder": "examples/deck",
       "entryPath": "examples/deck/Deck.dc.html",
       "minWidth": 1280
+    },
+    {
+      "name": "Field Notes",
+      "description": "A worked editorial page in a magenta brand, for reference: a sticky masthead rail with a contents list, long-form articles, a pull quote and one aside sheet. It shows one colour in, a whole palette out, and the page still reading as Vellum.",
+      "folder": "examples/field-notes",
+      "entryPath": "examples/field-notes/index.html"
     },
     {
       "name": "Landing",
@@ -169,6 +168,12 @@
       "description": "A printable A4/Letter specification sheet for Vellum itself: letterhead, token table, rules and sign-off, on a 0.5pt hairline grid.",
       "folder": "examples/document",
       "entryPath": "examples/document/spec.html"
+    },
+    {
+      "name": "Store",
+      "description": "A worked storefront in a teal brand, for reference: a persistent header, a filter toolbar, a product grid, a specification table, and an added status (Backordered) beside the core ones.",
+      "folder": "examples/store",
+      "entryPath": "examples/store/index.html"
     }
   ],
   "hasThumbnailHtml": true,
@@ -208,13 +213,13 @@
     },
     {
       "name": "--color-text-secondary",
-      "value": "#475569",
+      "value": "#3F4D61",
       "kind": "color",
       "definedIn": "styles.css"
     },
     {
       "name": "--color-text-muted",
-      "value": "#5F7086",
+      "value": "#4C5C71",
       "kind": "color",
       "definedIn": "styles.css"
     },
@@ -310,7 +315,7 @@
     },
     {
       "name": "--color-action-border",
-      "value": "rgba(0, 0, 0, 0.42)",
+      "value": "rgba(0, 0, 0, 0.49)",
       "kind": "color",
       "definedIn": "styles.css"
     },
@@ -400,31 +405,31 @@
     },
     {
       "name": "--color-status-red-fg",
-      "value": "#A94F4A",
+      "value": "#98403C",
       "kind": "color",
       "definedIn": "styles.css"
     },
     {
       "name": "--color-status-amber-fg",
-      "value": "#965E00",
+      "value": "#864F00",
       "kind": "color",
       "definedIn": "styles.css"
     },
     {
       "name": "--color-status-emerald-fg",
-      "value": "#007A53",
+      "value": "#006944",
       "kind": "color",
       "definedIn": "styles.css"
     },
     {
       "name": "--color-status-cyan-fg",
-      "value": "#007589",
+      "value": "#006478",
       "kind": "color",
       "definedIn": "styles.css"
     },
     {
       "name": "--color-status-purple-fg",
-      "value": "#7D5AA6",
+      "value": "#6F4C97",
       "kind": "color",
       "definedIn": "styles.css"
     },
@@ -442,7 +447,7 @@
     },
     {
       "name": "--color-accent",
-      "value": "#38BDF8",
+      "value": "var(--brand-1)",
       "kind": "color",
       "definedIn": "styles.css"
     },
