@@ -79,7 +79,7 @@ project, and so the parts most worth not reproducing:
 The invariants in [`GRAMMAR.md`](../../../spec/GRAMMAR.md) §2. In particular, and
 most often broken when drawing on an example:
 
-- The primary action stays monochrome ink. Not your brand hue.
+- Buttons stay monochrome ink, except the one main button of the page, which takes the brand colour (`.btn-cta`, GRAMMAR §2.5). Never the accent or a status hue.
 - Headlines stay untinted.
 - A category is a plain mono label; a state is a status dot beside its word.
 - Card hover lifts; in light mode its edge brightens too. It never glows.

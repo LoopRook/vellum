@@ -17,8 +17,8 @@
     },
     "brand": ["#38BDF8", "#A855F7", "#34D399", "#06B6D4", "#9333EA"],
     "lamps": {
-      "light": ["brand-1", "brand-2", "brand-3"],
-      "dark": ["brand-4", "brand-5", "off"]
+      "light": ["brand-1", "brand-2", "brand-3", "off", "off"],
+      "dark": ["brand-4", "brand-5", "off", "off", "off"]
     },
     "accent": "#38BDF8",
     "success": "#13B37D"

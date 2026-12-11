@@ -6,8 +6,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Halyard — Operations Console</title>
 <link rel="stylesheet" href="../../styles.css" />
+<link rel="stylesheet" href="../../field.css" />
 <style>
-/* Dashboard Layout Architecture */
+/* Dashboard Layout Architecture. The page itself scrolls, so .app-main must not clip: a clipping
+   .app-main would hold the sticky top bar, and the mode toggle in it, to a box that never scrolls. */
 .app-layout {
   display: flex;
   min-height: 100vh;
@@ -76,7 +78,6 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-  overflow: auto;
 }
 
 .app-topbar {
@@ -136,11 +137,6 @@
   .app-topbar {
     padding: 0 16px;
   }
-  /* Here the page scrolls, not .app-main, so .app-main must not clip: the sticky top bar,
-     and the mode toggle in it, then stays in reach on a phone (GRAMMAR §2.9, DECISIONS 076). */
-  .app-main {
-    overflow: visible;
-  }
   .app-content {
     padding: 20px 16px;
   }
@@ -173,7 +169,7 @@
 <body>
 
 <!-- Ambient luminous lamps -->
-<div class="light-table"></div>
+<div class="light-table" data-field="drift"></div>
 
 <div class="app-layout">
   <!-- Left Navigation Sidebar -->
@@ -401,5 +397,7 @@ let savedAppTheme = null;
 try { savedAppTheme = localStorage.getItem('site_theme'); } catch (e) {}
 applyAppTheme(savedAppTheme || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
 </script>
+<script src="../../field.js"></script>
+<script src="../../fields/drift.js"></script>
 </body>
 </html>

@@ -6,6 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Vellum — Landing Example</title>
 <link rel="stylesheet" href="../../styles.css" />
+<link rel="stylesheet" href="../../field.css" />
 <script src="./ds-base.js"></script>
 <style>
 /* Page Layout */
@@ -241,7 +242,7 @@
 </head>
 <body>
 <!-- Luminous ambient lamps -->
-<div class="light-table"></div>
+<div class="light-table" data-field="drift"></div>
 
 <div class="site-wrapper">
   <!-- 01. Retracting nav sheet -->
@@ -288,7 +289,7 @@
           <p class="hero-desc">
             A design system for portfolios, agency sites, and product interfaces.
           </p>
-          <a href="#stage" class="btn btn-pill btn-primary hero-cta-btn" style="padding: 12px 28px; font-size: 13px;">
+          <a href="#stage" class="btn btn-pill btn-primary btn-cta hero-cta-btn" style="padding: 12px 28px; font-size: 13px;">
             EXPLORE SHOWCASE
           </a>
         </div>
@@ -516,7 +517,7 @@
 
   <!-- 09. Minimalist Monospace Footer -->
   <footer style="max-width: 1440px; margin: 0 auto; padding: 32px 48px; display: flex; justify-content: space-between; align-items: center; font-family: var(--font-mono); text-transform: uppercase; font-size: 11px; color: var(--color-text-muted); flex-wrap: wrap; gap: 16px; border-top: 1px solid var(--color-divider);">
-    <div>© 2026 VELLUM · DESIGN SYSTEM V1.0.0-RC13</div>
+    <div>© 2026 VELLUM · DESIGN SYSTEM V1.0.0-RC14</div>
     <div>DOCUMENTATION · BACK TO TOP ↑</div>
   </footer>
 </div>
@@ -672,5 +673,7 @@ function toggleFaq(btn) {
   btn.setAttribute('aria-expanded', String(isHidden));
 }
 </script>
+<script src="../../field.js"></script>
+<script src="../../fields/drift.js"></script>
 </body>
 </html>

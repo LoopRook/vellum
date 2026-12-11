@@ -44,6 +44,9 @@ const STYLES_PATH = path.join(DS_DIR, 'styles.css');
 const GENERATED_JS_PATH = path.join(DS_DIR, 'tokens.generated.js');
 const MANIFEST_PATH = path.join(DS_DIR, '_ds_manifest.json');
 const INDEX_PATH = path.join(DS_DIR, 'index.html');
+const FIELD_PATH = path.join(DS_DIR, 'field.js');
+const LAMP_TOOL_PATH = path.join(DS_DIR, 'lamp_strength.js');
+const RAMP_PATH = path.join(DS_DIR, 'derive_ramp.js');
 
 const MODE_EXT = 'design.vellum.mode';
 const START = '/* GENERATED:TOKENS:START';
@@ -52,6 +55,12 @@ const NAV_START = '<!-- GENERATED:NAV:START -->';
 const NAV_END = '<!-- GENERATED:NAV:END -->';
 const LAMPS_START = '/* GENERATED:LAMPS:START';
 const LAMPS_END = '/* GENERATED:LAMPS:END */';
+const LAMPSTRENGTH_START = '/* GENERATED:LAMPSTRENGTH:START';
+const LAMPSTRENGTH_END = '/* GENERATED:LAMPSTRENGTH:END */';
+const STATUSSOLVE_START = '/* GENERATED:STATUSSOLVE:START';
+const STATUSSOLVE_END = '/* GENERATED:STATUSSOLVE:END */';
+const CAP_START = '/* GENERATED:FIELDCAP:START';
+const CAP_END = '/* GENERATED:FIELDCAP:END */';
 
 const keys = (o) => Object.keys(o).filter((k) => !k.startsWith('$'));
 const isToken = (v) => v && typeof v === 'object' && !Array.isArray(v) && '$value' in v;
@@ -170,8 +179,7 @@ function emitValue(p, token, flat, mode, solved = {}) {
    the box) and blurred by sigma has, as a function of distance / radius, one
    fixed profile for each value of sigma / radius. blurredProfile() computes it
    numerically; the stops sample it at SEGMENTS + 1 points out to where it fades
-   below 0.002. Ported from the feral-gradients experiment (tools/gen-d-css.mjs,
-   itself a port of lamps.html's optionD()).
+   below 0.002. Ported from an earlier lamp experiment (itself a port of lamps.html's optionD()).
 
    Every number comes from tokens.json: each lamp's size, blur and pins, the
    per-mode scale and soft, the segment count. Softness is held constant at every
@@ -291,7 +299,7 @@ function renderLamps(source, flat) {
     const cy = `calc(var(--lamp-${n}-top) + ${half(l)})`;
     const stops = spec.stops.map((s, i) => (i === spec.stops.length - 1
       ? `var(--color-bg-canvas) ${fmtNum(s.f, 3)}%`
-      : `color-mix(in srgb, var(--lamp-${n}-color) calc(var(--lamp-${n}-opacity) * ${fmtNum(100 * s.w, 3)}%), var(--color-bg-canvas)) ${fmtNum(s.f, 3)}%`));
+      : `color-mix(in srgb, var(--lamp-${n}-color) calc(var(--lamp-${n}-opacity) * clamp(0, var(--lamp-strength, 1), 1) * ${fmtNum(100 * s.w, 3)}%), var(--color-bg-canvas)) ${fmtNum(s.f, 3)}%`));
     return `    /* lamp ${n}: sigma/r ${fmtNum(spec.ratio, 5)}, reach ${fmtNum(spec.rho, 5)} r, peak ${fmtNum(spec.stops[0].w, 4)} of its opacity */\n`
       + `    radial-gradient(circle calc(${half(l)} * ${fmtNum(spec.rho, 5)}) at ${cx} ${cy} in srgb,\n      `
       + stops.join(',\n      ') + ')';
@@ -325,8 +333,9 @@ function renderLamps(source, flat) {
     `${LAMPS_START} — built from ../spec/tokens.json by build.js (DECISIONS 064).`,
     '   Do not edit between these markers; your changes will be overwritten.',
     '   Each lamp is an opaque radial-gradient layer on .light-table: every stop is',
-    '   the lamp colour, at its opacity times the blurred profile, pre-mixed into the',
-    '   canvas colour. A project repoints a lamp with --lamp-a-color and',
+    '   the lamp colour, at its opacity times --lamp-strength (held to 0..1: the',
+    '   automatic strength, DECISIONS 093) times the blurred profile, pre-mixed into',
+    '   the canvas colour. A project repoints a lamp with --lamp-a-color and',
     '   --lamp-a-opacity (and b, c), per mode, and moves it with the pins and',
     '   --lamp-scale. Dark is a screen mode, as in the token block (DECISIONS 042). */',
     '',
@@ -621,6 +630,207 @@ function systemLamps(source, flat, modeId) {
 
 const colour = { hexRgb, rgbHex, lumY, contrastOf, lStar, greyAt, overRgb, parseColour, flattenOver, rgbOklch };
 
+
+/**
+ * The soft chroma cap of the background engine (field.js), one number per mode, from Vellum's OWN lamps in tokens.json (DECISIONS 087).
+ * The cap is the OKLab chroma of the most colourful lit lamp as the engine draws it: the canvas moved toward the lamp's colour by the
+ * lamp's peak weight times its opacity, per channel, only the way the blend (darken in light, lighten in dark) lets it. It is the same
+ * on every page, so a brand page whose own lamps are faint does not mute a palette more than Vellum's own page would.
+ */
+/** The peak weight of each lamp as the engine draws it, per mode: the last number of each mode's [reach, peak] pair in field.js's lamp table. */
+function enginePeaks() {
+  const text = fs.readFileSync(FIELD_PATH, 'utf8');
+  const row = /\[\s*'([a-e])',\s*[0-9.]+,\s*'(?:left|right)',\s*\[\s*[0-9.]+,\s*([0-9.]+)\s*\],\s*\[\s*[0-9.]+,\s*([0-9.]+)\s*\]\s*\]/g;
+  const peaks = { light: {}, dark: {} };
+  for (const [, n, light, dark] of text.matchAll(row)) { peaks.light[n] = Number(light); peaks.dark[n] = Number(dark); }
+  if (Object.keys(peaks.light).length !== 5) throw new BuildError("field.js's lamp table could not be read (five rows of ['a', vw, side, [reach, peak], [reach, peak]]).");
+  return peaks;
+}
+function fieldCapChroma(source, flat, modeId) {
+  const canvas = hexRgb(resolveMode(flat['semantic.color.bg-canvas'], flat, modeId));
+  const lamps = systemLamps(source, flat, modeId);
+  const weight = enginePeaks()[modeId];
+  const pick = modeId === 'light' ? Math.min : Math.max;
+  let cap = 0;
+  for (const n of Object.keys(lamps)) {
+    const l = lamps[n];
+    if (!l || !(l.opacity > 0)) continue;
+    const peak = canvas.map((ground, c) => Math.min(255, Math.max(0, ground + pick(l.rgb[c] - ground, 0) * weight[n] * l.opacity)));
+    cap = Math.max(cap, rgbOklch(peak)[1]);
+  }
+  return Math.round(cap * 1e7) / 1e7;
+}
+/**
+ * The cap per mode, with the one case a theme can break: a mode in which it lights no lamp (or only lamps with no chroma) has no lamp to measure, and a cap of 0 would
+ * grey every supplied palette in that mode. That mode then takes the OTHER mode's cap, because the cap is the chroma of Vellum's own lamps as a number the owner
+ * approved, and one mode's lamps are the best evidence of how colourful the theme's lamps are; the alternative, no cap, would let a palette shout in a theme
+ * that has chosen no lamp loudness at all. A theme that lights no lamp in either mode has nothing to derive a cap from: the build refuses, with that message.
+ * Returns { light, dark, note } where note says which mode fell back, or is empty.
+ */
+function fieldCaps(source, flat) {
+  const caps = { light: fieldCapChroma(source, flat, 'light'), dark: fieldCapChroma(source, flat, 'dark') };
+  const ok = (v) => Number.isFinite(v) && v > 0;
+  const notes = [];
+  if (!ok(caps.light) && !ok(caps.dark)) {
+    throw new BuildError('The theme lights no lamp with any colour in either mode, so the background engine has no soft cap to derive.', [
+      'field.js needs vellumCap (DECISIONS 087): the OKLab chroma of the most colourful lit lamp, per mode, from semantic.lamp in tokens.json.',
+      `Light came to ${caps.light} and dark to ${caps.dark}. Turn on at least one lamp (a colour and an opacity above 0) in one mode.`,
+    ]);
+  }
+  for (const [mode, other] of [['light', 'dark'], ['dark', 'light']]) {
+    if (!ok(caps[mode])) {
+      notes.push(`no lamp is lit in ${mode}, so ${mode} takes the ${other} cap`);
+      caps[mode] = caps[other];
+    }
+  }
+  return { ...caps, note: notes.join('; ') };
+}
+function renderFieldCap(source, flat) {
+  const { light, dark, note } = fieldCaps(source, flat);
+  const caps = `{ light: ${light}, dark: ${dark} }`;
+  return CAP_START + ' (build.js, from the lamps in tokens.json: DECISIONS 087. Do not edit.' + (note ? ' ' + note + '.' : '') + ') */' + '\n' + '  const vellumCap = ' + caps + ';' + '\n' + '  ' + CAP_END;
+}
+
+/* ------------------------------------- the plain lamps' automatic strength (DECISIONS 093) */
+
+/*
+ * The background engine (field.js) picks the strength of the mode a page was NOT built in, so that it looks about as colourful as the
+ * mode it was built in: it draws the look small, at 1440 x 900, measures the mean OKLab (a, b) distance from the canvas (M), and finds the
+ * strength s at which M_following(s) = eye x M_light (dark following) or M_dark / eye (light following). The plain CSS lamps show before
+ * the engine starts, and wherever it cannot draw, so they need the same number, or a dark page would visibly dim as the engine takes over:
+ * --lamp-strength, per mode, multiplies every lamp's opacity in the generated layers (held to 0..1 there).
+ *
+ * The number is worked out by lamp_strength.js, the tool a site outside this repository runs for its own lamps: it draws the lamps as
+ * the stylesheet does, from the layers' own geometry and stops (lampGeometry, weightAt), at the engine's frame (1440 x 900) and grid
+ * (32 by 20 pixel centres), one still picture, combined per channel as the blend does (darken in light, lighten in dark). Below 1 a
+ * strength moves every pixel toward the canvas, as the engine's last step does, so s is found by bisection on that mix. The engine's rule
+ * (eye, floor, ceiling) is read from field.js. The CSS cannot go above 1, so neither does this number. The build writes the system's
+ * geometry into the tool (GENERATED:LAMPSTRENGTH) and works out Vellum's own number from that same copy, so the build, the validator
+ * (check 4aj) and the tool cannot disagree. The engine draws Drift, which follows these layers to under 0.2 percent of a lamp's peak,
+ * moving through six moments; the two are checked to agree within 0.05 (scripts/field-tests/auto-lamp-checks.mjs).
+ */
+const LAMP_TOOL = require(LAMP_TOOL_PATH);
+const MATCH_FRAME = { width: 1440, height: 900 };
+const MATCH_GRID = { width: 32, height: 20 };
+
+/** The engine's too-little-colour cut-off for lamp looks, per mode, from field.js's own text (DECISIONS 093). */
+function engineTooLittleLamp() {
+  const m = /const tooLittleLamp = \{ light: ([0-9.e-]+), dark: ([0-9.e-]+) \};/.exec(fs.readFileSync(FIELD_PATH, 'utf8'));
+  if (!m || !(Number(m[1]) > 0) || !(Number(m[2]) > 0)) throw new BuildError("field.js's cut-off for lamp looks could not be read (const tooLittleLamp = { light: N, dark: N };).");
+  return { light: Number(m[1]), dark: Number(m[2]) };
+}
+
+/** The engine's one rule, from field.js's own text: { eye, floor, ceiling }. */
+function engineAutoRule() {
+  const text = fs.readFileSync(FIELD_PATH, 'utf8');
+  const m = /const autoRule = \{ eye: ([0-9.]+), floor: ([0-9.]+), ceiling: ([0-9.]+) \};/.exec(text);
+  if (!m) throw new BuildError("field.js's automatic rule could not be read (const autoRule = { eye: N, floor: N, ceiling: N };).");
+  return { eye: Number(m[1]), floor: Number(m[2]), ceiling: Number(m[3]) };
+}
+
+/**
+ * What lamp_strength.js needs of the system: the engine's rule, the frame and grid, and per mode the canvas and every lamp's geometry
+ * as the layers place it (stops as their weights; they are evenly spaced from 0 to 100). Numbers are kept to 6 places, and the build
+ * uses this rounded copy itself, so the tool's copy gives exactly the build's numbers. Memoised per token tree.
+ */
+const _lampSystemCache = new WeakMap();
+function lampSystem(source, flat) {
+  if (_lampSystemCache.has(flat)) return _lampSystemCache.get(flat);
+  const r6 = (v) => (v === null ? null : Math.round(v * 1e6) / 1e6);
+  const modes = {};
+  for (const modeId of ['light', 'dark']) {
+    modes[modeId] = {
+      canvas: hexRgb(resolveMode(flat['semantic.color.bg-canvas'], flat, modeId)),
+      lamps: lampGeometry(source, flat, modeId).map((g) => ({
+        n: g.n, halfVw: r6(g.halfVw), scale: r6(g.scale), rho: r6(g.rho), top: r6(g.top), left: r6(g.left), right: r6(g.right),
+        stops: g.stops.map((s) => r6(s.w)),
+      })),
+    };
+  }
+  const system = { rule: engineAutoRule(), frame: { ...MATCH_FRAME }, grid: { ...MATCH_GRID }, tooLittleLamp: engineTooLittleLamp(), modes };
+  _lampSystemCache.set(flat, system);
+  return system;
+}
+
+/** The tool's generated block: the system as a literal, arrays of numbers on one line. */
+function renderLampSystem(source, flat) {
+  const json = JSON.stringify(lampSystem(source, flat), null, 2)
+    .replace(/\[\s+([-0-9.e,\s]+?)\s+\]/g, (m, inner) => '[' + inner.split(/,\s*/).join(', ') + ']')
+    .replace(/\{\s+([^{}[\]]+?)\s+\}/g, (m, inner) => '{ ' + inner.replace(/\s*\n\s*/g, ' ') + ' }')
+    .split('\n').map((l, i) => (i === 0 ? l : '  ' + l)).join('\n');
+  return LAMPSTRENGTH_START + ' (build.js, from tokens.json and field.js: DECISIONS 093. Do not edit.) */' + '\n' + '  const SYSTEM = ' + json + ';' + '\n' + '  ' + LAMPSTRENGTH_END;
+}
+
+/**
+ * What derive_ramp.js needs to solve a status's words as build.js solves Vellum's own (DECISIONS
+ * 076): the target and the tint alpha from semantic.color.status-*-fg's solve, the surfaces at the
+ * edge of the lamp window in each mode (the bare field, a sheet, a tray and the nav sheet), and
+ * Vellum's five colours with their shipped, solved words. Memoised per token tree.
+ */
+const _statusSolveCache = new WeakMap();
+function statusSolveSystem(source, flat, solved) {
+  if (_statusSolveCache.has(flat)) return _statusSolveCache.get(flat);
+  const win = lampWindow(source);
+  if (!win) throw new BuildError('semantic.lamp declares no design.vellum.window, so Matched and Custom status words have no edge to be solved against.');
+  const order = ['red', 'amber', 'emerald', 'cyan', 'purple'];
+  const specs = order.map((n) => (flat[`semantic.color.status-${n}-fg`].$extensions || {})[SOLVE_EXT]);
+  if (specs.some((s) => !s || s.kind !== 'text' || typeof s.target !== 'number' || !s.on || typeof s.on.alpha !== 'number')) {
+    throw new BuildError('semantic.color.status-*-fg must carry a text solve with a target and an on.alpha, so Matched and Custom words can be solved.');
+  }
+  if (specs.some((s) => s.target !== specs[0].target || s.on.alpha !== specs[0].on.alpha)) {
+    throw new BuildError('semantic.color.status-*-fg must share one target and tint alpha; Matched and Custom solve against one set of grounds.');
+  }
+  const modes = {};
+  for (const mode of ['light', 'dark']) {
+    const field = greyAt(mode === 'light' ? win.light : win.dark);
+    modes[mode] = { backdrops: surfacesOver(field, flat, mode).map(([, rgb]) => rgb) };
+  }
+  const standard = {};
+  for (const n of order) {
+    const entry = solved[`semantic.color.status-${n}-fg`];
+    standard[n] = {
+      colour: String(resolveMode(flat[`semantic.color.status-${n}`], flat, 'light')).toUpperCase(),
+      fg: entry.light,
+      fgDark: entry.dark,
+    };
+  }
+  const system = { target: specs[0].target, tintAlpha: specs[0].on.alpha, modes, standard };
+  _statusSolveCache.set(flat, system);
+  return system;
+}
+
+/** The tool's generated block: the grounds as a literal, arrays of numbers on one line. */
+function renderStatusSolve(source, flat, solved) {
+  const json = JSON.stringify(statusSolveSystem(source, flat, solved), null, 2)
+    .replace(/\[\s+([-0-9.e,\s]+?)\s+\]/g, (m, inner) => '[' + inner.split(/,\s*/).join(', ') + ']')
+    .replace(/\{\s+([^{}[\]]+?)\s+\}/g, (m, inner) => '{ ' + inner.replace(/\s*\n\s*/g, ' ') + ' }');
+  return STATUSSOLVE_START + ' (build.js, from tokens.json: DECISIONS 076. Do not edit.) */' + '\n' + 'const STATUS_SOLVE = ' + json + ';' + '\n' + STATUSSOLVE_END;
+}
+
+/**
+ * The --lamp-strength of each mode for a lamp set. `lamps` is { light, dark }, each as fieldWorst takes it ({ [n]: { rgb, opacity } });
+ * options as lamp_strength.js's strengthFor takes them: builtIn ('light' unless the page says data-field-built-in="dark"), strength
+ * ({ light, dark }, the page's data-field-strength per mode, where set) and canvas. Returns { light, dark, follow, raw, target, measured, reason }.
+ */
+function lampStrength(source, flat, lamps, options = {}) {
+  return LAMP_TOOL.strengthFor(lamps, { ...options, system: lampSystem(source, flat) });
+}
+
+/**
+ * Tokens whose values the build works out rather than reads (DECISIONS 093): semantic.lamp.strength, whose built-in mode (light) is its
+ * $value and whose dark value is the engine's pick for Vellum's own lamps. Returns { [path]: { light, dark } } as emitted strings.
+ */
+function derivedTokens(source, flat) {
+  const out = {};
+  const p = 'semantic.lamp.strength';
+  if (flat[p] && (flat[p].$extensions || {})['design.vellum.derive'] === 'automatic') {
+    const lamps = { light: systemLamps(source, flat, 'light'), dark: systemLamps(source, flat, 'dark') };
+    const found = lampStrength(source, flat, lamps);
+    out[p] = { light: String(resolveMode(flat[p], flat, 'light')), dark: String(found.dark) };
+  }
+  return out;
+}
+
 /* ------------------------------------------------ tokens.generated.js output */
 
 function renderGeneratedJs(data, source) {
@@ -769,6 +979,8 @@ function generate() {
 
   // The readable roles, solved against the lamp window before anything is emitted (DECISIONS 076).
   const solved = solveRoles(source, flat);
+  // What is emitted: the solved roles, and the tokens the build works out (DECISIONS 093: the plain lamps' automatic strength).
+  const emitted = { ...solved, ...derivedTokens(source, flat) };
 
   function emitGroup(paths, mode, label) {
     const lines = [];
@@ -781,7 +993,7 @@ function generate() {
         lastGroup = group;
       }
       const token = flat[p];
-      lines.push(`  ${cssName(p)}: ${emitValue(p, token, flat, mode, solved)};`);
+      lines.push(`  ${cssName(p)}: ${emitValue(p, token, flat, mode, emitted)};`);
     }
     return lines.join('\n');
   }
@@ -795,6 +1007,15 @@ function generate() {
     emitGroup(primitivePaths, 'light', null),
     '',
     emitGroup(semanticPaths, 'light', null),
+    '}',
+    '',
+    '/* Light mode, by name (DECISIONS 089). :root is light already; this block says the same thing about any element that carries',
+    '   data-theme="light", so the background engine can ask a dark page for its light colours (a hidden probe with the attribute) without',
+    '   writing to the page. It redeclares exactly the roles the dark block redeclares, with their light values. A page that repoints a',
+    '   mode-dependent role in light writes its rule on `:root, [data-theme="light"]`, so the probe sees it too (check 4ai). */',
+    '[data-theme="light"] {',
+    '  color-scheme: light;',
+    emitGroup(semanticPaths.filter(isDualMode), 'light', 'Light'),
     '}',
     '',
     '/* Dark mode. Only the mode-dependent roles are redeclared — everything',
@@ -837,8 +1058,8 @@ function generate() {
   for (const p of [...primitivePaths, ...semanticPaths]) {
     const token = flat[p];
     const name = cssName(p);
-    data.light[name] = emitValue(p, token, flat, 'light', solved);
-    data.dark[name] = emitValue(p, token, flat, 'dark', solved);
+    data.light[name] = emitValue(p, token, flat, 'light', emitted);
+    data.dark[name] = emitValue(p, token, flat, 'dark', emitted);
     data.meta[name] = {
       path: p,
       type: token.$type || null,
@@ -935,7 +1156,7 @@ function generate() {
       .filter((p) => isDualMode(p) || /^semantic\.(font|radius|blur|type)\./.test(p))
       .map((p) => ({
         name: cssName(p),
-        value: emitValue(p, flat[p], flat, 'light', solved),
+        value: emitValue(p, flat[p], flat, 'light', emitted),
         kind: (flat[p].$type || 'other').toLowerCase(),
         definedIn: 'styles.css',
       })),
@@ -985,8 +1206,38 @@ function generate() {
   const nextIndexHtml =
     indexHtml.slice(0, navStartIdx) + navLines.join('\n').trimStart() + indexHtml.slice(navEndIdx + NAV_END.length);
 
+  // The engine's own copy of the soft cap, spliced between its markers (field.js is hand-written everywhere else).
+  const fieldText = fs.readFileSync(FIELD_PATH, 'utf8');
+  const capStartIdx = fieldText.indexOf(CAP_START);
+  const capEndIdx = fieldText.indexOf(CAP_END);
+  if (capStartIdx === -1 || capEndIdx === -1) {
+    throw new BuildError('field.js is missing the GENERATED:FIELDCAP markers.', [`Expected "${CAP_START} ... ${CAP_END}".`]);
+  }
+  const nextField = fieldText.slice(0, capStartIdx) + renderFieldCap(source, flat) + fieldText.slice(capEndIdx + CAP_END.length);
+
+  // The lamp strength tool's copy of the system's lamps (DECISIONS 093), spliced between its markers.
+  const toolText = fs.readFileSync(LAMP_TOOL_PATH, 'utf8');
+  const toolStartIdx = toolText.indexOf(LAMPSTRENGTH_START);
+  const toolEndIdx = toolText.indexOf(LAMPSTRENGTH_END);
+  if (toolStartIdx === -1 || toolEndIdx === -1) {
+    throw new BuildError('lamp_strength.js is missing the GENERATED:LAMPSTRENGTH markers.', [`Expected "${LAMPSTRENGTH_START} ... ${LAMPSTRENGTH_END}".`]);
+  }
+  const nextTool = toolText.slice(0, toolStartIdx) + renderLampSystem(source, flat) + toolText.slice(toolEndIdx + LAMPSTRENGTH_END.length);
+
+  // The ramp tool's copy of the status grounds and Vellum's solved words (DECISIONS 076).
+  const rampText = fs.readFileSync(RAMP_PATH, 'utf8');
+  const rampStartIdx = rampText.indexOf(STATUSSOLVE_START);
+  const rampEndIdx = rampText.indexOf(STATUSSOLVE_END);
+  if (rampStartIdx === -1 || rampEndIdx === -1) {
+    throw new BuildError('derive_ramp.js is missing the GENERATED:STATUSSOLVE markers.', [`Expected "${STATUSSOLVE_START} ... ${STATUSSOLVE_END}".`]);
+  }
+  const nextRamp = rampText.slice(0, rampStartIdx) + renderStatusSolve(source, flat, solved) + rampText.slice(rampEndIdx + STATUSSOLVE_END.length);
+
   return {
     outputs: [
+      { path: FIELD_PATH, label: 'field.js GENERATED:FIELDCAP block', text: nextField },
+      { path: LAMP_TOOL_PATH, label: 'lamp_strength.js GENERATED:LAMPSTRENGTH block', text: nextTool },
+      { path: RAMP_PATH, label: 'derive_ramp.js GENERATED:STATUSSOLVE block', text: nextRamp },
       { path: STYLES_PATH, label: 'styles.css GENERATED:TOKENS and GENERATED:LAMPS blocks', text: nextCss },
       { path: GENERATED_JS_PATH, label: 'tokens.generated.js', text: generatedJs },
       { path: MANIFEST_PATH, label: '_ds_manifest.json', text: manifestJson },
@@ -1023,6 +1274,8 @@ function main() {
     console.warn(`  ⚠ not in CARD_ORDER, appended to group: ${stats.unordered.join(', ')}`);
   }
   for (const o of outputs) fs.writeFileSync(o.path, o.text, 'utf8');
+  // The two guides an agent reads are spliced from agent-shared.md (DECISIONS 080); check 4af compares them.
+  const guides = require(path.join(DS_DIR, 'agent_guides.js')).write().filter((g) => g.exists);
 
   console.log('=== Vellum: build ===');
   console.log(`  source        ${path.relative(DS_DIR, TOKENS_PATH).replace(/\\/g, '/')}`);
@@ -1034,6 +1287,7 @@ function main() {
   console.log(`  -> tokens.generated.js   ${stats.entries} entries`);
   console.log(`  -> _ds_manifest.json     ${stats.advertised} tokens advertised`);
   console.log(`  -> index.html            sidebar regenerated`);
+  console.log(`  -> agent guides          ${guides.length} spliced from agent-shared.md (${guides.map((g) => path.basename(g.file)).join(', ')})`);
 
   // The Design System export is derived from the outputs just written, so it
   // runs last. It writes to dist/design-system/ (git-ignored), never into the
@@ -1050,8 +1304,10 @@ function main() {
 }
 
 module.exports = {
-  generate, BuildError, START, END, NAV_START, NAV_END, LAMPS_START, LAMPS_END,
+  generate, BuildError, fieldCaps, START, END, NAV_START, NAV_END, LAMPS_START, LAMPS_END, CAP_START, CAP_END,
   flatten, resolveMode, solveRoles, lampWindow, surfacesOver, fieldWorst, systemLamps, colour, SOLVE_EXT, WINDOW_EXT,
+  lampStrength, lampSystem, derivedTokens, engineAutoRule, LAMPSTRENGTH_START, LAMPSTRENGTH_END,
+  statusSolveSystem, STATUSSOLVE_START, STATUSSOLVE_END,
 };
 
 if (require.main === module) main();

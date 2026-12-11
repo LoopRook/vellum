@@ -114,6 +114,11 @@ var VellumTokens = (function () {
   "--color-action-bg-active": "#0F172A",
   "--color-action-fg": "#FFFFFF",
   "--color-action-border": "rgba(0, 0, 0, 0.49)",
+  "--color-cta-bg": "#0F172A",
+  "--color-cta-bg-hover": "#1E293B",
+  "--color-cta-bg-active": "#0F172A",
+  "--color-cta-fg": "#FFFFFF",
+  "--color-cta-edge": "transparent",
   "--color-divider": "rgba(0, 0, 0, 0.06)",
   "--color-rule-strong": "rgba(0, 0, 0, 0.4)",
   "--color-rule-document": "#0F172A",
@@ -158,13 +163,22 @@ var VellumTokens = (function () {
   "--lamp-b-opacity": "0.25",
   "--lamp-c-color": "var(--brand-3)",
   "--lamp-c-opacity": "0.2",
+  "--lamp-d-color": "var(--brand-4)",
+  "--lamp-d-opacity": "0",
+  "--lamp-e-color": "var(--brand-5)",
+  "--lamp-e-opacity": "0",
   "--lamp-a-top": "-10%",
   "--lamp-a-left": "-15%",
   "--lamp-b-top": "5%",
   "--lamp-b-right": "-10%",
   "--lamp-c-top": "45%",
   "--lamp-c-left": "25%",
+  "--lamp-d-top": "62%",
+  "--lamp-d-left": "-10%",
+  "--lamp-e-top": "66%",
+  "--lamp-e-right": "-8%",
   "--lamp-scale": "1",
+  "--lamp-strength": "1",
   "--font-display": "'Geist', 'Inter Display', system-ui, -apple-system, sans-serif",
   "--font-body": "'Inter', 'Geist', system-ui, -apple-system, sans-serif",
   "--font-mono": "'JetBrains Mono', 'Space Mono', ui-monospace, monospace",
@@ -338,6 +352,11 @@ var VellumTokens = (function () {
   "--color-action-bg-active": "#C6C6C6",
   "--color-action-fg": "#000000",
   "--color-action-border": "rgba(255, 255, 255, 0.41)",
+  "--color-cta-bg": "#DDDDDD",
+  "--color-cta-bg-hover": "#FFFFFF",
+  "--color-cta-bg-active": "#C6C6C6",
+  "--color-cta-fg": "#000000",
+  "--color-cta-edge": "transparent",
   "--color-divider": "rgba(255, 255, 255, 0.08)",
   "--color-rule-strong": "rgba(255, 255, 255, 0.4)",
   "--color-rule-document": "rgba(255, 255, 255, 0.2)",
@@ -382,13 +401,22 @@ var VellumTokens = (function () {
   "--lamp-b-opacity": "0.2275",
   "--lamp-c-color": "var(--brand-3)",
   "--lamp-c-opacity": "0",
+  "--lamp-d-color": "var(--brand-1)",
+  "--lamp-d-opacity": "0",
+  "--lamp-e-color": "var(--brand-2)",
+  "--lamp-e-opacity": "0",
   "--lamp-a-top": "-29.8%",
   "--lamp-a-left": "-22.5%",
   "--lamp-b-top": "52.2%",
   "--lamp-b-right": "-15%",
   "--lamp-c-top": "45%",
   "--lamp-c-left": "25%",
+  "--lamp-d-top": "-10%",
+  "--lamp-d-left": "67.9%",
+  "--lamp-e-top": "55%",
+  "--lamp-e-right": "70.9%",
   "--lamp-scale": "0.98",
+  "--lamp-strength": "0.55",
   "--font-display": "'Geist', 'Inter Display', system-ui, -apple-system, sans-serif",
   "--font-body": "'Inter', 'Geist', system-ui, -apple-system, sans-serif",
   "--font-mono": "'JetBrains Mono', 'Space Mono', ui-monospace, monospace",
@@ -1185,6 +1213,41 @@ var VellumTokens = (function () {
       }
     }
   },
+  "--color-cta-bg": {
+    "path": "semantic.color.cta-bg",
+    "type": "color",
+    "alias": "primitive.color.neutral.900",
+    "dualMode": true,
+    "description": "The main button's fill (`.btn-cta`, one per page, GRAMMAR §2.5). In Vellum's own theme the same ink as `action-bg`. Vellum's own theme draws its main button in ink, like every other button: its sky is a lamp colour, not a brand (DECISIONS 085). A site that brings its own brand declares these five roles from `node systems/vellum/derive_ramp.js \"<hex>\" --cta` (GRAMMAR §2.5, DECISIONS 081), and the validator regenerates them from that brand."
+  },
+  "--color-cta-bg-hover": {
+    "path": "semantic.color.cta-bg-hover",
+    "type": "color",
+    "alias": "primitive.color.neutral.800",
+    "dualMode": true,
+    "description": "The main button's fill under the cursor. In Vellum's own theme `action-bg-hover`."
+  },
+  "--color-cta-bg-active": {
+    "path": "semantic.color.cta-bg-active",
+    "type": "color",
+    "alias": "primitive.color.neutral.900",
+    "dualMode": true,
+    "description": "The main button's fill while pressed. In Vellum's own theme `action-bg-active`."
+  },
+  "--color-cta-fg": {
+    "path": "semantic.color.cta-fg",
+    "type": "color",
+    "alias": "primitive.color.white",
+    "dualMode": true,
+    "description": "The main button's label. In Vellum's own theme `action-fg`."
+  },
+  "--color-cta-edge": {
+    "path": "semantic.color.cta-edge",
+    "type": "color",
+    "alias": null,
+    "dualMode": true,
+    "description": "The main button's outline. Transparent in Vellum's own theme, where the fill is ink and needs none; a site with a light brand colour gets a darker step here from derive_ramp.js --cta (DECISIONS 081, 085)."
+  },
   "--color-divider": {
     "path": "semantic.color.divider",
     "type": "color",
@@ -1588,7 +1651,35 @@ var VellumTokens = (function () {
     "type": "number",
     "alias": null,
     "dualMode": true,
-    "description": "Lamp C's peak opacity, 0 to 1. Light 0.2; OFF in dark. DECISIONS 008 permits two lamps in dark — three co-located hues on the dark ground read as a patchwork rather than a field. Its dark opacity is exactly 0, which is exempt from §3.5's dark floor of 0.07 (rules 4j and 4p in validate_system.js): the floor governs a lamp that is present, and a lamp at opacity 0 is an unused slot, not a dim lamp. The layer is still painted, as the canvas colour, which changes nothing under either blend mode."
+    "description": "Lamp C's peak opacity, 0 to 1. Light 0.2; OFF in dark. Vellum's own dark lights two lamps (a brand may light one to five per mode, DECISIONS 079) — three co-located hues on Vellum's dark ground read as a patchwork rather than a field. Its dark opacity is exactly 0, which is exempt from §3.5's dark floor of 0.07 (rules 4j and 4p in validate_system.js): the floor governs a lamp that is present, and a lamp at opacity 0 is an unused slot, not a dim lamp. The layer is still painted, as the canvas colour, which changes nothing under either blend mode."
+  },
+  "--lamp-d-color": {
+    "path": "semantic.lamp.d-color",
+    "type": "color",
+    "alias": "semantic.brand.4",
+    "dualMode": true,
+    "description": "Lamp D's colour. Off in both modes in Vellum's own theme (DECISIONS 079); the colour is what it takes when a project lights it: brand 4 (cyan) in light, brand 1 (sky) in dark, the pictures the owner approved on 2026-12-05."
+  },
+  "--lamp-d-opacity": {
+    "path": "semantic.lamp.d-opacity",
+    "type": "number",
+    "alias": null,
+    "dualMode": true,
+    "description": "Lamp D's peak opacity, 0 to 1. OFF in both modes. The owner's approved pictures lit it at 0.30 in light and 0.22 in dark, with the pins below and lamp E, and the worst rendered point stayed at L* 89.02 (light) and 19.26 (dark), inside the window (DECISIONS 079)."
+  },
+  "--lamp-e-color": {
+    "path": "semantic.lamp.e-color",
+    "type": "color",
+    "alias": "semantic.brand.5",
+    "dualMode": true,
+    "description": "Lamp E's colour. Off in both modes in Vellum's own theme (DECISIONS 079); the colour is what it takes when a project lights it: brand 5 (deep purple) in light, brand 2 (purple) in dark."
+  },
+  "--lamp-e-opacity": {
+    "path": "semantic.lamp.e-opacity",
+    "type": "number",
+    "alias": null,
+    "dualMode": true,
+    "description": "Lamp E's peak opacity, 0 to 1. OFF in both modes. The owner's approved pictures lit it at 0.30 in light and 0.22 in dark (see lamp D)."
   },
   "--lamp-a-top": {
     "path": "semantic.lamp.a-top",
@@ -1632,12 +1723,47 @@ var VellumTokens = (function () {
     "dualMode": true,
     "description": "Lamp C, pinned from the left edge — percentage of the container's width. Reproduces the shipped mid-centre edge-pin exactly. Dark repeats light — lamp C is off in dark (opacity 0, DECISIONS 008), so its position is inert there."
   },
+  "--lamp-d-top": {
+    "path": "semantic.lamp.d-top",
+    "type": "dimension",
+    "alias": null,
+    "dualMode": true,
+    "description": "Lamp D, pinned from the top edge. Light 62% (bottom-left); dark -10% (top-right). From the pictures the owner approved on 2026-12-05 (DECISIONS 079). Inert while the lamp is off."
+  },
+  "--lamp-d-left": {
+    "path": "semantic.lamp.d-left",
+    "type": "dimension",
+    "alias": null,
+    "dualMode": true,
+    "description": "Lamp D, pinned from the left edge in both modes, as lamp A is: the generator takes one pinning side per lamp. The approved dark picture pinned D from the right at -12%; the same centre from the left is 100% + 12% - 45vw x 0.98 = 67.9%. Close, not exact, for the reasons given at lamp A's a-left (DECISIONS 011, 079)."
+  },
+  "--lamp-e-top": {
+    "path": "semantic.lamp.e-top",
+    "type": "dimension",
+    "alias": null,
+    "dualMode": true,
+    "description": "Lamp E, pinned from the top edge. Light 66% (bottom-right); dark 55% (bottom-left). From the pictures the owner approved on 2026-12-05 (DECISIONS 079). Inert while the lamp is off."
+  },
+  "--lamp-e-right": {
+    "path": "semantic.lamp.e-right",
+    "type": "dimension",
+    "alias": null,
+    "dualMode": true,
+    "description": "Lamp E, pinned from the right edge in both modes, as lamp B is. The approved dark picture pinned E from the left at -15%; the same centre from the right is 100% + 15% - 45vw x 0.98 = 70.9%. Close, not exact (DECISIONS 011, 079)."
+  },
   "--lamp-scale": {
     "path": "semantic.lamp.scale",
     "type": "number",
     "alias": null,
     "dualMode": true,
-    "description": "Multiplier on each lamp's own diameter (the profile's `size`: 55vw/50vw/45vw). Light holds at 1. Dark's 0.98 is the owner's dialled `lsize` (DECISIONS 011), applied in the generated .light-table layers as `calc(27.5vw * var(--lamp-scale) * reach)` rather than as per-mode literals, since a per-mode literal would silently un-apply in light. The generator also reads it, per mode, to fix each lamp's softness ratio, so a project that changes it resizes a lamp without changing how soft its edge is in proportion (DECISIONS 064). A 2% diameter change is small — see DECISIONS 011 for whether it registers on screen."
+    "description": "Multiplier on each lamp's own diameter (the profile's `size`: 55vw/50vw/45vw/45vw/45vw). Light holds at 1. Dark's 0.98 is the owner's dialled `lsize` (DECISIONS 011), applied in the generated .light-table layers as `calc(27.5vw * var(--lamp-scale) * reach)` rather than as per-mode literals, since a per-mode literal would silently un-apply in light. The generator also reads it, per mode, to fix each lamp's softness ratio, so a project that changes it resizes a lamp without changing how soft its edge is in proportion (DECISIONS 064). A 2% diameter change is small — see DECISIONS 011 for whether it registers on screen."
+  },
+  "--lamp-strength": {
+    "path": "semantic.lamp.strength",
+    "type": "number",
+    "alias": null,
+    "dualMode": true,
+    "description": "--lamp-strength: multiplies every lamp's opacity in the generated layers, held to 0 to 1 there (DECISIONS 093). It is the plain lamps' share of the background engine's automatic strength: the engine draws the mode a page was not built in at the strength that makes it look about as colourful as the mode it was built in, and the plain lamps, which show before the engine starts and wherever it cannot draw, must draw at the same strength or a dark page would visibly dim as the engine takes over. Light, the mode Vellum is built in, is 1. Dark is not read from here: with design.vellum.derive \"automatic\", build.js works it out from the lamps above (the engine's own rule, read from field.js) and writes that into styles.css; the 1 here is only the most it may be. The lamp opacities themselves stay as they are, so vellumCap and dark's room to rise are untouched. A page that sets its own lamps sets its own --lamp-strength; check 4aj names the value."
   },
   "--font-display": {
     "path": "semantic.font.display",
@@ -2161,7 +2287,7 @@ var VellumTokens = (function () {
 
   return {
     NAME: "Vellum",
-    VERSION: "1.0.0-RC13",
+    VERSION: "1.0.0-RC14",
     LIGHT: LIGHT,
     DARK: DARK,
     META: META,

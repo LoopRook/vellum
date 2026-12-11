@@ -78,18 +78,22 @@ function deriveRamp(hex) {
   return { hue: hueOf(hex), steps: deriveRampAtHue(hueOf(hex)) };
 }
 
-function deriveRampAtHue(hue) {
+function deriveRampAtHue(hue, chromaScale = 1, only = STEPS) {
+  // The gamut maximum depends on lightness and hue, not on the step, so one walk of the
+  // lightness ladder serves every step asked for. Keeping the per-step comparison in the same
+  // order (and the same `<`, never `<=`) leaves each result exactly what it was.
   const out = {};
-  for (const step of STEPS) {
-    const target = L_TARGET[step];
-    let best = null;
-    for (let okL = 0.05; okL <= 1.0; okL += 0.0004) {
-      const C = Math.min(C_TARGET[step], maxChroma(okL, hue));
+  for (const step of only) out[step] = null;
+  for (let okL = 0.05; okL <= 1.0; okL += 0.0004) {
+    const maxC = maxChroma(okL, hue);
+    for (const step of only) {
+      const target = L_TARGET[step];
+      const C = Math.min(C_TARGET[step] * chromaScale, maxC);
       const rgb = oklchToLin(okL, C, hue).map(linToSrgb);
-      const err = Math.abs(labL(rgb) - target);
-      if (!best || err < best.err) best = { err, hex: rgbToHex(rgb), L: labL(rgb) };
+      const L = labL(rgb);
+      const err = Math.abs(L - target);
+      if (!out[step] || err < out[step].err) out[step] = { err, hex: rgbToHex(rgb), L };
     }
-    out[step] = best;
   }
   return out;
 }
@@ -101,10 +105,398 @@ function deriveStatus(hex) {
   return { hue, colour: steps[500].hex, fg: steps[700].hex, fgDark: steps[500].hex };
 }
 
+/* ---------------------------------------------- status themes (GRAMMAR §3.9)
+ *
+ * Standard is Vellum's five, unchanged. Matched chooses all five together from a site's palette,
+ * so the set looks like the brand rather than like five unrelated alerts. Custom lets a user pick
+ * any colour for any status, which is the point of it: the families, the margin, the closed gap
+ * and the 40° separation do not bind Custom.
+ *
+ * The rules, weights and thresholds below are Vellum's numbers, from the status prototype. The 500
+ * rung is the colour the prototype fixed; it is never moved. The words are solved like Standard's,
+ * against the same tint over the same surfaces (DECISIONS 076), so only the 500 is derived in the
+ * walk: a palette stays under two seconds instead of about six.
+ */
+const STATUS_THEME = {
+  order: ['emerald', 'cyan', 'purple', 'amber', 'red'],   // the prototype's walk order
+  standard: { red: '#F07B74', amber: '#D98E1E', emerald: '#13B37D', cyan: '#00ADCA', purple: '#B68AEB' },
+  family: { red: [-15, 35], amber: [40, 95], emerald: [120, 170] },   // red wraps through 0°
+  vivid: 0.06,          // below this OKLab chroma a colour is grey and cannot carry a status hue
+  freeChroma: 0.145,    // the 500 rung's target chroma, C_TARGET[500]
+  minDistance: 0.11,    // the standard set's closest pair is 0.112
+  minGap: 39.5,         // degrees; the 40° rule, with a half-degree of rounding room
+  familyGap: 35,        // two statuses inside fixed families may sit this close
+  freeFrom: 200, freeTo: 335, freeStep: 5,
+  mood: { min: 0.75, max: 1.25, step: 0.05 },   // the whole palette's chroma, as a scale on the ramps
+  strengthMax: 1.3,     // Custom keeps a colour's chroma, softer or stronger, but never above this
+};
+
+/* GENERATED:STATUSSOLVE:START (build.js, from tokens.json: DECISIONS 076. Do not edit.) */
+const STATUS_SOLVE = {
+  "target": 4.5,
+  "tintAlpha": 0.12,
+  "modes": {
+    "light": {
+      "backdrops": [
+        [220.6743180269198, 220.6743180269198, 220.6743180269198],
+        [242.98601130942194, 242.98601130942194, 242.98601130942194],
+        [251.3958033928266, 251.3958033928266, 251.3958033928266],
+        [240.50114770403798, 242.20114770403796, 244.75114770403798]
+      ]
+    },
+    "dark": {
+      "backdrops": [
+        [48.29081502292179, 48.29081502292179, 48.29081502292179],
+        [41.29031680500018, 41.48321680500018, 41.676116805000184],
+        [39.28393010385767, 39.532116453857675, 39.78030280385767],
+        [26.429081502292178, 26.429081502292178, 29.12908150229218]
+      ]
+    }
+  },
+  "standard": {
+    "red": { "colour": "#F07B74", "fg": "#98403C", "fgDark": "#FA847C" },
+    "amber": { "colour": "#D98E1E", "fg": "#864F00", "fgDark": "#E2972C" },
+    "emerald": { "colour": "#13B37D", "fg": "#006944", "fgDark": "#27BC85" },
+    "cyan": { "colour": "#00ADCA", "fg": "#006478", "fgDark": "#1CB5D2" },
+    "purple": { "colour": "#B68AEB", "fg": "#6F4C97", "fgDark": "#C093F5" }
+  }
+};
+/* GENERATED:STATUSSOLVE:END */
+
+const oklabOf = (hex) => linToOklab(hexToRgb(hex).map(srgbToLin));
+const chromaOf = (hex) => { const [, a, b] = oklabOf(hex); return Math.hypot(a, b); };
+const oklabDistance = (x, y) => {
+  const p = oklabOf(x), q = oklabOf(y);
+  return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+};
+const roundTo = (v, step) => Math.round(v / step) * step;
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+const hueGap = (a, b) => { const d = Math.abs(a - b) % 360; return Math.min(d, 360 - d); };
+const normalHex = (hex, what) => {
+  const m = /^#?([0-9a-f]{6})$/i.exec(String(hex).trim());
+  if (!m) throw new Error(`${what} is not a 6-digit hex colour: ${hex}`);
+  return '#' + m[1].toUpperCase();
+};
+
+/* The words on a status's tint, solved as build.js solves Vellum's own (DECISIONS 076): keep the 500
+ * colour's OKLab hue and chroma, move only its lightness until the text reaches the target on the
+ * tint over every surface at the edge of the lamp window. The surfaces and the target are generated
+ * into STATUS_SOLVE above from tokens.json, so a token change cannot leave this stale. */
+const rgbLum = ([r, g, b]) => 0.2126 * srgbToLin(r / 255) + 0.7152 * srgbToLin(g / 255) + 0.0722 * srgbToLin(b / 255);
+const contrastRgb = (a, b) => {
+  const x = rgbLum(a), y = rgbLum(b);
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+};
+const overRgb = (fg, alpha, bg) => [0, 1, 2].map((i) => alpha * fg[i] + (1 - alpha) * bg[i]);
+const rgb255Of = (hex) => hexToRgb(hex).map((v) => v * 255);
+/** The status's tint at STATUS_SOLVE.tintAlpha over each surface at the window's edge. */
+const statusBackdrops = (colour) => ({
+  light: STATUS_SOLVE.modes.light.backdrops.map((bg) => overRgb(rgb255Of(colour), STATUS_SOLVE.tintAlpha, bg)),
+  dark: STATUS_SOLVE.modes.dark.backdrops.map((bg) => overRgb(rgb255Of(colour), STATUS_SOLVE.tintAlpha, bg)),
+});
+/** The lightest (light) or darkest (dark) hex on `colour`'s hue and chroma that reaches the target. */
+function solveStatusText(colour, mode) {
+  const [, a, b] = oklabOf(colour);
+  const C = Math.hypot(a, b);
+  const h = ((Math.atan2(b, a) * 180) / Math.PI + 360) % 360;
+  const backdrops = mode === 'light' ? statusBackdrops(colour).light : statusBackdrops(colour).dark;
+  const worst = (rgb) => Math.min(...backdrops.map((bg) => contrastRgb(rgb, bg)));
+  const target = STATUS_SOLVE.target;
+  let lo = 0, hi = 1;
+  for (let i = 0; i < 60; i++) {
+    const mid = (lo + hi) / 2;
+    // Clamped to the gamut as build.js's solver is, so the two give the same words.
+    const ok = worst(oklchToLin(mid, C, h).map((v) => linToSrgb(Math.min(1, Math.max(0, v))) * 255)) >= target;
+    if (mode === 'light') { if (ok) lo = mid; else hi = mid; } else if (ok) hi = mid; else lo = mid;
+  }
+  let L = mode === 'light' ? lo : hi;
+  let hex = rgbToHex(oklchToLin(L, C, h).map(linToSrgb));
+  for (let i = 0; i < 200 && worst(rgb255Of(hex)) < target; i++) {
+    L += mode === 'light' ? -0.001 : 0.001;
+    hex = rgbToHex(oklchToLin(L, C, h).map(linToSrgb));
+  }
+  return hex;
+}
+/** The solved pair for a 500 colour. A shipped standard colour takes its shipped words exactly. */
+function solveStatus(colour) {
+  const exact = Object.values(STATUS_SOLVE.standard || {}).find((s) => s.colour === colour.toUpperCase());
+  if (exact) return { fg: exact.fg, fgDark: exact.fgDark };
+  return { fg: solveStatusText(colour, 'light'), fgDark: solveStatusText(colour, 'dark') };
+}
+/** The worst contrast the words reach on this colour's tint, in one mode (for checks and tests). */
+function statusContrast(colour, fg, mode) {
+  const backdrops = mode === 'light' ? statusBackdrops(colour).light : statusBackdrops(colour).dark;
+  const ink = rgb255Of(fg);
+  return Math.min(...backdrops.map((bg) => contrastRgb(ink, bg)));
+}
+
+/** Vellum's five, at the values tokens.json ships (DECISIONS 076: the words are solved). */
+function standardStatusTheme() {
+  const statuses = {};
+  for (const name of STATUS_THEME.order) {
+    const s = STATUS_SOLVE.standard[name];
+    statuses[name] = { colour: s.colour, fg: s.fg, fgDark: s.fgDark, hue: hueOf(s.colour), from: null, kind: 'standard' };
+  }
+  return statuses;
+}
+
+/**
+ * A status theme for a palette of 2 to 10 hex colours.
+ *
+ * Returns `{ mode, palette, mood, statuses, note }`. `statuses[name]` carries `colour` (500),
+ * `fg` (700), `fgDark` (500), `hue`, `from` (the palette hex that produced it, or null) and
+ * `kind` ('standard', 'brand' or 'moved'). A grey palette, or one no set of five survives, gets
+ * the standard set and a `note` saying so.
+ */
+function deriveStatusTheme(palette) {
+  if (!Array.isArray(palette) || palette.length < 2 || palette.length > 10) {
+    const got = Array.isArray(palette) ? `${palette.length} colour(s)` : typeof palette;
+    throw new Error(`a status theme takes 2 to 10 hex colours, got ${got}`);
+  }
+  const colours = palette.map((c, i) => normalHex(c, `palette colour ${i + 1}`));
+  const vivid = colours
+    .map((hex) => ({ hex, chroma: chromaOf(hex), hue: hueOf(hex) }))
+    .filter((c) => c.chroma >= STATUS_THEME.vivid)
+    // A palette is a set: its order must not change the theme, so candidates are ordered by
+    // colourfulness and then by hex, never by where they happened to sit in the list.
+    .sort((a, b) => b.chroma - a.chroma || (a.hex < b.hex ? -1 : a.hex > b.hex ? 1 : 0));
+
+  if (!vivid.length) {
+    return {
+      mode: 'matched', palette: colours, mood: 1, statuses: standardStatusTheme(),
+      note: 'every colour in the palette is grey, so Vellum\'s standard status set is used unchanged',
+      ok: true,
+    };
+  }
+
+  const top = vivid.slice(0, 3);
+  const meanChroma = top.reduce((sum, c) => sum + c.chroma, 0) / top.length;
+  const mood = Number(roundTo(clamp(meanChroma / STATUS_THEME.freeChroma, STATUS_THEME.mood.min, STATUS_THEME.mood.max), STATUS_THEME.mood.step).toFixed(2));
+
+  // Only the 500 rung is worked out here; the words are solved once, for the five that survive.
+  // The hue is rounded as the prototype rounded it, so the colour is what deriveRampAtHue returns.
+  const memo = new Map();
+  const at = (h, k) => {
+    h = ((h % 360) + 360) % 360;
+    const key = `${h.toFixed(1)}/${k.toFixed(2)}`;
+    if (!memo.has(key)) {
+      const r = deriveRampAtHue(+h.toFixed(1), +k.toFixed(2), [500]);
+      memo.set(key, { hue: h, colour: r[500].hex });
+    }
+    return memo.get(key);
+  };
+  const hueOfStandard = Object.fromEntries(STATUS_THEME.order.map((n) => [n, hueOf(STATUS_THEME.standard[n])]));
+
+  const candidates = {};
+  for (const name of STATUS_THEME.order) {
+    const family = STATUS_THEME.family[name];
+    const list = [{ from: null, kind: 'standard', ...at(hueOfStandard[name], mood), score: 0 }];
+    for (const c of vivid) {
+      let h = c.hue;
+      const k = roundTo(clamp(c.chroma / STATUS_THEME.freeChroma, STATUS_THEME.mood.min, STATUS_THEME.strengthMax), STATUS_THEME.mood.step);
+      if (family) {
+        const s = h > 180 ? h - 360 : h;
+        const [lo, hi] = family;
+        const x = clamp(s, lo, hi);
+        if (Math.abs(x - s) > 10) continue;   // too far to be this family at all
+        h = x;
+      } else if (h < 180 || h > 335) continue;   // a free status keeps out of the families, margins and gap
+      list.push({
+        from: c.hex, kind: 'brand', ...at(h, k),
+        score: 1 + c.chroma / top[0].chroma - (family ? 0 : hueGap(h, hueOfStandard[name]) / 200),
+      });
+    }
+    if (!family) {
+      for (let h = STATUS_THEME.freeFrom; h <= STATUS_THEME.freeTo; h += STATUS_THEME.freeStep) {
+        list.push({
+          from: null, kind: 'moved', ...at(h, mood),
+          score: -0.35 - hueGap(h, hueOfStandard[name]) / 400,
+        });
+      }
+    }
+    candidates[name] = list;
+  }
+
+  let best = null;
+  const walk = (i, set, score) => {
+    if (i === STATUS_THEME.order.length) {
+      const near = Math.min(...STATUS_THEME.order.flatMap((a, x) => STATUS_THEME.order.slice(x + 1).map((b) => oklabDistance(set[a].colour, set[b].colour))));
+      const total = score + near;
+      if (!best || total > best.total) best = { total, near, set: { ...set } };
+      return;
+    }
+    for (const c of candidates[STATUS_THEME.order[i]]) {
+      let ok = true;
+      for (let j = 0; j < i; j++) {
+        const o = set[STATUS_THEME.order[j]];
+        const bothFixed = Boolean(STATUS_THEME.family[STATUS_THEME.order[i]] && STATUS_THEME.family[STATUS_THEME.order[j]]);
+        const tooNear = hueGap(o.hue, c.hue) < STATUS_THEME.minGap
+          && !(bothFixed && hueGap(o.hue, c.hue) >= STATUS_THEME.familyGap);
+        const sameColour = Boolean(o.from && o.from === c.from);
+        const bothFree = !STATUS_THEME.family[STATUS_THEME.order[i]] && !STATUS_THEME.family[STATUS_THEME.order[j]];
+        const lookAlike = oklabDistance(o.colour, c.colour) < (bothFree ? STATUS_THEME.freeChroma : STATUS_THEME.minDistance * Math.min(1, mood));
+        if (tooNear || sameColour || lookAlike) { ok = false; break; }
+      }
+      if (ok) { set[STATUS_THEME.order[i]] = c; walk(i + 1, set, score + c.score); }
+    }
+  };
+  walk(0, {}, 0);
+
+  if (!best) {
+    return {
+      mode: 'matched', palette: colours, mood, statuses: standardStatusTheme(),
+      note: `no set of five passed the rules from this palette, so Vellum's standard status set is used unchanged`,
+      ok: false,
+    };
+  }
+
+  const statuses = {};
+  for (const name of STATUS_THEME.order) {
+    const s = best.set[name];
+    statuses[name] = { colour: s.colour, ...solveStatus(s.colour), hue: s.hue, from: s.from, kind: s.kind };
+  }
+  return { mode: 'matched', palette: colours, mood, statuses, note: null, ok: true };
+}
+
+/**
+ * Custom: one status from one colour the user picked. The 500 colour is the one the user chose,
+ * held to the same chroma strength; the words are solved as Standard's are, so a grey stays grey,
+ * a soft sage stays soft, and the words stay readable.
+ */
+function deriveCustomStatus(hex) {
+  const colour = normalHex(hex, 'the custom status colour');
+  const hue = hueOf(colour);
+  const strength = Math.min(STATUS_THEME.strengthMax, chromaOf(colour) / STATUS_THEME.freeChroma);
+  const r = deriveRampAtHue(hue, strength, [500]);
+  return { hue, strength, colour: r[500].hex, ...solveStatus(r[500].hex), from: colour };
+}
+
+/* ------------------------------------------------- the main button (DECISIONS 081)
+ *
+ * One button per view, the hero or main call-to-action, takes the brand colour; every other button stays ink
+ * (GRAMMAR §2.5). A brand colour is anything: a pale yellow cannot carry a white label, a navy cannot be seen
+ * on a dark page, and a yellow fill barely separates from a pale one. So the button's five colours are solved
+ * here, once, when the site is built, and pasted; nothing is decided at runtime.
+ *
+ *   fill   Light mode: the brand colour itself where a label can reach 4.5:1 on it; otherwise the nearest step of
+ *          its ramp, by lightness, that can. Dark mode: the brand colour or the nearest LIGHTER step that keeps a
+ *          4.5:1 label and also stands 3:1 off the page (a dark ground's fill is always the lighter step).
+ *   label  White or the system's dark ink (#0F172A in light; pure black in dark, GRAMMAR §2.5's one place for it),
+ *          whichever reaches 4.5:1. If both do, the higher ratio wins. (With these inks both can pass only in a
+ *          sliver of mid-tones, so it rarely arises.)
+ *   edge   An outline, only where the fill stands under 3:1 off the page: the nearest DARKER step of the ramp that
+ *          reaches 3:1 (light mode). Otherwise none, which the token writes as `transparent`. The page is measured
+ *          at its canvas AND at the lamp window's edge (L* 88 light, L* 20 dark), and the worse of the two counts.
+ *   hover / active  Hover lightens the fill and press darkens it, by as much as 6 L* that keeps the label at 4.5:1
+ *          (and the fill at 3:1 where there is no edge). Where there is no room the state holds, as the ink button's
+ *          press does in light.
+ */
+const CTA = {
+  canvas: { light: '#F4F6F9', dark: '#18181B' },  // --color-bg-canvas; scripts/field-tests/cta-checks.mjs checks these against tokens.json (`--verify` checks the ramps only)
+  window: { light: 88, dark: 20 },                 // the lamp window's edge, L*; semantic.lamp window
+  ink: { light: '#0F172A', dark: '#000000' },      // the dark label, by mode
+  white: '#FFFFFF',
+  label: 4.5, edge: 3, shift: 6,
+};
+
+const relLum = (hex) => {
+  const [r, g, b] = hexToRgb(hex).map(srgbToLin);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const contrast = (a, b) => {
+  const x = relLum(a), y = relLum(b);
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+};
+// The grey whose CIELAB L* is `L`.
+const greyAtL = (L) => {
+  let lo = 0, hi = 255;
+  for (let i = 0; i < 24; i++) {
+    const m = (lo + hi) / 2;
+    if (labL([m / 255, m / 255, m / 255]) < L) lo = m; else hi = m;
+  }
+  const v = Math.round((lo + hi) / 2).toString(16).padStart(2, '0').toUpperCase();
+  return '#' + v + v + v;
+};
+// The two colours the page can be under a button: its canvas and the lamp window's edge.
+const pageOf = (mode) => [CTA.canvas[mode].toUpperCase(), greyAtL(CTA.window[mode])];
+const pageRatio = (hex, mode) => Math.min(...pageOf(mode).map((p) => contrast(hex, p)));
+
+// `hex` moved by `dL` CIELAB L* at its own hue and chroma (clamped to the gamut), as the ramp walks.
+function shiftL(hex, dL) {
+  const [okL0, a, b] = linToOklab(hexToRgb(hex).map(srgbToLin));
+  const C0 = Math.hypot(a, b);
+  const h = ((Math.atan2(b, a) * 180) / Math.PI + 360) % 360;
+  const target = labL(hexToRgb(hex)) + dL;
+  let best = null;
+  for (let okL = Math.max(0.02, okL0 - 0.3); okL <= Math.min(1, okL0 + 0.3); okL += 0.0004) {
+    const C = Math.min(C0, maxChroma(okL, h));
+    const rgb = oklchToLin(okL, C, h).map(linToSrgb);
+    const err = Math.abs(labL(rgb) - target);
+    if (!best || err < best.err) best = { err, hex: rgbToHex(rgb) };
+  }
+  return best.hex;
+}
+
+// The better label for a fill: white or the mode's dark ink, whichever reaches 4.5:1; the higher ratio if both do.
+function ctaLabel(fill, mode) {
+  const opts = [['white', CTA.white], ['ink', CTA.ink[mode]]].map(([name, hex]) => ({ name, hex, ratio: contrast(fill, hex) }));
+  const ok = opts.filter((o) => o.ratio >= CTA.label);
+  if (!ok.length) return null;
+  return ok.sort((x, y) => y.ratio - x.ratio)[0];
+}
+
+function deriveCtaMode(hex, mode, ramp) {
+  const L0 = labL(hexToRgb(hex));
+  const pool = [{ name: 'brand colour', hex: rgbToHex(hexToRgb(hex)), L: L0 }]
+    .concat(STEPS.map((s) => ({ name: 'step ' + s, hex: ramp[s].hex, L: ramp[s].L })));
+  const ordered = pool
+    .filter((c) => mode === 'light' || c.L >= L0 - 0.01)
+    .sort((x, y) => Math.abs(x.L - L0) - Math.abs(y.L - L0));
+  let fill = null;
+  for (const c of ordered) {
+    const label = ctaLabel(c.hex, mode);
+    if (!label) continue;
+    if (mode === 'dark' && pageRatio(c.hex, mode) < CTA.edge) continue;
+    fill = { ...c, label };
+    break;
+  }
+  if (!fill) throw new Error(`no fill of ${hex} carries a ${CTA.label}:1 label in ${mode} mode`);
+
+  // An outline only where the fill stands under 3:1 off the page: the nearest darker step that reaches 3:1.
+  let edge = null;
+  if (pageRatio(fill.hex, mode) < CTA.edge) {
+    const darker = STEPS.map((s) => ({ name: 'step ' + s, hex: ramp[s].hex, L: ramp[s].L }))
+      .filter((c) => c.L < fill.L - 0.01).sort((x, y) => y.L - x.L);
+    edge = darker.find((c) => pageRatio(c.hex, mode) >= CTA.edge) || { name: 'ink', hex: CTA.ink.light };
+  }
+  const holds = (h) => contrast(h, fill.label.hex) >= CTA.label && (edge || pageRatio(h, mode) >= CTA.edge);
+  const moved = (sign) => {
+    for (let d = CTA.shift; d >= 1; d--) {
+      const h = shiftL(fill.hex, sign * d);
+      if (holds(h)) return h;
+    }
+    return fill.hex;
+  };
+  return {
+    fill: fill.hex, fillFrom: fill.name, hover: moved(+1), active: moved(-1),
+    label: fill.label.hex, labelName: fill.label.name, labelRatio: fill.label.ratio,
+    edge: edge ? edge.hex : null, edgeFrom: edge ? edge.name : null, edgeRatio: edge ? pageRatio(edge.hex, mode) : null,
+    fillRatio: pageRatio(fill.hex, mode),
+  };
+}
+
+/** The main button's colours for a brand colour, per mode (see above). */
+function deriveCta(hex) {
+  // A grey has no hue to walk: its ramp is grey, not a hue the arithmetic invents.
+  const [, a, b] = linToOklab(hexToRgb(hex).map(srgbToLin));
+  const steps = Math.hypot(a, b) < 0.012 ? deriveRampAtHue(0, 0) : deriveRamp(hex).steps;
+  return { brand: rgbToHex(hexToRgb(hex)), light: deriveCtaMode(hex, 'light', steps), dark: deriveCtaMode(hex, 'dark', steps) };
+}
+
 // Node loads this with require(); a browser page with <script src="derive_ramp.js">, which
 // exposes the same functions as window.VellumRamp. So an agent that cannot run Node can still
 // derive a brand colour's steps or a status's rungs in a page (DECISIONS 063).
-const api = { deriveRamp, deriveRampAtHue, deriveStatus, hueOf, labL, hexToRgb, L_TARGET, C_TARGET, STEPS };
+const api = { deriveRamp, deriveRampAtHue, deriveStatus, deriveStatusTheme, deriveCustomStatus, standardStatusTheme, solveStatus, statusContrast, deriveCta, hueOf, labL, hexToRgb, chromaOf, oklabDistance, STATUS_THEME, STATUS_SOLVE, L_TARGET, C_TARGET, STEPS, CTA, contrast, pageOf, pageRatio, greyAtL };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 if (typeof window !== 'undefined') window.VellumRamp = api;
 
@@ -147,13 +539,87 @@ if (typeof require !== 'undefined' && typeof module !== 'undefined' && require.m
 
   const hex = args.find((a) => !a.startsWith('--'));
   if (!hex) {
-    console.log('usage: node derive_ramp.js "#0F62FE" [--name brand] [--css] [--json] [--status <name>]');
+    console.log('usage: node derive_ramp.js "#0F62FE" [--name brand] [--css] [--json] [--status <name>] [--custom]');
+    console.log('       node derive_ramp.js --status-theme "#a,#b,#c" [--json]');
     console.log('       node derive_ramp.js --verify');
     process.exit(1);
   }
   const nameIdx = args.indexOf('--name');
   const name = nameIdx >= 0 ? args[nameIdx + 1] : 'brand';
+
+  const themeIdx = args.indexOf('--status-theme');
+  if (themeIdx >= 0) {
+    // Matched (GRAMMAR §3.9): all five chosen together from the site's palette. The marker on
+    // :root is what the validator reads; it derives the same five from those colours again.
+    const raw = [];
+    for (let i = themeIdx + 1; i < args.length && !args[i].startsWith('--'); i++) raw.push(args[i]);
+    const palette = raw.join(' ').split(/[\s,]+/).filter(Boolean);
+    let theme;
+    try { theme = deriveStatusTheme(palette); } catch (e) {
+      console.error(`✖ ${e.message}`);
+      console.error('  usage: node derive_ramp.js --status-theme "#a,#b,#c"   (2 to 10 hex colours)');
+      process.exit(1);
+    }
+    if (args.includes('--json')) { console.log(JSON.stringify(theme, null, 2)); process.exit(0); }
+    const SHOW = ['red', 'amber', 'emerald', 'cyan', 'purple'];
+    const provenance = (n) => {
+      const s = theme.statuses[n];
+      const h = s.hue.toFixed(1);
+      if (s.kind === 'brand') return `palette ${s.from}, at ${h}deg${STATUS_THEME.family[n] ? ` inside ${n}'s family` : ''}`;
+      if (s.kind === 'moved') return `no palette colour fitted, moved to ${h}deg`;
+      return `Vellum's standard hue, at this palette's strength (mood ${theme.mood.toFixed(2)})`;
+    };
+    const markerPalette = theme.palette.join(' ');
+    console.log(`/* status theme: Matched, from ${markerPalette} (GRAMMAR 3.9).`);
+    for (const n of SHOW) console.log(`   ${n.padEnd(8)} ${provenance(n)}`);
+    if (theme.note) console.log(`   note: ${theme.note}.`);
+    console.log(`   The marker on :root tells the validator which rules apply; it works these values out again.`);
+    console.log(`   One --status-set marker per site is enough. */`);
+    console.log(':root, [data-theme="light"] {');
+    console.log(`  --status-set: matched ${markerPalette};`);
+    for (const n of SHOW) console.log(`  --color-status-${n}: ${theme.statuses[n].colour};`);
+    for (const n of SHOW) console.log(`  --color-status-${n}-fg: ${theme.statuses[n].fg};`);
+    console.log('}');
+    console.log('@media screen {');
+    console.log('  [data-theme="dark"] {');
+    for (const n of SHOW) console.log(`    --color-status-${n}-fg: ${theme.statuses[n].fgDark};`);
+    console.log('  }');
+    console.log('}');
+    // The five core .tag-* and .status-dot-* rules are already in styles.css.
+    console.log('/* use: <span class="status-word"><span class="status-dot status-dot-red"></span>WORD</span> */');
+    console.log('/* allowed, not the default (DECISIONS 074): <span class="tag-pill tag-status tag-red">WORD</span> */');
+    process.exit(0);
+  }
+
   const { hue, steps } = deriveRamp(hex);
+
+  if (args.includes('--cta')) {
+    // The main button (DECISIONS 081): five colours per mode, solved here, pasted into the site's stylesheet.
+    const cta = deriveCta(hex);
+    if (args.includes('--json')) { console.log(JSON.stringify(cta, null, 2)); process.exit(0); }
+    const note = (m) => {
+      const x = cta[m];
+      return `${m}: fill ${x.fill} (${x.fillFrom}), label ${x.labelName === 'white' ? 'white' : 'dark ink'} ${x.labelRatio.toFixed(2)}:1, `
+        + (x.edge ? `edge ${x.edge} (${x.edgeFrom}) ${x.edgeRatio.toFixed(2)}:1 because the fill is only ${x.fillRatio.toFixed(2)}:1 off the page`
+          : `no edge, the fill is ${x.fillRatio.toFixed(2)}:1 off the page`);
+    };
+    const block = (m, pad) => [
+      `--color-cta-bg: ${cta[m].fill};`, `--color-cta-bg-hover: ${cta[m].hover};`, `--color-cta-bg-active: ${cta[m].active};`,
+      `--color-cta-fg: ${cta[m].label};`, `--color-cta-edge: ${cta[m].edge || 'transparent'};`,
+    ].map((l) => pad + l);
+    console.log(`/* main button: derived from ${hex.toUpperCase()} (GRAMMAR 2.5, DECISIONS 081). Use it on ONE button per page: class="btn btn-pill btn-primary btn-cta".`);
+    console.log(`   ${note('light')}`);
+    console.log(`   ${note('dark')} */`);
+    console.log(':root {');
+    block('light', '  ').forEach((l) => console.log(l));
+    console.log('}');
+    console.log('@media screen {');
+    console.log('  [data-theme="dark"] {');
+    block('dark', '    ').forEach((l) => console.log(l));
+    console.log('  }');
+    console.log('}');
+    process.exit(0);
+  }
 
   const statusIdx = args.indexOf('--status');
   if (statusIdx >= 0) {
@@ -165,6 +631,47 @@ if (typeof require !== 'undefined' && typeof module !== 'undefined' && require.m
       process.exit(1);
     }
     const s500 = steps[500].hex, s700 = steps[700].hex;
+    if (args.includes('--custom')) {
+      // Custom (GRAMMAR §3.9): the user's own colour for one status. The words are solved to 4.5:1
+      // on their tint as Standard's are; the colour's own chroma is kept, up to 1.3.
+      const custom = deriveCustomStatus(hex);
+      // Say so when this status looks like another one. Custom never refuses: a status always has
+      // a word beside it.
+      const others = Object.entries(STATUS_THEME.standard).filter(([n]) => n !== (STATUS_THEME.order.includes(st) ? st : ''));
+      const alike = others
+        .map(([n, c]) => ({ n, d: oklabDistance(custom.colour, c) }))
+        .filter((x) => x.d < STATUS_THEME.minDistance);
+      const note = alike.length
+        ? `${st} (${custom.colour}) and ${alike.map((x) => `Vellum's standard ${x.n}`).join(', ')} look alike (OKLab distance ${alike.map((x) => x.d.toFixed(3)).join(', ')}, under ${STATUS_THEME.minDistance}). Custom allows this: a status always has a word beside it.`
+        : null;
+      if (args.includes('--json')) { console.log(JSON.stringify({ mode: 'custom', name: st, ...custom, note }, null, 2)); process.exit(0); }
+      console.log(`/* status ${st}: Custom, from ${hex.toUpperCase()}, strength ${custom.strength.toFixed(2)} (GRAMMAR 3.9).`);
+      console.log(`   The words are solved to 4.5:1 on their tint, as Standard's are; the colour's own chroma is kept.`);
+      if (note) console.log(`   Note: ${note}`);
+      console.log(`   One --status-set marker per site is enough, however many Custom statuses you add. */`);
+      console.log(':root, [data-theme="light"] {');
+      console.log(`  --status-set: custom;`);
+      console.log(`  --status-${st}: ${hex.toUpperCase()};`);
+      console.log(`  --color-status-${st}: ${custom.colour};`);
+      console.log(`  --color-status-${st}-fg: ${custom.fg};`);
+      console.log('}');
+      console.log('@media screen {');
+      console.log('  [data-theme="dark"] {');
+      console.log(`    --color-status-${st}-fg: ${custom.fgDark};`);
+      console.log('  }');
+      console.log('}');
+      // styles.css already paints the five core status classes; only an added status gets its rules.
+      if (!STATUS_THEME.order.includes(st)) {
+        console.log(`.tag-${st} {`);
+        console.log(`  --status: var(--color-status-${st});`);
+        console.log(`  --status-fg: var(--color-status-${st}-fg);`);
+        console.log('}');
+        console.log(`.status-dot-${st} { background: var(--color-status-${st}); }`);
+      }
+      console.log(`/* use: <span class="status-word"><span class="status-dot status-dot-${st}"></span>WORD</span> */`);
+      console.log(`/* allowed, not the default (DECISIONS 074): <span class="tag-pill tag-status tag-${st}">WORD</span> */`);
+      process.exit(0);
+    }
     console.log(`/* status ${st}: derived from ${hex.toUpperCase()}, hue ${hue.toFixed(1)}deg (GRAMMAR 3.9).`);
     console.log(`   If the seed is one of your brand colours, write var(--brand-<n>) in place of the hex. */`);
     console.log(':root {');

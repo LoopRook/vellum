@@ -1,6 +1,6 @@
 ---
 name: "Vellum Design System"
-version: "1.0.0-RC13"
+version: "1.0.0-RC14"
 description: "Swiss International Typographic Style, translucent vellum layering, and Dieter Rams functionalism, in light and dark modes."
 author: "Jonathan Hockaday"
 license: "MPL-2.0"
@@ -127,7 +127,7 @@ headroom above for hover to use. See GRAMMAR §2.4/§2.5.
 
 ### 2.4 The light table
 
-Two or three fixed lamps sit behind all content — see `tokens.json` → `semantic.lamp`.
+One to five fixed lamps sit behind all content (Vellum lights three in light and two in dark) — see `tokens.json` → `semantic.lamp`.
 The table paints them itself: a page holds one empty `<div class="light-table"></div>`, and
 `build.js` generates the lamps as opaque gradient layers on it (DECISIONS 064).
 
@@ -139,7 +139,7 @@ ceilings are not (GRAMMAR §3.3, §3.5).
 
 A lamp is two values per mode: a colour, `--lamp-a-color`, which is opaque, and the peak
 opacity it is drawn at, `--lamp-a-opacity`, from 0 to 1. A project repoints a lamp by
-setting both, in `:root` for light and in `[data-theme="dark"]` for dark. The opacity is
+setting both, in `:root, [data-theme="light"]` for light and in `[data-theme="dark"]` for dark (DECISIONS 089). The opacity is
 held to the bounds; a translucent colour is refused, because it would bring back the
 banding the opaque layers remove (GRAMMAR §3.5). Where lamps overlap, the layers combine by
 the lighting: the brighter one wins in dark, where the lamps are the only light, and the
@@ -149,7 +149,7 @@ opaque, so content always sits above it.
 Distribution and count are per-mode (GRAMMAR §3.5). Light keeps three: Lamp A top-left
 (55vw), Lamp B top-right (50vw), Lamp C mid-centre (45vw), each smaller and softer than the
 last. The softness is baked into the generated stops and holds at every width. Dark takes
-its own arrangement and may run on two.
+its own arrangement and runs on two. Lamps D and E (45vw) are there for a brand to light, and are off in Vellum's own theme (DECISIONS 079).
 
 ---
 
@@ -339,7 +339,7 @@ number of rows is a per-project decision.
 
 | Control | Radius | Active state |
 | :--- | :--- | :--- |
-| Primary action | `--radius-pill` | Solid `--color-action-bg`, monochrome ink, inverts per mode |
+| Primary action | `--radius-pill` | Solid `--color-action-bg`, monochrome ink, inverts per mode. A site with its own brand draws the one main button per page, `.btn-cta`, in the brand colour instead; Vellum's own theme keeps it ink (`--color-cta-bg`, solved for contrast, GRAMMAR §2.5) |
 | Mode button | `--radius-control` | Inverts to solid ink |
 | Chip | `--radius-chip` | `--color-wash-active` + ink border |
 | Icon trigger | Circular | Sheet fill, ink border on hover |
@@ -475,7 +475,7 @@ Each row is a real failure mode, rendered side by side on the **Do's & Don'ts** 
 | Brackets | Two jobs only: a mark that opens and closes (`[+]` / `[-]`, tight), and a placeholder note | A bracketed counter, line above a title, section name or action (`NEW JOB`, not `[+] NEW JOB`) |
 | Arrows | Only for a direction: previous, next, back to top, leaving the site | An arrow on every button or link |
 | Status tints | Reserved for live state | Decorative tints on static content |
-| Primary action | Monochrome ink, inverting per mode | Accent hue, pastel fill, or gradient wash |
+| Primary action | Monochrome ink, inverting per mode; the one main button per page takes the brand colour (`.btn-cta`) when the site has its own brand; Vellum's own theme keeps it ink | Accent or status hue, pastel fill, or gradient wash; a second brand-coloured button on the page |
 | Focus | Monochrome ink ring | Browser-default blue, or no focus at all |
 | Sliders | Solid handle, track filled to the value | Invisible track, flat square handle |
 | Numbering | In the card's own label (`01 · TYPOGRAPHY`) or a step marker | Detached tags floating in whitespace |

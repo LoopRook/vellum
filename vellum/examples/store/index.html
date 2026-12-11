@@ -6,6 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Kern &amp; Rule — Vellum Store Example</title>
 <link rel="stylesheet" href="../../styles.css" />
+<link rel="stylesheet" href="../../field.css" />
 <style>
 /* ---------------------------------------------------------------------------
    STORE — a Vellum example.
@@ -13,7 +14,7 @@
    example or Field Notes: fixed header, filter toolbar, product grid,
    spec strip. Project accent repointed to a deep teal; lamps cooled to match.
    --------------------------------------------------------------------------- */
-:root {
+:root, [data-theme="light"] {
   /* --- Brand -------------------------------------------------------------
      ONE value is supplied. Everything below is derived from it:
        node systems/vellum/derive_ramp.js "#0E7C86" --css --name brand-1
@@ -32,13 +33,22 @@
   --color-brand-1-800: #005E66;
   --color-brand-1-900: #004C53;
 
+  /* The main button (GRAMMAR §2.5, DECISIONS 081), solved for this brand:
+       node systems/vellum/derive_ramp.js "#0E7C86" --cta
+     Light: white label 4.95:1, no edge. Dark: step 600 fill, dark label 5.61:1, no edge. */
+  --color-cta-bg: #0E7C86;
+  --color-cta-bg-hover: #19818B;
+  --color-cta-bg-active: #006C75;
+  --color-cta-fg: #FFFFFF;
+  --color-cta-edge: transparent;
+
   /* The light table is this brand's own light (GRAMMAR §3.5). */
-  --lamp-a-color: var(--brand-1);
-  --lamp-a-opacity: 0.26;
-  --lamp-b-color: var(--color-brand-1-300);
-  --lamp-b-opacity: 0.2;
-  --lamp-c-color: var(--color-neutral-400);
-  --lamp-c-opacity: 0.16;
+  --lamp-a-color: var(--color-brand-1-400);
+  --lamp-a-opacity: 0.45;
+  --lamp-b-color: var(--color-brand-1-500);
+  --lamp-b-opacity: 0.3;
+  --lamp-c-color: var(--color-brand-1-300);
+  --lamp-c-opacity: 0.2;
 
   /* Statuses (GRAMMAR §3.9). Cyan is a free status, so the store lights it with its own
      brand colour. Backordered is a state the core does not have, so the store adds it.
@@ -61,12 +71,19 @@
 /* Dark is a screen mode; paper is light (GRAMMAR §2.11). */
 @media screen {
   [data-theme="dark"] {
-    --lamp-a-color: var(--brand-1);
-    --lamp-a-opacity: 0.08;
-    --lamp-b-color: var(--color-brand-1-300);
-    --lamp-b-opacity: 0.07;
-    --lamp-c-color: var(--color-neutral-400);
-    --lamp-c-opacity: 0.07;
+    --color-cta-bg: #00929E;
+    --color-cta-bg-hover: #27A2AE;
+    --color-cta-bg-active: #008792;
+    --color-cta-fg: #000000;
+    --color-cta-edge: transparent;
+    --lamp-a-color: var(--color-brand-1-400);
+    --lamp-a-opacity: 0.23;
+    --lamp-b-color: var(--color-brand-1-600);
+    --lamp-b-opacity: 0.23;
+    --lamp-c-opacity: 0;
+    /* The store's own plain lamps (DECISIONS 092). Flow follows its palette, not these, so they keep their own strength and do not
+       take the system's, which is for Vellum's own lamps (DECISIONS 093). */
+    --lamp-strength: 1;
     --color-status-cyan-fg: #00AEBC;
     --color-status-backordered-fg: #679EF8;
   }
@@ -116,6 +133,7 @@
   text-transform: uppercase; margin: 0 0 var(--space-3);
 }
 .masthead p { font-size: var(--type-lead); max-width: 56ch; margin: 0; }
+.masthead-action { margin-top: var(--space-6); padding: 12px 28px; }
 
 /* --- Filter toolbar (console pattern, used for what it is for) ----------- */
 .toolbar-wrap { max-width: 1280px; margin: 0 auto var(--space-8); padding: 0 var(--space-6); }
@@ -243,7 +261,9 @@
 </style>
 </head>
 <body>
-<div class="light-table"></div>
+<!-- Flow in four shades of the brand: ramp steps 100 and 300, the colour itself, step 800. The lamps above are
+     what shows wherever the engine cannot draw. -->
+<div class="light-table" data-field="flow" data-field-palette="#DAF6F9, #73DBE7, #0E7C86, #005E66"></div>
 
 <div class="page">
   <header class="site-header" data-header="persistent">
@@ -270,6 +290,7 @@
   <section class="masthead">
     <h1>Machined<br/>desk tools</h1>
     <p>Solid brass and anodised aluminium instruments, turned in small batches and finished by hand. Built to outlast the desk they sit on.</p>
+    <a href="#catalogue" class="btn btn-pill btn-primary btn-cta masthead-action">Shop the range</a>
   </section>
 
   <div class="toolbar-wrap"><div class="toolbar">
@@ -420,13 +441,18 @@ function apply(mode) {
   icon.innerHTML = dark ? SUN : MOON;
   btn.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
   btn.setAttribute('aria-pressed', String(dark));
-  try { localStorage.setItem('site_theme', mode); } catch (e) {}
 }
-btn.addEventListener('click', () =>
-  apply(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'));
+/* Saved only when the reader presses the button: with nothing saved, the page follows their system. */
+btn.addEventListener('click', () => {
+  const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  apply(next);
+  try { localStorage.setItem('site_theme', next); } catch (e) {}
+});
 let saved = null; try { saved = localStorage.getItem('site_theme'); } catch (e) {}
 apply(saved || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
 
 </script>
+<script src="../../field.js"></script>
+<script src="../../fields/flow.js"></script>
 </body>
 </html>

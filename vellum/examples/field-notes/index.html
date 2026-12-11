@@ -6,6 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Field Notes — Vellum Editorial Example</title>
 <link rel="stylesheet" href="../../styles.css" />
+<link rel="stylesheet" href="../../field.css" />
 <style>
 /* ---------------------------------------------------------------------------
    FIELD NOTES — a Vellum example, built from GRAMMAR.md + tokens.json only.
@@ -23,7 +24,7 @@
    --------------------------------------------------------------------------- */
 
 /* §3.3 — the one colour token designed to be repointed. */
-:root {
+:root, [data-theme="light"] {
   /* --- Brand -------------------------------------------------------------
      ONE value is supplied. Everything below is derived from it:
        node systems/vellum/derive_ramp.js "#E0218A" --css --name brand-1
@@ -42,6 +43,15 @@
   --color-brand-1-800: #823E5C;
   --color-brand-1-900: #69334A;
 
+  /* The main button (GRAMMAR §2.5, DECISIONS 081), solved for this brand:
+       node systems/vellum/derive_ramp.js "#E0218A" --cta
+     Light: step 600 fill, dark label 4.76:1, edge step 700. Dark: step 600 fill, dark label 5.59:1, no edge. */
+  --color-cta-bg: #C8628E;
+  --color-cta-bg-hover: #DA729E;
+  --color-cta-bg-active: #C55F8B;
+  --color-cta-fg: #0F172A;
+  --color-cta-edge: #A34E74;
+
   /* The light table is this brand's own light (GRAMMAR §3.5). */
   --lamp-a-color: var(--brand-1);
   --lamp-a-opacity: 0.24; /* 0.28 reached L* 86.9, outside the lamp window (DECISIONS 076) */
@@ -53,12 +63,19 @@
 /* Dark is a screen mode; paper is light (GRAMMAR §2.11). */
 @media screen {
   [data-theme="dark"] {
+    --color-cta-bg: #C8628E;
+    --color-cta-bg-hover: #DA729E;
+    --color-cta-bg-active: #BC5884;
+    --color-cta-fg: #000000;
+    --color-cta-edge: transparent;
     --lamp-a-color: var(--brand-1);
     --lamp-a-opacity: 0.07;
     --lamp-b-color: var(--color-brand-1-300);
     --lamp-b-opacity: 0.07;
     --lamp-c-color: var(--color-neutral-400);
     --lamp-c-opacity: 0.07;
+    /* These lamps are already as quiet in dark as in light, so dark keeps them whole (DECISIONS 093; node systems/vellum/lamp_strength.js). */
+    --lamp-strength: 1;
   }
 }
 
@@ -222,7 +239,7 @@
 </style>
 </head>
 <body>
-<div class="light-table"></div>
+<div class="light-table" data-field="drift"></div>
 
 <div class="shell">
   <aside class="rail">
@@ -363,22 +380,25 @@ const icon = document.getElementById('themeIcon');
 
 function apply(mode) {
   const dark = mode === 'dark';
-  document.documentElement.toggleAttribute('data-theme', dark);
   if (dark) document.documentElement.setAttribute('data-theme', 'dark');
   else document.documentElement.removeAttribute('data-theme');
   icon.innerHTML = dark ? SUN : MOON;
   btn.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
   btn.setAttribute('aria-pressed', String(dark));
-  try { localStorage.setItem('site_theme', mode); } catch (e) {}
 }
 
-btn.addEventListener('click', () =>
-  apply(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark')
-);
+/* Saved only when the reader presses the button: with nothing saved, the page follows their system. */
+btn.addEventListener('click', () => {
+  const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  apply(next);
+  try { localStorage.setItem('site_theme', next); } catch (e) {}
+});
 
 let saved = null;
 try { saved = localStorage.getItem('site_theme'); } catch (e) {}
 apply(saved || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
 </script>
+<script src="../../field.js"></script>
+<script src="../../fields/drift.js"></script>
 </body>
 </html>

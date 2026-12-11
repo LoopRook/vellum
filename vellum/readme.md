@@ -2,7 +2,7 @@
 
 **Author**: Jonathan Hockaday
 **License**: MPL-2.0
-**Version**: 1.0.0-RC13
+**Version**: 1.0.0-RC14
 
 Swiss International Typographic Style, translucent vellum layering, and Dieter Rams functionalism, in
 light and dark modes.
@@ -21,12 +21,17 @@ vellum/
 ├── build.js               # Generates everything below marked (generated)
 ├── validate_system.js     # Measures the system, writes VERIFICATION.md, exits non-zero on failure
 ├── derive_ramp.js         # Derives a nine-rung ramp from a brand colour (GRAMMAR §3.4)
+├── lamp_strength.js       # The --lamp-strength a page with its own lamps sets (DECISIONS 093); its numbers are generated
 │
 ├── styles.css             # Token block (generated) + hand-written component CSS
+├── field.js, field.css    # The background engine (optional); the CSS lamps are its fallback
+├── field-tune.js          # The tuning panel: added while a user decides, never shipped (DECISIONS 082)
+├── palettes.js            # The panel's palette library, colours only; loaded when its "More..." is opened (DECISIONS 086)
+├── fields/                # One file per look (drift, flow) and list.js, the one list of shipped looks
 ├── tokens.generated.js    # (generated) Token values as data, for the doc cards
 ├── _ds_manifest.json      # (generated) Card index, from the @dsCard markers
 ├── index.html             # Workbench — sidebar (generated)
-├── VERIFICATION.md        # (generated) Evidence report
+├── VERIFICATION.md        # (generated) Evidence report (repository only; not in the public copy)
 │
 ├── theme.json             # Theme summary for host tooling (checked against the tokens, rule 4r)
 ├── thumbnail.html         # Cover card
@@ -38,11 +43,11 @@ vellum/
 └── examples/              # 7 examples to check output against — landing, dashboard, deck, pitch deck, spec sheet, Field Notes, store
 ```
 
-`build.js`, `validate_system.js`, `verify.html` and `VERIFICATION.md` are repository tooling.
-They are not part of a synced design-system project, which carries the cards, the examples,
+`verify.html` and `VERIFICATION.md` are not in the public copy. `build.js` and `validate_system.js` are, for anyone changing Vellum;
+`agent-shared.md`, `agent_guides.js` and `design-system-readme.md` are the sources of the guides that those two read. None of these is part of a synced design-system project, which carries the cards, the examples,
 `styles.css`, `derive_ramp.js` and the four specification files below.
 `export_design_system.js` lays those out as Claude's Design System format. That export has its
-own README, written for someone using Vellum without this repository: `design-system-readme.md`.
+own README, written for someone using Vellum without this repository.
 
 The specification lives one level up in [`../spec/`](../spec/):
 
@@ -91,7 +96,7 @@ Declare each brand colour as `--brand-1`, `--brand-2` and so on, exactly as give
 rounded to a rung. Hand each hex to the script: it walks the nine L\* rungs at that hue and
 prints that colour's steps, `--color-brand-1-100` to `-900`. Then light the lamps from the
 palette, per mode: each lamp is a colour and an opacity, `--lamp-a-color: var(--brand-1);
---lamp-a-opacity: 0.3;`, set in `:root` and again in `[data-theme="dark"]` (GRAMMAR §3.5).
+--lamp-a-opacity: 0.3;`, set in `:root, [data-theme="light"]` and again in `[data-theme="dark"]` (GRAMMAR §3.5, DECISIONS 089).
 The page holds one empty `<div class="light-table"></div>`; the stylesheet paints the lamps on
 it, so nothing else goes in it or beneath it. `--json` emits a `tokens.json` fragment, `--verify` diffs
 the shipped ramps against the rule, and `--status <name>` prints a status declaration (GRAMMAR
@@ -104,8 +109,8 @@ the shipped ramps against the rule, and `--status <name>` prints a status declar
 
 The full set is [`GRAMMAR.md`](../spec/GRAMMAR.md) §2. The ones broken most often:
 
-1. **Status colours are state, not brand.** The primary action is monochrome ink that inverts
-   across modes. The five status colours (red, amber, emerald, cyan, purple) report live
+1. **Status colours are state, not brand.** Buttons are monochrome ink that inverts across
+   modes, except the one main call-to-action of a page, which takes the brand colour. The five status colours (red, amber, emerald, cyan, purple) report live
    state only — never a button fill, never a headline. A project may recolour them within
    limits and add its own (GRAMMAR §3.9).
 2. **A capsule is a button.** A category is a plain mono label; a state is a status dot
@@ -122,6 +127,137 @@ nine-section structure is documented as [that example's anatomy](./examples/land
 not as a rule.
 
 ---
+
+## The background engine
+
+The page background is the lamps: soft coloured light on the plain canvas, in CSS alone (`styles.css`). On top of that
+sits an optional engine that draws the same light on a canvas with WebGL, so it can move, take a brand's colours and
+follow the lightness window of the lamps (L* 88 in light, L* 20 in dark). **Drift** is the default look: it draws
+Vellum's own lamps, to within a code value of the CSS (the source repository measures it), with one to five lamps
+lit in a mode (lamps A to E). **Flow** blends two to ten colours of the page's own choosing; on the page's own colours it
+takes the canvas and every lit lamp's peak (up to six colours). The CSS lamps are the fallback: they are what a page shows with no script, no
+WebGL, a failed draw, a lost context, or in print. A page needs no code of its own:
+
+```html
+<link rel="stylesheet" href="field.css" />
+<div class="light-table" data-field="drift"></div>
+<script src="field.js"></script>
+<script src="fields/drift.js"></script>
+```
+
+Paths are as seen from the page; `field.css`, `field.js` and `fields/` sit beside `styles.css`. A page that uses Flow also
+loads `fields/flow.js`. `fields/list.js` is the one list of the shipped looks (the first is the default); nothing in a
+page needs it, and the validator, the export and the tools read it. Every engine file opens with `Provenance: own` (check
+4ac) except `palettes.js`, whose colours were collected and which says so, and none names another project (4ad).
+
+### Settings as attributes
+
+Every setting is an attribute of the `.light-table`, read when the page loads and again whenever one changes. Names are
+`data-field-` and the setting in kebab case. A style's own options use the same scheme.
+
+| Attribute | Value | Default | Does |
+| :--- | :--- | :--- | :--- |
+| `data-field` | a name from `fields/list.js`, or one an added look in `fields/extra/` registers | none (the CSS lamps) | which look draws. Taking it away returns the plain lamps |
+| `data-field-strength` | 0 to 2 | 1 in the mode the page was built in; the other mode automatic (below) | colour: one dial. 0 is the plain canvas, 1 the full look, above 1 more colour at the same lightness. On a supplied palette the soft fit holds at every strength (below) |
+| `data-field-speed` | 0 to 1 | 0.35 | how fast the light moves |
+| `data-field-palette` | 2 to 10 CSS colours, comma separated | the page's own lamps | Flow's colours (all ten kept beside the canvas). Hex, `rgb()`, `hsl()`, `oklch()`, names and `var(--role)` all work, in any mixture |
+| `data-field-canvas-share` | 0 to 1 | 0.7 light, 0.85 dark | how much of Flow stays the plain canvas |
+| `data-field-sheet-tint` | bare (0.10) or 0 to 1 | 0 (off) | how far the cards and the navigation lean toward the palette's most colourful colour. Write the attribute with no value (or `sheetTint: true` in JavaScript) for 0.10; 0 turns it off |
+| `data-field-motion` | `still` | moving | one still frame, no movement |
+| `data-field-pace` | 0.01 to 1 | 0.5 | Flow's own clock |
+| `data-field-built-in` | `light` or `dark` | `light` | the mode the page was designed in; the other mode's strength follows it (below). In JavaScript, the option `builtIn` |
+
+**Per mode.** Strength, canvas share and sheet tint also come in `-light` and `-dark` forms:
+`data-field-strength-dark="0.4"` changes dark mode and leaves light alone. The plain form sets both modes, and the form for a
+mode wins over it. In JavaScript the same is `{ light, dark }`: `VellumField.mount(table, { strength: { dark: 0.4 } })` and
+`controller.setOption('strength', { dark: 0.4 })`. A single number still sets both modes.
+
+**Who wins.** A value the page gave in JavaScript, then the attribute, then the look's own default. `setOption(name, null)`
+hands the setting back to the attribute. An invalid value is ignored (an invalid `-dark` or `-light` form falls back to the plain attribute, then to the default), and a
+number outside its range is held to it.
+
+**One dial (DECISIONS 086, 087, 088).** Strength is the one control for how much colour there is. A supplied palette is held to no more OKLab chroma than the most colourful lit lamp of Vellum's own theme: one fixed number
+per mode, 0.048 in light and 0.050 in dark, written by the build from the lamps in `tokens.json` and the same on every page, so a page with
+faint lamps does not mute a palette more than Vellum's own page would. That hold does not move with the dial: the stops are the same at every
+strength. Up to strength 1 the colour fades in from the canvas. From 1 to 2 it gets the vivid boost, more chroma at the same lightness
+(up to 2.5 times at strength 2, as far as sRGB allows), which is what the page's own colours get too. The lightness window and the guard hold
+at every strength, and the sheet tint does not move with the dial. `controller.fitInfo` reports `cap` (the soft cap in force).
+
+**The automatic strength (DECISIONS 090, 093).** The same colour reads three to five times stronger on a near-black canvas, so
+the two modes are not drawn at the same strength. A page is built in light unless the table says `data-field-built-in="dark"`
+(`builtIn: 'dark'` in JavaScript); Vellum's own pages are built in light. The built-in mode is drawn at its own strength (1, or what
+the page sets), and the engine works out the other mode's, for every look: the frame draws a tiny hidden picture of the style in each
+mode (32 by 20 pixels, six moments, one after the other on the style's own context, and read back), measures how far its pixels are
+from that mode's canvas (the mean OKLab a, b distance, M), and picks the strength at which M_dark is 0.32 times M_light. A lamp look
+is measured with its lamps placed in a fixed 1440 x 900 frame, so the pick is the same at every window size. Dark, following light,
+is held between a floor of 0.3 and a ceiling of 1; light, following dark, between 0.3 and 2 (when light at 1 falls short it is drawn
+once more at 2). On a dark-built page with a Flow palette, if light at 2 with the normal fit still falls under 0.75 of dark's target,
+light refits with `soft` (deeper fitted colours inside the light window, same canvas share) and solves light's strength again; palettes
+that already match closely are untouched (`controller.fitInfo.deeper` reports whether deeper colours are in use and why not). The pick is rounded to 0.05. The rule, `{ eye: 0.32, floor: 0.3, ceiling: 1 }`, is `autoRule` in `field.js`, once
+for every look; a look may declare `auto: { eye, floor, ceiling }` to differ, or `auto: false` to draw its fixed numbers. It is
+measured when the palette, a mode's colours or lamps, the built-in mode's strength, the fit, the canvas share, the seed or
+the look's options change, never per frame and never on a resize, and kept under a key of everything it depends on. It is reported by
+`controller.fitInfo.autoStrength` (until 093 `darkStrength`), always the same keys:
+`{ mode, value, auto, picked, floor, ceiling, target, measured, reason, ms, runs }` (`mode` is the mode that follows, `value` is what
+it draws at, `auto` is true while that is the pick, `picked` is the pick itself, `target` is 0.32 times (or, for light, 1 / 0.32
+times) the built-in mode's measure, `measured` is the following mode's measure at strength 1, `reason` says why there is no pick
+or why it is not the pick, `ms` is the last measuring's draws and read-backs only, and `runs` how many times it has drawn). A strength
+for the following mode from the page (single or per mode), from `setOption` or from the tuning panel wins over the pick, and
+`setOption('strength', null)` hands it back. While it is set the pick is not used, so **nothing is measured** (`picked` is null
+and `reason` says so); it is measured again when the setting is taken away.
+
+**Too little to measure, and too slow.** Below a cut-off there is nothing to match, and the engine does not guess. Flow keeps
+090's: a built-in measure under 0.005 holds the floor. A lamp look lights only part of the page, so a quiet lamp set measures well
+under that; its cut-off is where the 8-bit 32 x 20 reading turns to noise, 0.0015 in light and 0.002 in dark (about one code step
+from the canvas; measured by the engine tests in the source repository), and under it, or when the following picture at full strength is
+under its own cut-off and the target is too, the lamp look keeps the page's own `--lamp-strength` (1 when the page sets none). Two
+measurings in a row that take more than 100 ms (a software renderer: half a second or more on the main thread, against 3 to 10 ms on
+a GPU; the first measuring after a context is created is not counted) make the field stop measuring on that page: from then on Flow
+holds the floor (0.3) and a lamp look the page's `--lamp-strength`, and `reason` says why (DECISIONS 090, fix round; 093).
+`VellumField.measureBudget` is that number of ms (100); it is for tests and diagnostics, not for pages, and `Infinity` never stops.
+The page's other mode is read by a hidden element that carries the other `data-theme`, put inside the table and removed again: the
+engine never writes the page's own `data-theme`. Light must therefore have a selector, which is why the stylesheet has a
+`[data-theme="light"]` block and a site writes its light lamps and canvas on `:root, [data-theme="light"]` (DECISIONS 089). A page
+whose dark does not come from `data-theme`, or a picture that cannot be measured, gets the fixed numbers instead (Flow: 0.55 on the
+page's own colours, 0.3 on a palette, in `fields/flow.js`; a lamp look: the page's `--lamp-strength`) and `reason` says so.
+
+**The plain lamps follow it: `--lamp-strength`.** The CSS lamps show before the engine starts and wherever it cannot run, so they
+take the same number: `--lamp-strength`, per mode, multiplies every lamp's opacity, held to 0 to 1 in the CSS. The build works it
+out for Vellum's own lamps from `tokens.json` with the engine's rule (light 1, dark 0.55 today) and writes it into `styles.css`.
+A page that lights its own lamps sets its own; `lamp_strength.js` prints it (`node lamp_strength.js --light "#0F62FE 0.2, #8A3FFC
+0.15, off" --dark "#0F62FE 0.24, #8A3FFC 0.2, off"`, or `window.VellumLampStrength` in a page), and check 4aj holds every page in the
+repository that lights its own lamps to within 0.05 of it. A page that draws a palette look sets its own too, in both modes, because the engine follows the palette there, not
+the lamps. The engine reads `--lamp-strength` only as the fallback above; it never multiplies by it.
+
+**Upgrading an older page.** A page built before `--lamp-strength` existed lights its own lamps and sets no strength, so it now
+inherits Vellum's dark 0.55 and renders its dark lamps at 55% of the opacity its author chose. Give it its own
+`--lamp-strength` in each mode. `--lamp-strength: 1` keeps its old look exactly; `node lamp_strength.js` with the page's lamps gives
+the number that matches the engine instead.
+
+**A palette that is not valid** (fewer than two colours, more than ten, an entry the browser does not read as a colour, or a
+fully transparent one) is treated as none: Flow draws the page's own colours and warns once in the console.
+
+**The tuning panel's palettes.** Under Flow's colours the panel offers a few palettes made from the page's own brand colours
+(`--brand-1` to `--brand-5` as declared): shades of the main colour (its ramp's steps 100 and 300, the colour itself, and step 800, light to
+deep, as four shades of one green), the main colour with a warmer and a cooler neighbour (the same OKLab lightness and chroma, the hue turned 25
+degrees toward orange and away from it), the first two brand colours together (with the note "Opposite colours go a little grey where they
+meet." when their OKLCH hues are more than 120 degrees apart: advice, not a block), and the page's own lamps. Clicking one moves the panel to
+Flow if needed and applies it live; "Copy settings" carries it. "More..." opens a scrolling grid of 596 swatches from `palettes.js` (no names;
+about 35 KB, fetched only when it is opened). "Copy settings" keeps the palette even when the panel ends on Drift.
+
+`controller.settings` reports what is in effect now (the mode, strength, speed, canvas share, sheet tint, palette
+and the look's options). `VellumField.mount(table)` returns the controller of a table that is already mounted.
+
+### Adding a look
+
+**To your own copy.** Put the file in `fields/extra/` (make the folder), load it after `field.js`, and name it in `data-field`. That is
+all: the validator leaves the folder alone, the tuning panel gives the look a button, and the look gets everything the frame
+gives Drift and Flow. Use this for a look you wrote, or one that somebody gave you.
+
+**To Vellum itself.** One new file and one new line. The file registers itself (`fields/ember.js`, opening with `// Provenance: own`, then
+`VellumField.register({ name: 'ember', ... })`), and `fields/list.js` gains `'ember'`. The frame gives the new look sheet tint,
+the strength dial, the lightness window, the per-mode settings, the attributes and the fallback. The validator fails if the
+list and the folder disagree, if a file registers another name than its own, or if a file has no provenance line.
 
 ## Verification
 

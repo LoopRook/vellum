@@ -57,10 +57,12 @@ Link styles.css; do not restate its token values.
 3. Type: Geist 800–900 for display, Inter for prose, JetBrains Mono for every mechanical
    label. Monospace is ALWAYS uppercase.
 4. Headlines are monochrome. No tint, no gradient, no accent word in display type.
-5. The primary action is monochrome ink, inverting across modes. NEVER an accent hue.
+5. Every button is monochrome ink, inverting across modes, except the ONE main call-to-action of the page, which
+   takes the brand colour when I give a brand of my own (Vellum's own theme keeps it ink) (class btn-cta, colours from `derive_ramp.js "<hex>" --cta`, one per page). NEVER the accent
+   or a status hue, and never a second brand-coloured button.
 6. Status colours (red = failure, amber = warning, emerald = live; cyan and purple are the
    project's to name, GRAMMAR §3.9) and the accent report LIVE STATE only. If you cannot
-   name the state one reports, remove it. Brand colour is carried by the lamps.
+   name the state one reports, remove it. Brand colour is carried by the lamps and by the one main button.
 7. A capsule is a button. A category is a plain mono label (.tag-pill), never tinted.
    A state is a status dot beside its word (.status-word), alone or in a column; the word
    stays in ordinary ink, never the status colour. A tag must say something the words
@@ -74,11 +76,11 @@ Link styles.css; do not restate its token values.
    (--blur-raised) → field → cavity (opaque, NO blur). Skip rungs freely; never reorder.
 9. Sheets: blur on the sheet only, never on text or buttons. Edge is mode-aware: in
    light mode exactly 1px, never coloured; in dark mode exactly zero (depth reads by the
-   luminance step between sheets, not by an edge). Two or three lamps behind all content
+   luminance step between sheets, not by an edge). One to five lamps behind all content
    wherever sheets are used: one empty <div class="light-table"></div>, which paints them.
    Each lamp, in each mode, is --lamp-a-color (a brand colour, var(--brand-N), a step of
    one, or a neutral grey; opaque, never a literal) and --lamp-a-opacity (a number, 0 for
-   off), set in :root and in [data-theme="dark"]. Never write the gradient; nothing goes
+   off), set in :root, [data-theme="light"] and in [data-theme="dark"]. Never write the gradient; nothing goes
    beneath the table.
 10. Hover: a sheet rises translateY(-2px), a primary action translateY(-1px). In light
     mode the sheet's edge also brightens to --color-border-hover; in dark mode the rise is
@@ -98,7 +100,7 @@ Link styles.css; do not restate its token values.
 - Neon glows, rainbow outlines, or coloured borders on hover
 - Coloured or gradient-filled headlines
 - Centred body paragraphs longer than two lines
-- Accent-coloured primary buttons
+- Accent-coloured or status-coloured buttons, or more than one brand-coloured main button on a page
 - Browser-default focus rings, or pastel/gradient button fills
 - Detached numbering tags floating in whitespace
 - Reproducing an example's section order when my content does not need it

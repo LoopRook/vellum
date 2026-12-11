@@ -1,0 +1,51 @@
+/* Provenance: own */
+/* Raised above styles.css ([data-theme="dark"] .light-table, .btn, .btn-control) so stylesheet order never matters. */
+:root .light-table[data-vellum-field-active] {
+  background-image: none;
+}
+
+.light-table > .vellum-field-canvas,
+.light-table > .vellum-field-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  pointer-events: none;
+}
+
+.light-table > .vellum-field-source {
+  left: -200vw;
+}
+
+.vellum-field-canvas[hidden],
+.vellum-field-video[hidden],
+:root .vellum-field-pause[hidden] {
+  display: none;
+}
+
+:root .vellum-field-pause {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 2;
+  background: var(--color-surface-nav);
+}
+
+:root .vellum-field-pause[aria-pressed="true"] {
+  background: var(--color-surface-raised);
+  color: var(--color-text-primary);
+}
+
+:root .vellum-field-pause:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce), print {
+  :root .vellum-field-pause { display: none; }
+}
+
+@media print {
+  :root .light-table[data-vellum-field-active] { display: none; }
+}

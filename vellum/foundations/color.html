@@ -155,7 +155,7 @@ const lit = (colour, opacity) => {
   const sw = `<span class="sw" style="display:inline-block;vertical-align:middle;width:14px;height:14px;margin-right:6px;background:var(${m[1]})"></span>`;
   return `${sw}<code>${m[1].replace('--', '')}</code> at ${+(a * 100).toFixed(2)}%`;
 };
-el('lampRows').innerHTML = ['a', 'b', 'c'].map((k) =>
+el('lampRows').innerHTML = ['a', 'b', 'c', 'd', 'e'].map((k) =>
   `<tr><td>Lamp ${k.toUpperCase()}</td><td>${lit(LIGHT['--lamp-' + k + '-color'], LIGHT['--lamp-' + k + '-opacity'])}</td><td>${lit(DARK['--lamp-' + k + '-color'], DARK['--lamp-' + k + '-opacity'])}</td></tr>`).join('');
 
 /* --- Ramps, discovered from the token file rather than listed by hand -----

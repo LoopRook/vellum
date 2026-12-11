@@ -6,6 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Vellum — Technical Specification Sheet</title>
 <link rel="stylesheet" href="../../styles.css" />
+<link rel="stylesheet" href="../../field.css" />
 <style>
 /* Printable Document Architecture */
 .doc-canvas-wrapper {
@@ -177,17 +178,13 @@
    than collapsing — and the PAGE still never scrolls sideways. No effect in
    print: the container has no width constraint on paper. */
 .doc-table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-/* This page has always lit two lamps, A and B: its light table was built
-   with two lamp divs. Lamp C is switched off here so it keeps that look
-   now that the table paints every lamp itself (DECISIONS 064). */
-.light-table { --lamp-c-opacity: 0; }
 @media print { .doc-table-scroll { overflow-x: visible; } }
 </style>
 </head>
 <body>
 
 <!-- Ambient background lamps -->
-<div class="light-table"></div>
+<div class="light-table" data-field="drift"></div>
 
 <div class="doc-canvas-wrapper">
   <div class="doc-sheet">
@@ -205,7 +202,7 @@
       </div>
       <div class="doc-telemetry-box">
         <div><strong>DOCUMENT ID:</strong> VELLUM-SPEC-2026-A</div>
-        <div><strong>SPEC VERSION:</strong> 1.0.0-RC13</div>
+        <div><strong>SPEC VERSION:</strong> 1.0.0-RC14</div>
         <div><strong>LICENCE:</strong> MPL-2.0</div>
         <div><strong>PAGE:</strong> 01 OF 01</div>
       </div>
@@ -317,5 +314,7 @@ let savedDocTheme = null;
 try { savedDocTheme = localStorage.getItem('site_theme'); } catch (e) {}
 applyDocTheme(savedDocTheme || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
 </script>
+<script src="../../field.js"></script>
+<script src="../../fields/drift.js"></script>
 </body>
 </html>

@@ -320,6 +320,36 @@
       "definedIn": "styles.css"
     },
     {
+      "name": "--color-cta-bg",
+      "value": "#0F172A",
+      "kind": "color",
+      "definedIn": "styles.css"
+    },
+    {
+      "name": "--color-cta-bg-hover",
+      "value": "#1E293B",
+      "kind": "color",
+      "definedIn": "styles.css"
+    },
+    {
+      "name": "--color-cta-bg-active",
+      "value": "#0F172A",
+      "kind": "color",
+      "definedIn": "styles.css"
+    },
+    {
+      "name": "--color-cta-fg",
+      "value": "#FFFFFF",
+      "kind": "color",
+      "definedIn": "styles.css"
+    },
+    {
+      "name": "--color-cta-edge",
+      "value": "transparent",
+      "kind": "color",
+      "definedIn": "styles.css"
+    },
+    {
       "name": "--color-divider",
       "value": "rgba(0, 0, 0, 0.06)",
       "kind": "color",
@@ -554,6 +584,30 @@
       "definedIn": "styles.css"
     },
     {
+      "name": "--lamp-d-color",
+      "value": "var(--brand-4)",
+      "kind": "color",
+      "definedIn": "styles.css"
+    },
+    {
+      "name": "--lamp-d-opacity",
+      "value": "0",
+      "kind": "number",
+      "definedIn": "styles.css"
+    },
+    {
+      "name": "--lamp-e-color",
+      "value": "var(--brand-5)",
+      "kind": "color",
+      "definedIn": "styles.css"
+    },
+    {
+      "name": "--lamp-e-opacity",
+      "value": "0",
+      "kind": "number",
+      "definedIn": "styles.css"
+    },
+    {
       "name": "--lamp-a-top",
       "value": "-10%",
       "kind": "dimension",
@@ -590,7 +644,37 @@
       "definedIn": "styles.css"
     },
     {
+      "name": "--lamp-d-top",
+      "value": "62%",
+      "kind": "dimension",
+      "definedIn": "styles.css"
+    },
+    {
+      "name": "--lamp-d-left",
+      "value": "-10%",
+      "kind": "dimension",
+      "definedIn": "styles.css"
+    },
+    {
+      "name": "--lamp-e-top",
+      "value": "66%",
+      "kind": "dimension",
+      "definedIn": "styles.css"
+    },
+    {
+      "name": "--lamp-e-right",
+      "value": "-8%",
+      "kind": "dimension",
+      "definedIn": "styles.css"
+    },
+    {
       "name": "--lamp-scale",
+      "value": "1",
+      "kind": "number",
+      "definedIn": "styles.css"
+    },
+    {
+      "name": "--lamp-strength",
       "value": "1",
       "kind": "number",
       "definedIn": "styles.css"

@@ -7,6 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Vellum — Pitch Deck</title>
 <link rel="stylesheet" href="../../styles.css" />
+<link rel="stylesheet" href="../../field.css" />
 <style>
 /* 16:9 Interactive Deck Viewer Architecture */
 body {
@@ -120,7 +121,7 @@ body {
 <body>
 
 <!-- Ambient luminous lamps -->
-<div class="light-table"></div>
+<div class="light-table" data-field="drift"></div>
 
 <div class="deck-viewer">
   <div class="slide-stage">
@@ -129,7 +130,7 @@ body {
     <div class="slide-pane active" id="slide-1">
       <div style="display: flex; justify-content: space-between; align-items: center;">
         <span class="label">DESIGN SYSTEM</span>
-        <span style="font-family: var(--font-mono); text-transform: uppercase; font-size: 11px; color: var(--color-text-muted);">V1.0.0-RC13</span>
+        <span style="font-family: var(--font-mono); text-transform: uppercase; font-size: 11px; color: var(--color-text-muted);">V1.0.0-RC14</span>
       </div>
 
       <div style="margin: auto 0; max-width: 840px;">
@@ -288,7 +289,7 @@ body {
             BACK TO START
           </button>
           <span style="font-family: var(--font-mono); text-transform: uppercase; font-size: 12px; color: var(--color-text-muted);">
-            MPL-2.0 · VERSION 1.0.0-RC13
+            MPL-2.0 · VERSION 1.0.0-RC14
           </span>
         </div>
       </div>
@@ -410,5 +411,7 @@ let savedTheme = null;
 try { savedTheme = localStorage.getItem('site_theme'); } catch (e) {}
 applyTheme(savedTheme || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
 </script>
+<script src="../../field.js"></script>
+<script src="../../fields/drift.js"></script>
 </body>
 </html>

@@ -28,7 +28,7 @@ const path = require('path');
 const vm = require('vm');
 
 const DS_DIR = __dirname;
-const REPO = path.join(DS_DIR, '..', '..');
+const REPO = path.basename(path.dirname(DS_DIR)) === 'systems' && fs.existsSync(path.join(path.dirname(DS_DIR), 'spec')) ? path.resolve(DS_DIR, '..', '..') : path.resolve(DS_DIR, '..');
 const SPEC_DIR = path.join(DS_DIR, '..', 'spec');
 const OUT_ROOT = path.join(REPO, 'dist', 'design-system');
 const OUT_DIR = path.join(OUT_ROOT, 'project');
@@ -591,6 +591,10 @@ function generateExport({ now = new Date().toISOString() } = {}) {
   const KEPT_EXAMPLES = ['examples/deck/Deck.dc.html'];
   const EX_STYLES_LINK = /[ \t]*<link rel="stylesheet" href="\.\.\/\.\.\/styles\.css"\s*\/?>\n?/;
   const DS_BASE = /[ \t]*<script src="\.\/ds-base\.js"><\/script>\n?/;
+  // The background engine (DECISIONS 078): a page links field.css and loads field.js and one look. The export carries the engine
+  // under tools/ (DECISIONS 080), but its previews still drop the three tags and keep the CSS lamps, and data-field stays inert,
+  // until the owner's throwaway artifact test shows whether a preview runs a sibling script and WebGL.
+  const ENGINE_TAGS = /[ \t]*(?:<link rel="stylesheet" href="\.\.\/\.\.\/field\.css"\s*\/?>|<script src="\.\.\/\.\.\/(?:field|fields\/[a-z0-9-]+)\.js"><\/script>)\n?/g;
   report.examples = [];
   for (const ex of manifest.examples) {
     const text = read(path.join(DS_DIR, ex.entryPath));
@@ -606,7 +610,7 @@ function generateExport({ now = new Date().toISOString() } = {}) {
     if (files[`components/${ident}/preview.html`]) throw new Error(`${ex.entryPath}: component name ${ident} is already taken by a card`);
     let body = lines.slice(1).join('\n');
     if (!EX_STYLES_LINK.test(body)) throw new Error(`${ex.entryPath}: expected <link rel="stylesheet" href="../../styles.css" /> (the frame preloads bundle.css in its place)`);
-    body = body.replace(EX_STYLES_LINK, '').replace(DS_BASE, '');
+    body = body.replace(EX_STYLES_LINK, '').replace(DS_BASE, '').replace(ENGINE_TAGS, '');
     const sub = `${ex.name} — ${ex.description || ''}`.replace(/"/g, "'");
     const marker = `<!-- @dsCard group="Examples" page${ex.minWidth ? ` width=${ex.minWidth}` : ''} subtitle="${sub}" -->`;
     files[`components/${ident}/preview.html`] = `${marker}\n${body}`;
@@ -622,6 +626,23 @@ function generateExport({ now = new Date().toISOString() } = {}) {
 
   // The ramp tool, verbatim: Node, or a page as window.VellumRamp (GRAMMAR §3.4).
   files['tools/derive_ramp.js'] = read(path.join(DS_DIR, 'derive_ramp.js'));
+  // The lamp strength tool, verbatim (DECISIONS 093): the --lamp-strength a page with its own lamps sets.
+  files['tools/lamp_strength.js'] = read(path.join(DS_DIR, 'lamp_strength.js'));
+
+  // The background engine, verbatim (DECISIONS 078, 080): field.js, field.css and every look in fields/, which are the files a page
+  // loads beside styles.css. The README's page skeleton loads them from tools/. Check 4t-export holds each byte-identical to its source.
+  files['tools/field.js'] = read(path.join(DS_DIR, 'field.js'));
+  files['tools/field.css'] = read(path.join(DS_DIR, 'field.css'));
+  // The tuning panel (DECISIONS 082): not a look and never shipped on a finished site, but the guide tells an agent to add it while the
+  // user decides, so it rides along beside the engine.
+  files['tools/field-tune.js'] = read(path.join(DS_DIR, 'field-tune.js'));
+  // The panel's palette library (DECISIONS 086): colours only, loaded by the panel when its "More..." is opened and by nothing else.
+  files['tools/palettes.js'] = read(path.join(DS_DIR, 'palettes.js'));
+  for (const name of fs.readdirSync(path.join(DS_DIR, 'fields')).filter((n) => /\.js$/.test(n)).sort()) {
+    files[`tools/fields/${name}`] = read(path.join(DS_DIR, 'fields', name));
+  }
+  const engineLooks = Object.keys(files).filter((p) => /^tools\/fields\/[a-z0-9-]+\.js$/.test(p) && p !== 'tools/fields/list.js')
+    .map((p) => '`' + p.slice('tools/fields/'.length, -3) + '`').join(', ');
 
   /* ---------------------------------------------------------- stylesheet */
   // styles.css whole, generated block included. See the audit: the page's
@@ -673,6 +694,10 @@ function generateExport({ now = new Date().toISOString() } = {}) {
     '## Tools',
     '',
     '`tools/derive_ramp.js` derives the nine steps of a brand colour (GRAMMAR §3.4). Run it with Node (`node tools/derive_ramp.js "#0F62FE" --css --name brand-1`), or load it in a page with a `<script>` tag, which gives `window.VellumRamp.deriveRamp(hex)`.',
+    '',
+    '`tools/lamp_strength.js` prints the `--lamp-strength` a page that lights its own lamps sets, per mode, so its plain lamps match the background engine (DECISIONS 093). Run it with Node (`node tools/lamp_strength.js --light "#0F62FE 0.2, #8A3FFC 0.15, off" --dark "#0F62FE 0.24, #8A3FFC 0.2, off"`).',
+    '',
+    `The background engine is optional and is in \`tools/field.js\`, \`tools/field.css\` and \`tools/fields/\` (${engineLooks}). A page loads them as The page, above, shows. Without them the plain lamps light the page.`,
     '',
     '## What the token views leave out',
     '',
@@ -744,6 +769,25 @@ function missingPaths(files) {
   const problems = [];
   const readmes = Object.keys(files).filter((p) => p === 'README.md' || /^components\/[^/]+\/README\.md$/.test(p));
   const FILE = /^[A-Za-z0-9_.-]+(\/[A-Za-z0-9_.-]+)*\.(css|js|json|md|html|svg|txt)$/;
+  // The root README's fenced page skeleton and commands (DECISIONS 080): each href and src, and the file a `node` line runs, is a
+  // file in the export, read from the project root, which is where the page is meant to sit. A fence in a component README is
+  // markup to copy into a page elsewhere, so only the root README's fences are read.
+  if (files['README.md'] !== undefined) {
+    const lines = LF(files['README.md']).split('\n');
+    let fenced = false;
+    lines.forEach((line, i) => {
+      if (/^\s*```/.test(line)) { fenced = !fenced; return; }
+      if (!fenced) return;
+      for (const m of line.matchAll(/\b(?:href|src)=(?:"([^"#?]+)"|'([^'#?]+)')/g)) {
+        const ref = m[1] || m[2];
+        if (/^(https?:|mailto:|data:|\/\/)/.test(ref)) continue;
+        if (ref === 'tools/fields/extra/its-name.js') continue; // the guide's stand-in for a background the user adds (DECISIONS 096)
+        if (!files[path.posix.normalize(ref)]) problems.push(`README.md:${i + 1} (in a code block) loads ${ref}, which the export does not carry`);
+      }
+      const cmd = /^\s*node\s+([A-Za-z0-9_./-]+\.js)\b/.exec(line);
+      if (cmd && !files[cmd[1]]) problems.push(`README.md:${i + 1} (in a code block) runs ${cmd[1]}, which the export does not carry`);
+    });
+  }
   for (const p of readmes) {
     const prose = LF(files[p]).replace(/^```[\s\S]*?^```[ \t]*$/gm, '');
     for (const m of prose.matchAll(/\]\(([^)\s]+)\)/g)) {

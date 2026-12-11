@@ -1,6 +1,6 @@
 ---
 name: "Vellum — Visual Grammar"
-version: "1.0.0-RC13"
+version: "1.0.0-RC14"
 description: "The constant-vs-variable line. What every Vellum artifact must obey, and what each project is free to choose."
 author: "Jonathan Hockaday"
 license: "MPL-2.0"
@@ -190,8 +190,8 @@ mode-aware amendment that does not follow from the lighting, and says so there.
   toward a calmer milky white. In dark it darkens it, further from the glow underneath. That
   is why cards sit only a couple of L\* off the ground, in either direction, and still read
   as separate objects. Almost invisible, but not invisible.
-- **Lamps are mandatory** on any page using sheets: two or three per mode, never fewer
-  (§3.5, `DECISIONS.md` 008). They are the light table. Remove them and every sheet flattens
+- **Lamps are mandatory** on any page using sheets: one to five per mode, never none
+  (§3.5, `DECISIONS.md` 079; Vellum's own default is three in light and two in dark, 008). They are the light table. Remove them and every sheet flattens
   to a grey rectangle. Their *hue* is yours (§3.5); their opacity budget is not (see
   `semantic.lamp.*`).
 - **The table paints its own lamps, and how they combine follows the lighting.** Each lamp
@@ -277,13 +277,35 @@ The single most-violated rule, so it is stated bluntly:
 - **Action colour is monochrome ink**, inverting across modes (`--color-action-bg`:
   near-black on light mode, near-white on dark mode). Dark's fill is the owner's dialled grey,
   L\* 88 — not pure white, which stays reserved for a raised surface (see the last bullet
-  below, `--color-surface-solid`); see `DECISIONS.md` 011. A primary button is never amber,
-  never cyan, never the project accent.
+  below, `--color-surface-solid`); see `DECISIONS.md` 011. A button is never amber, never
+  cyan, never a status colour, and never the project accent, with one exception (next).
   **This difference between modes does not follow from the lighting condition (§2.3)** — the
   fill is an opaque solid, which no front-light scatters through or off — so it does not
   borrow §2.3's reason. Its own: the fill sits below white so both gestures have room to move
   it. Hover lightens it toward white; press darkens it. A pure-white fill could only ever
   darken. Argue any change to it from that headroom, not from the light.
+- **The one main button takes the brand colour when a site has its own brand** (`DECISIONS.md` 081, 085). Vellum's own
+  theme keeps it ink: its sky is a lamp colour, not a brand, so the landing page's main button draws in the same ink as
+  every other button, and a page that declares no brand of its own needs no roles. The hero or main
+  call-to-action of a page, written `class="btn btn-pill btn-primary btn-cta"`, is filled with the
+  brand colour; **one per page, and every other button stays ink.** This is the common practice
+  of one brand-coloured primary action per view (Material, Carbon, Atlassian, Bootstrap), kept
+  to one so the brand does not spread across the controls. A brand colour is anything, so the
+  button's colours are solved when the site is built and never at runtime
+  (`node systems/vellum/derive_ramp.js "#0F62FE" --cta` prints five roles per mode,
+  `--color-cta-bg`, `-bg-hover`, `-bg-active`, `-fg` and `-edge`): the **fill** is the brand
+  colour where a label can reach 4.5:1 on it, otherwise the nearest ramp step that can, and in
+  dark mode the brand colour or the nearest lighter step that holds a 4.5:1 label and stands 3:1
+  off the page; the **label** is white or the system's dark ink, whichever passes (the higher ratio if
+  both do); the **edge** is an outline in a darker step, there only where the fill stands under
+  3:1 off the page (a yellow on the pale page is 1.2 to 1.6:1), otherwise none. Focus is
+  unchanged (§2.10): its ring is an outline two pixels outside the button, on the page, so the
+  fill cannot hide it. The accent is not this colour: it still never fills a button.
+  A responsive page may carry the same main button twice, once for desktop and once in a mobile
+  menu, as long as only one of the two is shown at any width: mark the copy `data-cta-duplicate`
+  (`<a class="btn btn-pill btn-primary btn-cta" data-cta-duplicate>`) and the check counts it with
+  its original, once (`DECISIONS.md` 084). A page of only marked copies, a second button that is
+  not a copy, and a button a script gives the class all fail.
 - **The status colours** are reserved for live state: a status dot, a running indicator,
   a warning, a reading. Never a headline, never a button fill, never decoration. The core is
   five (§3.9). **Red** reports failure, **amber** a warning, **emerald** that something is live
@@ -635,8 +657,9 @@ and a project may point it at any brand colour it declares. The stylesheet ships
 a literal, a status colour, or a brand colour the site does not declare (`DECISIONS.md` 047).
 It remains bound by §2.5: it marks a live state, as a status colour does, so it
 colours a status dot or the allowed tinted pill. It may not be a decorative rule or edge, fill a
-primary action or colour a headline (`DECISIONS.md` 075). This is why a Vellum site with a magenta
-brand still reads as Vellum: the accent was never carrying the brand. The lamps carry it.
+primary action or colour a headline (`DECISIONS.md` 075; the one brand-coloured main button, §2.5,
+has its own roles and does not take the accent). This is why a Vellum site with a magenta
+brand still reads as Vellum: the accent was never carrying the brand. The lamps carry it, and the one main button.
 
 **Status colours are not the accent.** `--color-status-*` report state (§2.5), and the accent
 does not move them. A project may recolour them within limits, and may light a free one with a
@@ -677,14 +700,17 @@ palette (§3.3):
 
 Which colour lights which lamp is the project's choice, and it is made **per mode**. A brand
 with three colours might light one lamp each. A brand with one might light lamp A with the
-colour, lamp B with a lighter step of it, and lamp C grey. Dark mode may use different colours
+colour, lamp B with a lighter step of it, and lamp C grey, or light lamp A alone. The count is
+the brand's choice, one to five, and may differ between the modes: five in light and two in
+dark is allowed (`DECISIONS.md` 079). Dark mode may use different colours
 altogether: Vellum's own lamp A is sky in light and cyan in dark.
 
 **A lamp is a colour and an opacity.** Each lamp is declared, per mode, by two values: its
 colour, `--lamp-a-color`, and the peak opacity it is drawn at, `--lamp-a-opacity`, a number
-from 0 to 1 (and the same for B and C). A project repoints a lamp by setting both: in `:root`
-for light, and in `[data-theme="dark"]` inside `@media screen` for dark. Set both modes, or
-the light value can carry into dark. Moving a lamp is a separate act, done with its pins
+from 0 to 1 (and the same for B to E). A project repoints a lamp by setting both: in `:root, [data-theme="light"]`
+for light, and in `[data-theme="dark"]` inside `@media screen` for dark. Light has a name so
+the engine can read a page's light lamps and canvas from dark; `:root` alone is refused by
+check 4ai (`DECISIONS.md` 089). Set both modes, or the light value can carry into dark. Moving a lamp is a separate act, done with its pins
 (`--lamp-a-top`, `--lamp-a-left`, and so on) and `--lamp-scale`. The gradient itself is
 never written by hand: `build.js` generates each lamp's stops from the tokens, and a page
 holds only an empty `<div class="light-table"></div>` (`DECISIONS.md` 064).
@@ -700,8 +726,8 @@ declare, or a brand colour the site does not declare. That last one covers a lam
 leaves on the system default, which would light it with Vellum's own colour
 (`DECISIONS.md` 046).
 
-Warm lamps, cool lamps, monochrome lamps: all valid. What is fixed is that there are two or
-three per mode, that they sit behind everything, and that their opacity stays **within
+Warm lamps, cool lamps, monochrome lamps: all valid. What is fixed is that there are one to
+five per mode, that they sit behind everything, and that their opacity stays **within
 bounds at both ends**:
 
 | | floor | ceiling |
@@ -732,19 +758,42 @@ rounded outward to whole numbers. The validator draws every lamp set from its to
 system's and every page's and site's that repoints one, at nine window shapes from a phone to
 an ultrawide, and fails one whose worst point leaves the window, naming where. A strong colour
 at an allowed opacity can still leave it: the Field Notes example's magenta at 0.28 reached
-L\* 86.9, and now runs at 0.24. The window counts no lamps. Two, three or five, it is the same
+L\* 86.9, and now runs at 0.24. The window counts no lamps. One, two, three or five, it is the same
 window, and it is what lets grey text and control edges be solved once for every palette
 (§2.6, `DECISIONS.md` 076).
 
-**Distribution and count are per-mode, and each falls off.** In light mode there are
+**Distribution and count are per-mode, and each falls off.** In light mode Vellum lights
 three: lamp A is 55vw at the top-left, B is 50vw top-right, C is 45vw mid-centre, each
-smaller and softer than the last. Softness is how far the light spreads past the lamp's
+smaller and softer than the last. Lamps D and E (45vw, the size and softness of C) are
+there to be lit and are off in Vellum's own theme: D sits bottom-left and E bottom-right in
+light, and in dark D top-right and E bottom-left, the positions the owner approved
+(`DECISIONS.md` 079). Softness is how far the light spreads past the lamp's
 edge as it fades, in proportion to the lamp's size; it is baked into the generated stops and
 holds at every window width (`DECISIONS.md` 064). In dark mode the lamps are the only light
 source rather than ambience, so they take their own arrangement — diagonally opposed,
-and two is permitted. Dark also sets its own `--lamp-scale` and softness, close to light's;
+and two is what Vellum lights. Dark also sets its own `--lamp-scale` and softness, close to light's;
 both are on `semantic.lamp`.
 See `DECISIONS.md` 008.
+
+**The plain lamps follow the engine's strength.** The background engine draws the mode a page
+was not built in at a strength it works out for that page, so that it looks about as
+colourful as the mode it was built in (`DECISIONS.md` 093). Vellum's own pages are built in
+light, so for them that is dark. The plain lamps show before the engine starts and wherever
+it cannot run, so they take the same number: `--lamp-strength`, per mode, multiplies every
+lamp's opacity, held to 0 to 1. It multiplies the opacities above; it does not replace them.
+The build works it out for Vellum's own lamps and writes it into the stylesheet.
+
+**When a page needs its own `--lamp-strength`.** The stylesheet's number is right for
+Vellum's own lamps only. A page sets its own, for both modes, when it:
+- repoints its lamps, in either mode (the following mode is matched against the built-in one,
+  so a change to either moves the number);
+- sets `data-field-strength`, for either mode;
+- is built in dark (`data-field-built-in="dark"`), where light is the mode that follows;
+- or draws a palette look such as Flow, which follows its palette and not the lamps: there the
+  plain lamps keep a number of their own, 1 to keep them as written.
+
+`lamp_strength.js` prints the number for a set of lamps. Check 4aj works it out for every page
+in the repository that lights its own lamps, and fails one more than 0.05 off, naming the value.
 
 ### 3.6 Header variant
 
@@ -775,7 +824,15 @@ governs the crossing to paper.
 
 ### 3.9 Status colours
 
-**The core is five, and a project may recolour any of them. What differs is how far.**
+**A status always has a word beside it. That holds in all three options.**
+
+| Option | What it is | Who picks it |
+| :--- | :--- | :--- |
+| **Standard** | Vellum's five, unchanged | the default |
+| **Matched** | all five chosen together from the site's palette | the user, when the statuses should look like the brand |
+| **Custom** | any colour for any status | the user, when they want a particular colour |
+
+**Standard is the default. The core is five, and a project may recolour any of them by hand. What differs is how far.**
 
 | Status | Job | A project may move it |
 | :--- | :--- | :--- |
@@ -820,11 +877,71 @@ form that is not the default (`DECISIONS.md` 074). To recolour a core status, gi
 `--status cyan`. Without Node, `VellumRamp.deriveStatus(hex)` in a page returns the same three
 values: `colour`, `fg` and `fgDark` (`DECISIONS.md` 063).
 
-The numbers live in `tokens.json`: each role's range, and the margin, separation and closed gap
+**Vellum's own five words are solved, not the rungs.** Since `DECISIONS.md` 076 the shipped
+`--color-status-*-fg` keep the 500's hue and chroma and move only lightness until the text reaches
+4.5:1 on the status's 12% tint over the bare field and each sheet at the edge of the lamp window.
+A status a project adds, or recolours by hand, still takes the plain 700 / 500 rungs (`DECISIONS.md`
+058, 076). Matched and Custom solve their words the same way as Vellum's own five.
+
+**Matched chooses all five together.** It takes 2 to 10 of the site's palette colours and picks
+one status set from them, so the five look like one brand rather than five unrelated alerts.
+The tool applies the families, the margin, the closed gap and the separation itself; a status
+that had no palette colour keeps its standard hue at the palette's strength, and a free status
+may be moved to an open hue when nothing in the palette fits. The 500 is the colour the set draws
+from the palette, re-lit at Vellum's fixed lightness with its hue and strength kept; the words are
+solved to 4.5:1 on its tint like Standard's. A grey palette
+gives the standard set unchanged, words included; so does a palette no set of five survives, and
+the tool says so.
+
+```bash
+node systems/vellum/derive_ramp.js --status-theme "#2C71D4,#0E7C86,#F2A900"
+```
+
+It prints the five statuses and the marker to put on the site's `:root, [data-theme="light"]`:
+
+```css
+:root, [data-theme="light"] { --status-set: matched #2C71D4 #0E7C86 #F2A900; }
+```
+
+The validator reads the marker's colours, works the theme out again, and fails any status value
+that differs. `--json` prints the same result as data.
+
+**Custom lets the user pick any colour for any status.** That is the point of it: blue for
+active, a soft sage for a draft, a grey for paused. The seed is the user's colour; Vellum sets its
+brightness, keeping its hue and strength, so the 500 is that colour re-lit at Vellum's fixed
+lightness, not necessarily the exact hex. The colour's OKLab chroma is kept, softer or stronger,
+up to 1.3, so a grey stays grey and a soft sage stays soft. The words are solved to 4.5:1 on its
+tint exactly as Standard's are, so they stay readable:
+
+```bash
+node systems/vellum/derive_ramp.js "#2C71D4" --status emerald --custom
+```
+
+It prints the status and the marker, alone or with the matched colours:
+
+```css
+:root, [data-theme="light"] { --status-set: custom; }
+:root, [data-theme="light"] { --status-set: custom #2C71D4 #0E7C86 #F2A900; }
+```
+
+A status with its own `--status-<name>` seed must equal what `--custom` derives from it. A
+status with no seed must be the standard colour, or the matched one when colours are listed.
+**The families, the margin, the closed gap and the 40° separation do not bind Custom**, because
+the user chose the colour and there is no brand rule to measure it against. Two Custom statuses
+may look alike: when their 500 rungs are under 0.11 in OKLab apart, the tool and the validator
+say so and never refuse, because the word beside each status carries the meaning. (The standard
+set's closest pair is 0.112.)
+
+**With no marker, the site is Standard**, held to the rules above, and a status recoloured by
+hand under `DECISIONS.md` 058 keeps working. An added status works in all three options. The
+numbers live in `tokens.json`: each role's range, and the margin, separation and closed gap
 on `semantic.color` (`design.vellum.status`). The build fails a core status outside its family,
 a free or added status inside a family, its margin or the closed gap, two statuses closer than
 40°, a rung that is not what its seed derives, a status with no seed, and a seed that is neither
-a hex nor a brand colour the project declares (`DECISIONS.md` 058).
+a hex nor a brand colour the project declares (`DECISIONS.md` 058). For the five core statuses,
+Matched and Custom put the marker in place of a seed, and the build checks each status value
+against the theme it derives from the marker. An added status still names its own seed.
+
 
 ---
 
@@ -837,8 +954,9 @@ means the artifact is off-brand**, however good it looks.
    label uppercase monospace?
 2. **Monochrome headlines** — Is every headline `--color-text-primary` (or its inverse), with
    no tint, gradient, or accent word anywhere in display type?
-3. **Action colour** — Is every primary action monochrome ink, inverting between modes, with
-   no accent hue used as a button fill?
+3. **Action colour** — Is every primary action monochrome ink, inverting between modes, except
+   the one main button per page, which alone takes the brand colour (`.btn-cta`, §2.5)? Is
+   there no accent or status hue on any other button fill?
 4. **Status discipline** — Does every status colour, and the accent, indicate a live state? Point
    at one and ask what state it reports. If there is no answer, it fails.
 5. **Tags and states** — Is every category a plain, untinted label, every state a status dot
@@ -847,8 +965,8 @@ means the artifact is off-brand**, however good it looks.
    cards and cavities opaque and unblurred?
 7. **Sheet integrity** — Is all text on a sheet sharp; in light mode is every sheet edge
    exactly 1px and uncoloured (in dark, exactly zero — depth reads by luminance step, not by
-   edge, see `DECISIONS.md` 011); and are the lamps present behind the content (two or
-   three per mode — §2.3, §3.5, `DECISIONS.md` 008), with nothing hidden beneath the opaque
+   edge, see `DECISIONS.md` 011); and are the lamps present behind the content (one to
+   five per mode — §2.3, §3.5, `DECISIONS.md` 079), with nothing hidden beneath the opaque
    light table (`DECISIONS.md` 064)?
 8. **Quiet hover** — Does every interactive surface lift (`translateY`) on hover with no
    coloured glow, border colour change to a hue, or scaling — and, in light mode specifically,
@@ -869,7 +987,7 @@ Situations where the rules appear to conflict, resolved.
 
 | Situation | Resolution |
 | :--- | :--- |
-| The brand colour is a strong hue and the client wants it on the CTA | It goes in the palette, where it lights the lamps (§3.5), and the accent takes it for small marks (§3.3). It stays off the CTA. Monochrome action colour is not negotiable (§2.5); this is the rule that keeps every Vellum site legible as one family. |
+| The brand colour is a strong hue and the client wants it on the CTA | It goes in the palette, where it lights the lamps (§3.5), and the accent takes it for small marks (§3.3). It fills the page's one main button, `.btn-cta`, in colours solved for contrast (§2.5). Every other button stays ink, which is what keeps every Vellum site legible as one family. |
 | A data visualisation needs many colours | Charts may use the tonal ramps freely — a chart series is data, not chrome. The surrounding UI still obeys §2.5. |
 | A page uses no sheets at all | Fine. Sheets are available, not mandatory. With no sheets the lamps may go too — §2.3's lamp requirement applies only where sheets are used. |
 | A dense application needs smaller text | `--type-micro` is the floor. Below it, reduce the amount of content rather than the type size. One exception, and only one: the console family's compact controls (`.btn-control`, `.btn-chip`, `.btn-stepper`, `.btn-status-toggle` and a console group's `.label`) may go down to 9.5px inside a `max-width` block of 420px or less, because a control label is scanned, not read. Pills and every other label hold the floor. Check 4v enforces both (`DECISIONS.md` 026). |

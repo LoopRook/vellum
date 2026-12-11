@@ -27,6 +27,9 @@ const fs = require('fs');
 const path = require('path');
 
 const DS = __dirname;
+// The repository root, or the download's root: in a public copy the system sits in <download>/vellum, and nothing outside
+// the download is read or written (DECISIONS 096). In the source repository it sits in <repo>/systems/vellum.
+const REPO = path.basename(path.dirname(DS)) === 'systems' && fs.existsSync(path.join(path.dirname(DS), 'spec')) ? path.resolve(DS, '..', '..') : path.resolve(DS, '..');
 const MODE_EXT = 'design.vellum.mode';
 
 const manifestPath = path.join(DS, '_ds_manifest.json');
@@ -52,7 +55,8 @@ const walkInto = (dir) => {
   if (!fs.existsSync(dir)) return;
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     const p = path.join(dir, e.name);
-    if (e.isDirectory()) walkInto(p);
+    // fields/extra/ holds looks the user added; the validator leaves it alone (DECISIONS 096).
+    if (e.isDirectory()) { if (p !== path.join(DS, 'fields', 'extra')) walkInto(p); }
     else if (/\.(html|css|js|json|md)$/.test(e.name)) sourceFiles.push(p);
   }
 };
@@ -68,7 +72,7 @@ walkInto(DS);
  *
  * Token-level checks stay system-only; there are no tokens out here to check.
  */
-const IMPLEMENTATIONS = path.join(DS, '..', '..', 'implementations');
+const IMPLEMENTATIONS = path.join(REPO, 'implementations');
 const implFiles = [];
 {
   const before = sourceFiles.length;
@@ -366,7 +370,7 @@ for (const p of Object.keys(flat)) pathOf[cssName(p)] = p;
 // weight is a role nothing expresses, not a spare step (DECISIONS 050).
 // A site's status seed (--status-<name>, GRAMMAR §3.9) is read by the validator, which derives
 // the rungs from it, and by no CSS. It is not a scale step (DECISIONS 059).
-const isSeed = (n) => consumerProps.has(n) && /^--status-[a-z]/.test(n) && n !== '--status-fg';
+const isSeed = (n) => consumerProps.has(n) && /^--status-[a-z]/.test(n) && n !== '--status-fg' && n !== '--status-set';
 const isScale = (n) =>
   !isSeed(n) && (
     consumerProps.has(n) ||
@@ -516,7 +520,7 @@ const buildStale = [];
 {
   const LF = (s) => s.replace(/\r\n/g, '\n');
   const vm = require('vm');
-  const { generate, START: TOK_START, END: TOK_END, NAV_START, NAV_END } = require(path.join(DS, 'build.js'));
+  const { generate, START: TOK_START, END: TOK_END, NAV_START, NAV_END, CAP_START, CAP_END, LAMPSTRENGTH_START, LAMPSTRENGTH_END, STATUSSOLVE_START, STATUSSOLVE_END } = require(path.join(DS, 'build.js'));
   const between = (text, a, b) => {
     const i = text.indexOf(a);
     const j = text.indexOf(b, i + 1);
@@ -536,6 +540,44 @@ const buildStale = [];
         const decl = /^\s*(--[a-z0-9-]+)\s*:\s*(.*?);\s*$/.exec(line);
         if (decl) units.set(`${decl[1]} (${selector})`, decl[2]);
       }
+      return units;
+    },
+    // The engine's soft cap per mode (DECISIONS 087): the two numbers between its markers, so a hand edit, or lamps that moved without a build, fail here.
+    'field.js': (text) => {
+      const units = new Map();
+      const block = between(text, CAP_START, CAP_END);
+      for (const mode of ['light', 'dark']) {
+        const m = new RegExp(mode + ':\\s*([^,}\\s]+)').exec(block);
+        // A cap of 0, or one that is not a finite number, would grey every supplied palette in that mode (DECISIONS 087): say so plainly.
+        if (!m || !Number.isFinite(Number(m[1])) || !(Number(m[1]) > 0)) {
+          throw new Error(`vellumCap ${mode} is ${m ? m[1] : 'missing'}, not a number above 0: the soft cap would grey every supplied palette in ${mode}`);
+        }
+        units.set(`vellumCap ${mode}`, m[1]);
+      }
+      return units;
+    },
+    // The lamp strength tool's copy of the system's lamps (DECISIONS 093): every number between its markers, by where it sits.
+    'lamp_strength.js': (text) => {
+      const block = between(text, LAMPSTRENGTH_START, LAMPSTRENGTH_END);
+      const literal = /const SYSTEM = ([\s\S]*?);\s*\/\* GENERATED:LAMPSTRENGTH:END/.exec(block);
+      if (!literal) throw new Error('no const SYSTEM = {...}; between the markers');
+      const units = new Map();
+      (function walk(v, at) {
+        if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) walk(x, at ? `${at}.${k}` : k);
+        else units.set(at, JSON.stringify(v));
+      })(JSON.parse(literal[1]), '');
+      return units;
+    },
+    // The ramp tool's copy of the status grounds and Vellum's solved words (DECISIONS 076), by where each value sits.
+    'derive_ramp.js': (text) => {
+      const block = between(text, STATUSSOLVE_START, STATUSSOLVE_END);
+      const literal = /const STATUS_SOLVE = ([\s\S]*?);\s*\/\* GENERATED:STATUSSOLVE:END/.exec(block);
+      if (!literal) throw new Error('no const STATUS_SOLVE = {...}; between the markers');
+      const units = new Map();
+      (function walk(v, at) {
+        if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) walk(x, at ? `${at}.${k}` : k);
+        else units.set(at, JSON.stringify(v));
+      })(JSON.parse(literal[1]), '');
       return units;
     },
     'tokens.generated.js': (text) => {
@@ -568,6 +610,9 @@ const buildStale = [];
   // What each output is generated from, so a failure points at the file to change.
   const SOURCE_OF = {
     'styles.css': 'tokens.json',
+    'field.js': 'lamps in tokens.json',
+    'lamp_strength.js': 'lamps in tokens.json and the rule in field.js',
+    'derive_ramp.js': 'status colours, the tint and the surfaces in tokens.json',
     'tokens.generated.js': 'tokens.json',
     '_ds_manifest.json': 'tokens.json and @dsCard / @dsExample markers',
     'index.html': '@dsCard / @dsExample markers',
@@ -749,7 +794,9 @@ const buildStale = [];
     let examplesChecked = 0;
     {
       const LFx = (s) => s.replace(/\r\n/g, '\n');
-      const REMOVABLE = [/^\s*<link rel="stylesheet" href="\.\.\/\.\.\/styles\.css"\s*\/?>\s*$/, /^\s*<script src="\.\/ds-base\.js"><\/script>\s*$/];
+      const REMOVABLE = [/^\s*<link rel="stylesheet" href="\.\.\/\.\.\/styles\.css"\s*\/?>\s*$/, /^\s*<script src="\.\/ds-base\.js"><\/script>\s*$/,
+        // The engine's three tags (DECISIONS 078): the export does not carry the engine yet.
+        /^\s*<link rel="stylesheet" href="\.\.\/\.\.\/field\.css"\s*\/?>\s*$/, /^\s*<script src="\.\.\/\.\.\/(?:field|fields\/[a-z0-9-]+)\.js"><\/script>\s*$/];
       const byPath = new Map((exp.report.examples || []).map((e) => [e.path, e]));
       for (const m of manifest.examples) {
         const e = byPath.get(m.entryPath);
@@ -776,8 +823,24 @@ const buildStale = [];
       if (exp.files['tools/derive_ramp.js'] === undefined) fail('EXPORT — tools/derive_ramp.js is missing from the Design System export (check 4t-export).');
       else if (LFx(exp.files['tools/derive_ramp.js']) !== ramp) fail('EXPORT — tools/derive_ramp.js is not byte-identical to derive_ramp.js (check 4t-export).');
       else examplesChecked++;
+      // The engine rides along under tools/ (DECISIONS 080): field.js, field.css and every file in fields/, each byte-identical to its source.
+      const engineSources = [['field.js', 'field.js'], ['field.css', 'field.css'], ['field-tune.js', 'field-tune.js'], ['palettes.js', 'palettes.js'], ['lamp_strength.js', 'lamp_strength.js'],
+        ...(fs.existsSync(path.join(DS, 'fields')) ? fs.readdirSync(path.join(DS, 'fields')).filter((n) => /\.js$/.test(n)).sort().map((n) => ['fields/' + n, 'fields/' + n]) : [])];
+      let engineCompared = 0;
+      for (const [from, to] of engineSources) {
+        const got = exp.files['tools/' + to];
+        if (got === undefined) { fail(`EXPORT — tools/${to} is missing from the Design System export (check 4t-export).`); continue; }
+        if (LFx(got) !== LFx(fs.readFileSync(path.join(DS, from), 'utf8'))) fail(`EXPORT — tools/${to} is not byte-identical to ${from}; the engine is exported exactly as the source is (check 4t-export).`);
+        else engineCompared++;
+      }
+      for (const p of Object.keys(exp.files)) {
+        const m = /^tools\/(fields\/.+|field\.js|field\.css|field-tune\.js|palettes\.js|lamp_strength\.js)$/.exec(p);
+        if (m && !engineSources.some(([, to]) => to === m[1])) fail(`EXPORT — ${p} is in the export but has no source file in the system (check 4t-export).`);
+      }
+      if (engineCompared < 3) fail(`EXPORT — check 4t-export compared ${engineCompared} engine file(s); there are at least field.js, field.css and one look, so it cannot have passed on fewer (DECISIONS 006).`);
+      else examplesChecked += engineCompared;
       const readme = exp.files['README.md'] || '';
-      for (const p of [...(exp.report.examples || []).filter((e) => e.kind === 'kept').map((e) => e.to), 'tools/derive_ramp.js']) {
+      for (const p of [...(exp.report.examples || []).filter((e) => e.kind === 'kept').map((e) => e.to), 'tools/derive_ramp.js', 'tools/lamp_strength.js', 'tools/field.js', 'tools/field.css']) {
         if (!readme.includes('`' + p + '`')) fail(`EXPORT — the exported README.md does not name ${p}, so an agent reading it cannot find the file (check 4t-export).`);
       }
       if (manifest.examples.length && examplesChecked === 0) fail('EXPORT — check 4t-export compared 0 examples, so it cannot have failed on any (DECISIONS 006).');
@@ -1199,6 +1262,206 @@ if (pairRows.length) driftRows.push(...pairRows);
 }
 
 
+// 4f-cta. The main button (DECISIONS 081). One button per page takes the brand colour, so its five roles are
+// measured like the pairings above, in both modes, and are regenerated from the brand by derive_ramp.js --cta so
+// a hand-tuned value cannot stand. The measuring here uses this file's own luminance, not derive_ramp.js's, so the
+// tool cannot approve itself: a label reaches 4.5:1 on its fill (resting, hover, pressed), and the fill, or its
+// edge where there is one, stands 3:1 off the page, which is the canvas AND the lamp window's edge (L* 88 light,
+// L* 20 dark). A page can be anywhere between them, and the worse of the two counts. Vellum's own roles come from
+// tokens.json; a site's from the roles it declares. A site that sets its own brand declares its own (below).
+const CTA_PROPS = ['bg', 'bg-hover', 'bg-active', 'fg', 'edge'];
+const CTA_SLOT = { bg: 'bg', hover: 'bg-hover', active: 'bg-active', label: 'fg', edge: 'edge' };
+const ctaRows = [];
+let ctaMeasured = 0;
+// vals: { light: { bg, 'bg-hover', 'bg-active', fg, edge }, dark: {...} }, each a 6-digit hex or `transparent`. Returns faults.
+const measureCta = (vals, where) => {
+  const faults = [];
+  const win = BUILD.lampWindow(tokens);
+  for (const mode of ['light', 'dark']) {
+    const v = vals[mode] || {};
+    const pageHexes = [readRoleIn(mode === 'dark', '--color-bg-canvas'), BUILD.colour.rgbHex(BUILD.colour.greyAt(win[mode]))];
+    if (!pageHexes.every(_hexOnly)) { faults.push(`${where}, ${mode}: the page colours did not resolve (${pageHexes.join(', ')})`); continue; }
+    const pages = pageHexes.map(_rgb);
+    const need = (name) => {
+      if (name === 'edge' ? !(v.edge === 'transparent' || _hexOnly(v.edge)) : !_hexOnly(v[name])) {
+        faults.push(`${where}, ${mode}: --color-cta-${name} is ${JSON.stringify(v[name])}, not a 6-digit hex${name === 'edge' ? ' or transparent' : ''}`);
+        return false;
+      }
+      return true;
+    };
+    if (!CTA_PROPS.every(need)) continue;
+    const hasEdge = v.edge !== 'transparent';
+    for (const state of ['bg', 'bg-hover', 'bg-active']) {
+      const label = _ratio(_rgb(v.fg), _rgb(v[state]));
+      ctaMeasured++;
+      if (label < AA) faults.push(`${where}, ${mode}: the label (${v.fg}) on --color-cta-${state} (${v[state]}) is ${label.toFixed(2)}:1, below ${AA}:1`);
+      if (!hasEdge) {
+        const off = Math.min(...pages.map((pg) => _ratio(_rgb(v[state]), pg)));
+        ctaMeasured++;
+        if (off < 3) faults.push(`${where}, ${mode}: with no edge, --color-cta-${state} (${v[state]}) stands ${off.toFixed(2)}:1 off the page, below 3:1; the role needs an edge (derive_ramp.js --cta)`);
+      }
+    }
+    if (hasEdge) {
+      const off = Math.min(...pages.map((pg) => _ratio(_rgb(v.edge), pg)));
+      ctaMeasured++;
+      if (off < 3) faults.push(`${where}, ${mode}: the edge ${v.edge} stands ${off.toFixed(2)}:1 off the page, below 3:1`);
+    }
+  }
+  return faults;
+};
+// The roles a tool would print for a brand colour, in the same shape.
+const ctaFromTool = (hex) => {
+  const d = deriveTool.deriveCta(hex), out = {};
+  for (const mode of ['light', 'dark']) {
+    const x = d[mode];
+    out[mode] = { bg: x.fill.toUpperCase(), 'bg-hover': x.hover.toUpperCase(), 'bg-active': x.active.toUpperCase(), fg: x.label.toUpperCase(), edge: x.edge ? x.edge.toUpperCase() : 'transparent' };
+  }
+  return out;
+};
+const ctaDiff = (have, want) => {
+  const diffs = [];
+  for (const mode of ['light', 'dark']) for (const p of CTA_PROPS) {
+    const a = String((have[mode] || {})[p] || '').toLowerCase(), b = String(want[mode][p]).toLowerCase();
+    if (a !== b) diffs.push(`${mode} ${p}: ${a || 'missing'}, the tool derives ${b}`);
+  }
+  return diffs;
+};
+{
+  if (!deriveTool || typeof deriveTool.deriveCta !== 'function') {
+    fail('CTA (4f-cta) — derive_ramp.js is unavailable or has no deriveCta, so the main button\'s roles cannot be regenerated (DECISIONS 081)');
+  } else {
+    // Vellum's own roles, from tokens.json, against brand 1.
+    const own = { light: {}, dark: {} };
+    for (const p of CTA_PROPS) for (const mode of ['light', 'dark']) {
+      const v = readRoleIn(mode === 'dark', `--color-cta-${p}`);
+      own[mode][p] = typeof v === 'string' ? v.trim() : v;
+    }
+    // Vellum's own theme draws its main button in ink, like every other button (DECISIONS 085): its sky is a lamp colour, not a brand.
+    // So its roles must equal the action roles, mode by mode, with no edge. The "regenerated from the brand" check below is for a site
+    // that brings its own brand (4ag).
+    const inkOf = { bg: '--color-action-bg', 'bg-hover': '--color-action-bg-hover', 'bg-active': '--color-action-bg-active', fg: '--color-action-fg' };
+    for (const mode of ['light', 'dark']) {
+      for (const [p, action] of Object.entries(inkOf)) {
+        const want = readRoleIn(mode === 'dark', action);
+        if (String(own[mode][p]).toLowerCase() !== String(want).toLowerCase()) fail(`CTA (4f-cta) — Vellum's own --color-cta-${p} in ${mode} is ${own[mode][p]}, but Vellum's own theme draws its main button in ink: it must equal ${action} (${want}). Its sky is a lamp colour, not a brand (DECISIONS 085)`);
+      }
+      if (String(own[mode].edge).toLowerCase() !== 'transparent') fail(`CTA (4f-cta) — Vellum's own --color-cta-edge in ${mode} is ${own[mode].edge}; the ink fill needs no edge, so it must be transparent (DECISIONS 085)`);
+    }
+    for (const f of measureCta(own, "Vellum's main button (tokens.json)")) fail(`CTA (4f-cta) — ${f} (DECISIONS 081)`);
+    ctaRows.push(['own', 'Vellum', 'ink']);
+  }
+}
+
+
+// 4ag. The main button, per page and per site (DECISIONS 081, 084). "A view" is a page, so the check counts the buttons marked
+// `btn-cta` in each HTML file: at most one. A button is marked in a class attribute written with double quotes, single quotes or
+// none, or by a script that adds the class (classList.add, className =). A page may carry the same main button twice, once for
+// desktop and once in a mobile menu, with one of the two shown at any width: the copy is marked `data-cta-duplicate` (any
+// quoting) and is counted once with its original, and a page with only marked copies fails. A site that sets its own brand carries
+// its own five roles (derive_ramp.js --cta), because without them the button would take Vellum's sky; the two example sites always
+// carry them, and any other consumer site must as soon as it uses the class. The brand is read from the page and from the
+// stylesheets it links (not styles.css or field.css), and it must be a 6-digit hex there: the roles are derived from it, so
+// another form fails clearly rather than skipping the check. Declared roles are regenerated from one of the site's brand colours
+// and measured by 4f-cta's own function. A page with no main button has no obligation beyond that.
+{
+  const ctaPages = sourceFiles.filter((f) => /\.html$/.test(f));
+  let pagesWithCta = 0, sitesChecked = 0;
+  const blank = (s) => s.replace(/<!--[\s\S]*?-->/g, (m) => m.replace(/[^\n]/g, '')).replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ''));
+  const attrOf = (attrs, name) => {
+    const m = new RegExp('(?:^|[\\s"\'])' + name + '(?:\\s*=\\s*(?:"([^"]*)"|\'([^\']*)\'|([^\\s"\'>=`]+)))?(?=[\\s/>]|$)', 'i').exec(attrs);
+    return m ? { present: true, value: m[1] ?? m[2] ?? m[3] ?? '' } : { present: false, value: '' };
+  };
+  // The main buttons of a page's markup: { total, marked, duplicates, dynamic }.
+  const countCtas = (text) => {
+    let marked = 0, duplicates = 0;
+    for (const tag of text.matchAll(/<([a-zA-Z][^\s/>]*)((?:"[^"]*"|'[^']*'|[^'">])*)>/g)) {
+      if (!attrOf(tag[2], 'class').value.split(/\s+/).includes('btn-cta')) continue;
+      if (attrOf(tag[2], 'data-cta-duplicate').present) duplicates++; else marked++;
+    }
+    // A script that adds the class to a button is a main button too.
+    const dynamic = [...text.matchAll(/classList\s*\.\s*(?:add|toggle)\s*\([^)]*['"]btn-cta['"]|className\s*=\s*['"][^'"]*\bbtn-cta\b|setAttribute\s*\(\s*['"]class['"]\s*,\s*['"][^'"]*\bbtn-cta\b/g)].length;
+    return { marked, duplicates, dynamic };
+  };
+  for (const file of ctaPages) {
+    const raw = fs.readFileSync(file, 'utf8');
+    const text = blank(raw);
+    const { marked, duplicates, dynamic } = countCtas(text);
+    const used = marked + dynamic;
+    if (used + duplicates > 0) pagesWithCta++;
+    if (used > 1) fail(`CTA (4ag) — ${rel(file)} marks ${used} buttons btn-cta (counting any that a script adds); the brand-coloured main button is one per page, and every other button stays ink. If a mobile menu repeats the same button and only one of the two is shown at any width, mark the copy data-cta-duplicate (GRAMMAR §2.5, DECISIONS 081, 084)`);
+    if (duplicates > 0 && used === 0) fail(`CTA (4ag) — ${rel(file)} has ${duplicates} btn-cta button(s) marked data-cta-duplicate and no original; a duplicate repeats the page's one main button (GRAMMAR §2.5, DECISIONS 084)`);
+    if (!implFiles.includes(file)) continue;
+    // The page's own CSS, and the local stylesheets it links other than the system's own.
+    let css = text;
+    for (const link of text.matchAll(/<link\b((?:"[^"]*"|'[^']*'|[^'">])*)>/gi)) {
+      const href = attrOf(link[1], 'href').value;
+      if (!/stylesheet/i.test(attrOf(link[1], 'rel').value) || !href || /^[a-z]+:|^\/\//i.test(href) || /(^|\/)(styles|field)\.css(\?|#|$)/.test(href)) continue;
+      const target = path.resolve(path.dirname(file), href.replace(/[?#].*$/, ''));
+      if (fs.existsSync(target)) css += '\n' + blank(fs.readFileSync(target, 'utf8'));
+    }
+    const brandDecls = [...css.matchAll(/--brand-(\d+)\s*:\s*([^;}]+)/gi)].map((m) => ({ n: m[1], value: m[2].trim() }));
+    const brands = brandDecls.filter((d) => /^#[0-9a-f]{6}$/i.test(d.value)).map((d) => d.value.toUpperCase());
+    const nonHex = brandDecls.filter((d) => !/^#[0-9a-f]{6}$/i.test(d.value));
+    const declared = { light: {}, dark: {} };
+    let twice = false;
+    for (const m of css.matchAll(/--color-cta-(bg-hover|bg-active|bg|fg|edge)\s*:\s*(#[0-9a-f]{6}|transparent)\s*;/gi)) {
+      const head = css.slice(0, css.lastIndexOf('{', m.index));
+      const selector = head.slice(Math.max(head.lastIndexOf('}'), head.lastIndexOf('{')) + 1);
+      const mode = /data-theme\s*=\s*["']dark["']/i.test(selector) ? 'dark' : 'light';
+      if (declared[mode][m[1]] !== undefined) twice = true;
+      declared[mode][m[1]] = m[2].toLowerCase() === 'transparent' ? 'transparent' : m[2].toUpperCase();
+    }
+    const any = Object.keys(declared.light).length + Object.keys(declared.dark).length;
+    if (nonHex.length && (used + duplicates > 0 || any)) {
+      for (const d of nonHex) fail(`CTA (4ag) — ${rel(file)} declares --brand-${d.n}: ${d.value}, which is not a 6-digit hex, so its main-button roles cannot be derived or checked; write the brand as hex (derive_ramp.js takes nothing else, GRAMMAR §3.3, DECISIONS 084)`);
+      continue;
+    }
+    if (!brands.length) continue;
+    const mustCarry = used + duplicates > 0 || SITE_EXAMPLES.some((d) => file.startsWith(path.join(EXAMPLES, d) + path.sep));
+    if (!any) {
+      if (mustCarry) fail(`CTA (4ag) — ${rel(file)} sets its own brand but declares no main-button roles, so its btn-cta would be Vellum's sky; paste \`node systems/vellum/derive_ramp.js "${brands[0]}" --cta\` (DECISIONS 081)`);
+      continue;
+    }
+    sitesChecked++;
+    if (twice) fail(`CTA (4ag) — ${rel(file)} declares a main-button role twice in one mode (DECISIONS 081)`);
+    if (!deriveTool || typeof deriveTool.deriveCta !== 'function') continue;
+    const diffsPer = brands.map((b) => ctaDiff(declared, ctaFromTool(b)));
+    if (!diffsPer.some((d) => d.length === 0)) {
+      for (const d of diffsPer[0]) fail(`CTA (4ag) — ${rel(file)}'s main button disagrees with derive_ramp.js "${brands[0]}" --cta: ${d}. The roles are derived, not chosen (DECISIONS 081)`);
+    }
+    for (const f of measureCta(declared, `${rel(file)}'s main button`)) fail(`CTA (4ag) — ${f} (DECISIONS 081)`);
+  }
+  ctaRows.push(['pages', `${ctaPages.length} page(s), ${pagesWithCta} with a main button`, `${sitesChecked} site(s) carry their own roles`]);
+  if (pagesWithCta === 0) fail('CTA (4ag) — no page uses btn-cta, so the check has nothing to count and cannot have failed on anything (DECISIONS 006)');
+  if (ctaMeasured < 12) fail(`CTA (4f-cta) — only ${ctaMeasured} main-button measurements were made; expected the system's own and each site's (DECISIONS 006)`);
+}
+
+// 4ag, print. The main button is the one screen colour that is not a neutral, and paper has two inks (GRAMMAR §2.11), so styles.css's
+// @media print block must put it back to the ink the other buttons print in: the .btn-primary.btn-cta rule sets background-color,
+// color and border-color to the action roles, each !important (a site's own roles come later and would otherwise win).
+{
+  const cssText = fs.readFileSync(path.join(DS, 'styles.css'), 'utf8').replace(/\r\n/g, '\n');
+  const start = cssText.indexOf('@media print {');
+  let printBlock = '';
+  if (start >= 0) {
+    let depth = 0;
+    for (let i = cssText.indexOf('{', start); i < cssText.length; i++) {
+      if (cssText[i] === '{') depth++;
+      else if (cssText[i] === '}' && --depth === 0) { printBlock = cssText.slice(start, i + 1); break; }
+    }
+  }
+  const rule = /(^|[}\s,])\.btn-primary\.btn-cta\s*\{([^}]*)\}/.exec(printBlock);
+  if (!printBlock) fail('CTA (4ag-print) — styles.css has no @media print block, so the main button\'s print rule cannot be checked (DECISIONS 084)');
+  else if (!rule) fail('CTA (4ag-print) — the @media print block does not neutralise .btn-primary.btn-cta, so the main button prints as a brand-coloured block; paper has two inks (GRAMMAR §2.11, DECISIONS 084)');
+  else {
+    for (const [prop, role] of [['background-color', '--color-action-bg'], ['color', '--color-action-fg'], ['border-color', '--color-action-bg']]) {
+      if (!new RegExp('(^|[;\\s])' + prop + '\\s*:\\s*var\\(' + role + '\\)\\s*!important').test(rule[2])) {
+        fail(`CTA (4ag-print) — in @media print, .btn-primary.btn-cta must set ${prop}: var(${role}) !important, so the main button prints in the ink of the other buttons (GRAMMAR §2.11, DECISIONS 084)`);
+      }
+    }
+  }
+}
+
 // 4g. every GRAMMAR section cross-reference resolves to a real section
 const grammarPath = path.join(DS, '..', 'spec', 'GRAMMAR.md');
 let grammarRefs = 0;
@@ -1262,8 +1525,19 @@ let brandLiterals = 0;
 for (const file of new Set(implFiles.concat(exampleFiles))) {
   if (!/\.(html|css)$/.test(file)) continue;
   const text = fs.readFileSync(file, 'utf8');
+  // A site with a status-set marker (GRAMMAR §3.9) states its status colours as derived values:
+  // the marker verifies each one against the theme or --custom in check 3.9, so they are not the
+  // site quietly wearing Vellum's palette. The marker must be real: one written inside a comment
+  // does not count. Its own line is not exempt, and neither are added status seeds.
+  const uncommented = text
+    .replace(/\/\*[\s\S]*?\*\//g, (s) => s.replace(/[^\n]/g, ''))
+    .replace(/<!--[\s\S]*?-->/g, (s) => s.replace(/[^\n]/g, ''));
+  const markerFile = /--status-set\s*:/.test(uncommented);
   text.split('\n').forEach((rawLine, i) => {
-    const line = DOC_PAGES.includes(file) ? rawLine.replace(/<code>[^<]*<\/code>/g, '<code></code>') : rawLine;
+    const statusFree = markerFile
+      ? rawLine.replace(/--(?:color-status-[a-z0-9-]*|status-(?!set\b)[a-z0-9-]*)\s*:\s*[^;}]+;?/gi, '')
+      : rawLine;
+    const line = DOC_PAGES.includes(file) ? statusFree.replace(/<code>[^<]*<\/code>/g, '<code></code>') : statusFree;
     const seen = new Set();
     // #RRGGBBAA and space-separated rgb() are the same owned colour in another
     // notation. rgba(r, g, b, a) was already a leak at any alpha, but `\b` after six
@@ -1438,22 +1712,28 @@ const lampOpacity = (v) => {
   return null;
 };
 
+/** Blank generated blocks, HTML comments and CSS comments while keeping newlines so line numbers hold. */
+const stripForScan = (rawText) => {
+  const keep = (s) => s.replace(/[^\n]/g, ' ');
+  return rawText
+    .replace(/GENERATED:TOKENS:START[\s\S]*?GENERATED:TOKENS:END/g, keep)
+    .replace(/GENERATED:LAMPS:START[\s\S]*?GENERATED:LAMPS:END/g, keep)
+    .replace(/<!--[\s\S]*?-->/g, keep)
+    .replace(/\/\*[\s\S]*?\*\//g, keep);
+};
+
 /**
  * Every lamp declaration a page or stylesheet makes outside the generated blocks, with the
  * modes it holds in. A rule on the root in dark ([data-theme="dark"]) is dark; a rule on
  * the root otherwise (:root, html) is light; any other rule sits nearer the table than the
  * root's mode values, and an inline style outranks them both, so either holds in both modes.
- * Comments are blanked to their newlines, so line numbers still hold.
+ * Comments (CSS and HTML) are blanked to their newlines, so line numbers still hold.
  */
 const lampDeclsIn = (rawText) => {
   // Most files declare no lamp. The block scan below is slow on long brace-free text, so
   // they return here.
   if (!/--lamp-[a-z]-(?:color|opacity)\s*:/.test(rawText)) return [];
-  const keep = (s) => s.replace(/[^\n]/g, '');
-  const text = rawText
-    .replace(/GENERATED:TOKENS:START[\s\S]*?GENERATED:TOKENS:END/g, keep)
-    .replace(/GENERATED:LAMPS:START[\s\S]*?GENERATED:LAMPS:END/g, keep)
-    .replace(/\/\*[\s\S]*?\*\//g, keep);
+  const text = stripForScan(rawText);
   const lineAt = (i) => text.slice(0, i).split('\n').length;
   const decls = [];
   // Each innermost block whose body names a lamp. Its selector is the text back to the brace
@@ -1463,9 +1743,9 @@ const lampDeclsIn = (rawText) => {
     if (!/--lamp-[a-z]-(?:color|opacity)/.test(m[1])) continue;
     const open = m.index;
     const from = open === 0 ? 0 : Math.max(text.lastIndexOf('{', open - 1), text.lastIndexOf('}', open - 1)) + 1;
-    const selector = text.slice(from, open).split(/[;}]/).pop();
+    const selector = text.slice(from, open).split(/[;}]/).pop().replace(/^[\s\S]*<style\b[^>]*>/i, '');
     const modes = /\[data-theme=["']?dark["']?\]/.test(selector) ? ['dark']
-      : /(^|[\s,]):root\b|(^|[\s,])html\b/.test(selector) ? ['light'] : ['light', 'dark'];
+      : /(^|[\s,]):root\b|(^|[\s,])html\b|\[data-theme=["']?light["']?\]/.test(selector) ? ['light'] : ['light', 'dark'];
     const bodyStart = open + 1;
     for (const d of m[1].matchAll(LAMP_DECL)) {
       decls.push({ k: d[1], prop: d[2], value: d[3].trim(), modes, line: lineAt(bodyStart + d.index), inline: false });
@@ -1743,6 +2023,20 @@ const windowRows = [];
       const lamps = {};
       for (const mode of ['light', 'dark']) lamps[mode] = BUILD.systemLamps(tokens, bflat, mode);
       sets.push({ where: 'semantic.lamp', lamps });
+      // The five-lamp set the owner approved on 2026-12-05 (DECISIONS 079): the system's lamps, with D and E lit as approved and, in
+      // dark, C too. Vellum ships D and E off; this holds the values a brand may light them at, in the window, from the same tokens.
+      const approved = {
+        light: { d: [4, 0.30], e: [5, 0.30] },
+        dark: { c: [3, 0.22], d: [1, 0.22], e: [2, 0.22] },
+      };
+      const five = { light: { ...lamps.light }, dark: { ...lamps.dark } };
+      for (const mode of ['light', 'dark']) {
+        for (const [k, [brand, opacity]] of Object.entries(approved[mode])) {
+          if (!bflat[`semantic.lamp.${k}-top`]) continue;
+          five[mode][k] = { rgb: C.hexRgb(String(bflat[`semantic.brand.${brand}`].$value)), opacity };
+        }
+      }
+      sets.push({ where: 'semantic.lamp with D and E lit as approved (DECISIONS 079)', lamps: five });
     }
     for (const file of styleFiles) {
       if (/styles\.css$/.test(file)) continue;
@@ -2046,12 +2340,15 @@ for (const file of new Set(implFiles.concat(exampleFiles))) {
 out.push(`Tray depth (check 4o): ${trayFiles} page(s) with a tray-role class checked for card containment.\n`);
 
 
-// 4p. lamp count per mode. DECISIONS 008: a mode's freedom over distribution and
-// count is bounded at 2-3 lamps, in both modes. A lamp at opacity 0 is not a dim
-// lamp, it is an unused slot, and does not count toward the floor. The count is read
+// 4p. lamp count per mode. DECISIONS 079 (which replaces the 2-3 of DECISIONS 008): a brand lights
+// one to five lamps in each mode, chosen per mode; Vellum's own default stays three in light and
+// two in dark. A lamp at opacity 0 is not a dim lamp, it is an unused slot, and does not count
+// toward the floor. The count is read
 // from the opacities: the table paints every lamp, so markup no longer fixes it
 // (DECISIONS 064).
 {
+  const LAMPS_MIN = 1, LAMPS_MAX = 5;
+  const LAMPS_RANGE = `${LAMPS_MIN}-${LAMPS_MAX}`;
   // The same reader as 4j. An unreadable opacity counts as no lamp here; 4j fails it.
   const lit = (v) => {
     const a = lampOpacity(v);
@@ -2060,9 +2357,9 @@ out.push(`Tray depth (check 4o): ${trayFiles} page(s) with a tray-role class che
 
   for (const mode of ['light', 'dark']) {
     const count = LAMP_KEYS.filter((k) => lit(systemLamp(k, 'opacity', mode))).length;
-    if (count < 2 || count > 3) {
-      fail(`LAMP COUNT — semantic.lamp's ${mode} opacities light ${count} lamp(s) above zero; DECISIONS 008 bounds this at 2-3 in both modes (GRAMMAR §3.5)`);
-      driftRows.push(`| semantic.lamp (${mode}) | lamp count | \`${count}\` | \`2-3\` |`);
+    if (count < LAMPS_MIN || count > LAMPS_MAX) {
+      fail(`LAMP COUNT — semantic.lamp's ${mode} opacities light ${count} lamp(s) above zero; DECISIONS 079 bounds this at ${LAMPS_RANGE} in both modes (GRAMMAR §3.5)`);
+      driftRows.push(`| semantic.lamp (${mode}) | lamp count | \`${count}\` | \`${LAMPS_RANGE}\` |`);
     }
   }
 
@@ -2076,16 +2373,393 @@ out.push(`Tray depth (check 4o): ${trayFiles} page(s) with a tray-role class che
     const shown = lampsShown(decls);
     for (const mode of ['light', 'dark']) {
       const count = LAMP_KEYS.filter((k) => lit(shown[mode][k].opacity.value)).length;
-      if (count < 2 || count > 3) {
-        fail(`LAMP COUNT — ${rel(file)} lights ${count} lamp(s) in ${mode}; a page using sheets runs 2-3 in both modes (GRAMMAR §3.5, DECISIONS 008, 037)`);
-        driftRows.push(`| \`${rel(file)}\` (${mode}) | lamp count | \`${count}\` | \`2-3\` |`);
+      if (count < LAMPS_MIN || count > LAMPS_MAX) {
+        fail(`LAMP COUNT — ${rel(file)} lights ${count} lamp(s) in ${mode}; a page using sheets runs ${LAMPS_RANGE} in both modes (GRAMMAR §3.5, DECISIONS 079, 037)`);
+        driftRows.push(`| \`${rel(file)}\` (${mode}) | lamp count | \`${count}\` | \`${LAMPS_RANGE}\` |`);
       }
     }
   }
   // Every site repoints its lamps (4j's tripwire says so too), so none counted means the
   // scan has stopped matching (DECISIONS 006).
   if (sitesCounted === 0) fail('LAMP COUNT — check 4p found 0 sites that repoint their lamps, so it counted nothing but the system (DECISIONS 006).');
-  out.push(`Lamp count (check 4p): the system's lamps and ${sitesCounted} site(s) that repoint theirs, held to 2-3 per mode.\n`);
+  out.push(`Lamp count (check 4p): the system's lamps and ${sitesCounted} site(s) that repoint theirs, held to ${LAMPS_RANGE} per mode.\n`);
+}
+
+
+// 4ai. Light mode by name (DECISIONS 089). The background engine asks a page for the colours of its OTHER mode with a hidden element that
+// carries data-theme, never by writing to the page's own attribute. A dark page can then be asked for its light colours only if light
+// has a selector an element can match, so (a) styles.css has a [data-theme="light"] block that redeclares exactly the roles the dark
+// block redeclares, with the values :root gives them, and (b) a page or site that repoints a lamp or the canvas for light writes the rule
+// on `:root, [data-theme="light"]`: written on `:root` alone, its light lamps are invisible to the probe and the engine would read the
+// system's lamps instead of the page's. The guide's skeleton is held to the same rule.
+{
+  const names = (body) => [...body.matchAll(/(--[a-z0-9-]+|color-scheme)\s*:\s*([^;]+);/gi)].map((m) => [m[1], m[2].trim()]);
+  const blockAt = (text, header) => {
+    const open = text.indexOf(header);
+    if (open === -1) return null;
+    const start = text.indexOf('{', open) + 1;
+    return text.slice(start, text.indexOf('}', start));
+  };
+  const generated = css.slice(css.indexOf('GENERATED:TOKENS:START'), css.indexOf('GENERATED:TOKENS:END'));
+  const rootBlock = blockAt(generated, ':root {');
+  const lightBlock = blockAt(generated, '[data-theme="light"] {');
+  const darkBlock = blockAt(generated, '[data-theme="dark"] {');
+  let found = 0;
+  if (lightBlock === null) {
+    fail('LIGHT BY NAME — styles.css has no [data-theme="light"] block in its generated tokens, so a dark page cannot be asked for its light colours (DECISIONS 089). Run node systems/vellum/build.js.');
+  } else if (rootBlock !== null && darkBlock !== null) {
+    const root = new Map(names(rootBlock));
+    const light = new Map(names(lightBlock));
+    const dark = names(darkBlock).map(([n]) => n);
+    found = light.size;
+    for (const n of dark) {
+      if (!light.has(n)) fail(`LIGHT BY NAME — the dark block redeclares ${n}, and the [data-theme="light"] block does not; it must redeclare exactly the dark block's roles (DECISIONS 089)`);
+      else if (light.get(n) !== root.get(n)) fail(`LIGHT BY NAME — ${n} is "${light.get(n)}" in [data-theme="light"] but "${root.get(n)}" in :root; they are the same mode and must agree (DECISIONS 089)`);
+    }
+    for (const n of light.keys()) {
+      if (n !== 'color-scheme' && !dark.includes(n)) fail(`LIGHT BY NAME — the [data-theme="light"] block declares ${n}, which the dark block does not; a mode-dependent role is in both or in neither (DECISIONS 089)`);
+    }
+    if (light.get('color-scheme') !== 'light') fail('LIGHT BY NAME — the [data-theme="light"] block must declare color-scheme: light (DECISIONS 089)');
+  } else {
+    fail('LIGHT BY NAME — check 4ai could not find the :root and dark blocks of styles.css, so it compared nothing (DECISIONS 006).');
+  }
+
+  // (b) Every rule that repoints a lamp or the canvas on the root, in a site and in the guide's skeleton.
+  const probeInputs = /--(?:lamp-[a-z]-(?:color|opacity|top|left|right)|lamp-scale|lamp-strength|color-bg-canvas)\s*:/;
+  let rootRules = 0;
+  const readRules = (file, rawText) => {
+    // Only the style text: a page's <style> blocks (the guide's skeleton sits in a fenced one), or a stylesheet whole.
+    let style = rawText;
+    if (!/\.css$/.test(file)) {
+      style = '';
+      let cursor = 0;
+      for (const x of rawText.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)) {
+        const bodyAt = x.index + x[0].indexOf(x[1] === '' ? '</style>' : x[1]);
+        style += rawText.slice(cursor, bodyAt).replace(/[^\n]/g, '') + ';' + x[1];
+        cursor = bodyAt + x[1].length;
+      }
+    }
+    const text = style.replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, ''));
+    for (const m of text.matchAll(/\{([^{}]*)\}/g)) {
+      if (!probeInputs.test(m[1])) continue;
+      const from = m.index === 0 ? 0 : Math.max(text.lastIndexOf('{', m.index - 1), text.lastIndexOf('}', m.index - 1)) + 1;
+      const selector = text.slice(from, m.index).split(/[;}]/).pop().trim();
+      const entries = selector.split(',').map((e) => e.trim());
+      if (!entries.some((e) => /^(:root|html)$/i.test(e))) continue;
+      rootRules++;
+      if (!entries.some((e) => /^\[data-theme=["']?light["']?\]$/.test(e))) {
+        fail(`LIGHT BY NAME — ${file}:${text.slice(0, m.index).split('\n').length} repoints a lamp or the canvas on \`${selector}\`; write it on \`:root, [data-theme="light"]\`, or the engine cannot read this page's light colours from a dark page (DECISIONS 089, check 4ai)`);
+      }
+    }
+  };
+  for (const file of implFiles.filter((f) => /\.(html|css)$/.test(f))) readRules(rel(file), fs.readFileSync(file, 'utf8'));
+  readRules('agent-shared.md', fs.readFileSync(path.join(DS, 'agent-shared.md'), 'utf8'));
+  if (rootRules < 3) fail(`LIGHT BY NAME — check 4ai found ${rootRules} root rule(s) that set a lamp or the canvas (two example sites and the guide's skeleton have one each), so its scan has stopped matching (DECISIONS 006).`);
+  out.push(`Light by name (check 4ai): styles.css's [data-theme="light"] block agrees with :root on ${found} declaration(s); ${rootRules} root rule(s) in sites and the guide set a lamp or the canvas and are held to \`:root, [data-theme="light"]\`.\n`);
+}
+
+// 4aj. The plain lamps follow too (DECISIONS 093). The background engine draws the mode a page was not built in at a strength it works
+// out, and --lamp-strength gives the plain CSS lamps the same number, so nothing changes as the engine takes over. The stylesheet carries
+// the number for Vellum's own lamps (build.js works it out); any page that repoints its lamps, sets data-field-strength, is built in dark
+// (data-field-built-in="dark"), draws a palette look, sets its own --lamp-strength or --color-bg-canvas, or moves/scales its lamps is held
+// to GRAMMAR §3.5 — Vellum's own lamps included. This works the number out for each such page with the same code the build and
+// lamp_strength.js use, refuses any --lamp-strength above 1 or not a plain number, and fails one more than 0.05 off, naming the right value.
+// For a page that moves or scales its lamps (--lamp-*-top/left/right or --lamp-scale), lamp_strength.js is only approximate, so the check
+// still validates any --lamp-strength syntax/bounds and notes the approximation in the report rather than failing on tolerance.
+// A page whose table draws a palette look (Flow) is not worked out: there the engine follows the palette, not the lamps, so no number
+// keeps the plain lamps level with it, and the lamps are the page's own choice (the store's were set by eye, DECISIONS 092). Such a page
+// sets --lamp-strength in the mode that follows, so it never takes the system's number, which belongs to Vellum's own lamps, by accident.
+// The guide's skeleton is held to the same rule.
+{
+  // The looks that draw a palette, from their own declarations in fields/ and in fields/extra/ (looks a user added, DECISIONS 096).
+  const paletteLooks = new Set();
+  const lookFiles = ['fields', path.join('fields', 'extra')].map((d) => path.join(DS, d)).filter((d) => fs.existsSync(d))
+    .flatMap((d) => fs.readdirSync(d).filter((n) => /\.js$/.test(n)).map((n) => path.join(d, n)));
+  for (const file of lookFiles) {
+    const text = fs.readFileSync(file, 'utf8');
+    const look = /\bname:\s*['"]([a-z0-9-]+)['"]/.exec(text);
+    if (look && /\bkind:\s*['"]palette['"]/.test(text)) paletteLooks.add(look[1]);
+  }
+  if (!paletteLooks.has('flow')) fail('LAMP STRENGTH — check 4aj found no palette look in fields/ (Flow declares kind: \'palette\'), so it cannot tell which pages it works out (DECISIONS 006).');
+  const C = BUILD.colour;
+  const bflat = BUILD.flatten(tokens);
+  const derived = (BUILD.derivedTokens(tokens, bflat) || {})['semantic.lamp.strength'];
+  const systemStrength = derived ? { light: Number(derived.light), dark: Number(derived.dark) } : null;
+  const MODES = ['light', 'dark'];
+  const systemValueOf = (name, mode) => {
+    const p = pathOf[name];
+    if (!p || !flat[p]) return undefined;
+    const ext = flat[p].$extensions && flat[p].$extensions[MODE_EXT];
+    return String(resolve(mode === 'dark' && ext && ext.dark !== undefined ? ext.dark : flat[p].$value));
+  };
+  // For --lamp-strength and --color-bg-canvas only, a declaration counts only when its selector reaches the .light-table
+  // (:root, html, body, [data-theme="light"|"dark"], .light-table, or a combination of only those, or inline style on
+  // html, body or .light-table). Any other selector does not contain the table and is ignored.
+  const TABLE_SCOPED = new Set(['--lamp-strength', '--color-bg-canvas']);
+  const THEME_ATTR = `\\[data-theme=(?:"(?:light|dark)"|'(?:light|dark)'|(?:light|dark))\\]`;
+  const TABLE_COMPOUND = new RegExp(`^(?:(?:html|body)(?![-\\w]))?(?::root(?![-\\w])|${THEME_ATTR}|\\.light-table(?![-\\w]))*$`, 'i');
+  const isTableSelector = (sel) => {
+    const s = sel.trim().replace(/\[\s*([^\]]+?)\s*\]/g, (_, inner) => '[' + inner.replace(/\s+/g, '') + ']');
+    if (!s) return false;
+    return s.split(/\s*>\s*|\s+/).every((c) => c.length > 0 && TABLE_COMPOUND.test(c));
+  };
+  const tagHasClass = (attrs, cls) => {
+    const m = /\bclass\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/i.exec(attrs);
+    if (!m) return false;
+    return (m[1] ?? m[2] ?? m[3] ?? '').trim().split(/\s+/).includes(cls);
+  };
+  const stripImportant = (v) => String(v === undefined ? '' : v).trim().replace(/\s*!important$/i, '').trim();
+
+  // Every custom property a page or stylesheet declares outside the generated blocks, with the modes it holds in, as lampDeclsIn reads
+  // the lamps: a rule on the root in dark is dark, on the root otherwise light, anywhere else (and inline) both; later rules win.
+  const ownProps = (rawText) => {
+    const text = stripForScan(rawText);
+    const own = { light: {}, dark: {} };
+    const lineOf = { light: {}, dark: {} };
+    const lineAt = (i) => text.slice(0, i).split('\n').length;
+    const rootCarried = {}, rootLine = {};
+    for (const m of text.matchAll(/\{([^{}]*)\}/g)) {
+      if (!/--[a-z0-9-]+\s*:/i.test(m[1])) continue;
+      const from = m.index === 0 ? 0 : Math.max(text.lastIndexOf('{', m.index - 1), text.lastIndexOf('}', m.index - 1)) + 1;
+      const selector = text.slice(from, m.index).split(/[;}]/).pop().replace(/^[\s\S]*<style\b[^>]*>/i, '');
+      const dark = /\[data-theme=["']?dark["']?\]/.test(selector);
+      const onRoot = /(^|[\s,]):root\b|(^|[\s,])html\b/.test(selector);
+      const modes = dark ? ['dark'] : onRoot || /\[data-theme=["']?light["']?\]/.test(selector) ? ['light'] : MODES;
+      const tableParts = selector.split(',').map((s) => s.trim()).filter(isTableSelector);
+      for (const d of m[1].matchAll(/(--[a-z0-9-]+)\s*:\s*([^;]+)/gi)) {
+        const prop = d[1];
+        const val = stripImportant(d[2]);
+        const line = lineAt(m.index + 1 + d.index);
+        if (TABLE_SCOPED.has(prop)) {
+          for (const part of tableParts) {
+            const pDark = /\[data-theme=["']?dark["']?\]/i.test(part);
+            const pRoot = /(^|[\s,]):root\b|(^|[\s,])html\b/i.test(part);
+            const pLight = /\[data-theme=["']?light["']?\]/i.test(part);
+            const pModes = pDark ? ['dark'] : pRoot || pLight ? ['light'] : MODES;
+            for (const mode of pModes) { own[mode][prop] = val; lineOf[mode][prop] = line; }
+            if (pRoot && !pDark) { rootCarried[prop] = val; rootLine[prop] = line; }
+          }
+          continue;
+        }
+        for (const mode of modes) { own[mode][prop] = val; lineOf[mode][prop] = line; }
+        // A rule on :root matches in dark too, and the page's rules come after the stylesheet's dark block, so what it declares holds
+        // in dark wherever the page's own dark rules do not declare it again (a brand colour, or a light-only --lamp-strength).
+        if (onRoot && !dark) { rootCarried[prop] = val; rootLine[prop] = line; }
+      }
+    }
+    for (const [name, v] of Object.entries(rootCarried)) {
+      if (own.dark[name] === undefined) { own.dark[name] = v; lineOf.dark[name] = rootLine[name]; }
+    }
+    for (const tag of text.matchAll(/<([a-z][a-z0-9-]*)\b([^>]*)>/gi)) {
+      const styleAttr = /\sstyle\s*=\s*(?:"([^"]*)"|'([^']*)')/i.exec(tag[2]);
+      if (!styleAttr) continue;
+      const body = styleAttr[1] !== undefined ? styleAttr[1] : styleAttr[2];
+      const isTableHost = /^(?:html|body)$/i.test(tag[1]) || tagHasClass(tag[2], 'light-table');
+      for (const d of body.matchAll(/(--[a-z0-9-]+)\s*:\s*([^;]+)/gi)) {
+        const prop = d[1];
+        if (TABLE_SCOPED.has(prop) && !isTableHost) continue;
+        const val = stripImportant(d[2]);
+        for (const mode of MODES) { own[mode][prop] = val; lineOf[mode][prop] = lineAt(tag.index); }
+      }
+    }
+    return { own, lineOf };
+  };
+  const colourIn = (value, own, mode) => {
+    let v = stripImportant(value);
+    if (/^\{[^{}]+\}$/.test(v)) v = String(resolve(v)).trim();
+    for (let i = 0; i < 8; i++) {
+      const m = /^var\(\s*(--[a-z0-9-]+)\s*(?:,[^)]*)?\)$/i.exec(v);
+      if (!m) break;
+      const next = own[m[1]] !== undefined ? own[m[1]] : systemValueOf(m[1], mode);
+      if (next === undefined) return null;
+      v = stripImportant(next);
+    }
+    const c = C.parseColour(v);
+    return c && c.a === 1 ? c.rgb : null;
+  };
+  // Every .light-table element's own settings: the mode it was built in and any strength it sets, per mode.
+  const tablesOf = (rawText) => {
+    const clean = stripForScan(rawText);
+    const attrOf = (attrs, name) => {
+      const m = new RegExp(`(?:^|\\s)${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s"'=<>\`]+))`, 'i').exec(attrs);
+      return m ? (m[1] ?? m[2] ?? m[3] ?? '').trim() : undefined;
+    };
+    const num = (v) => (v === undefined || v === '' || !Number.isFinite(Number(v)) ? undefined : Number(v));
+    const found = [];
+    for (const tag of clean.matchAll(/<[a-z][a-z0-9-]*\b([^>]*)>/gi)) {
+      if (!tagHasClass(tag[1], 'light-table')) continue;
+      const both = num(attrOf(tag[1], 'data-field-strength'));
+      found.push({
+        look: attrOf(tag[1], 'data-field'),
+        builtIn: attrOf(tag[1], 'data-field-built-in') === 'dark' ? 'dark' : 'light',
+        builtInRaw: attrOf(tag[1], 'data-field-built-in'),
+        strength: { light: num(attrOf(tag[1], 'data-field-strength-light')) ?? both, dark: num(attrOf(tag[1], 'data-field-strength-dark')) ?? both },
+      });
+    }
+    return found;
+  };
+  const tableHasTrigger = (table) => table.strength.light !== undefined || table.strength.dark !== undefined
+    || table.builtIn === 'dark' || table.builtInRaw !== undefined || paletteLooks.has(table.look);
+  const MOVED_PROP = /^--lamp-(?:([a-z])-(top|left|right)|scale)$/;
+  const QUICK_4AJ = /--(?:lamp-(?:strength|scale|[a-z]-(?:top|left|right))|color-bg-canvas)\s*:/;
+  const sameMeasure = (a, b) => {
+    const x = String(a === undefined ? '' : a).trim();
+    const y = String(b === undefined ? '' : b).trim();
+    if (x === y) return true;
+    if (/^[+-]?\d*\.?\d+$/.test(x) && /^[+-]?\d*\.?\d+$/.test(y)) return Math.abs(Number(x) - Number(y)) < 1e-6;
+    if (/^[+-]?\d*\.?\d+%$/.test(x) && /^[+-]?\d*\.?\d+%$/.test(y)) return Math.abs(parseFloat(x) - parseFloat(y)) < 1e-6;
+    const zero = /^[+-]?0+(?:\.0+)?(?:%|px|vw|vh|em|rem)?$/i;
+    return zero.test(x) && zero.test(y);
+  };
+  const movedPropsOf = (own, lamps) => {
+    const moved = new Set();
+    for (const mode of MODES) {
+      for (const [prop, val] of Object.entries(own[mode])) {
+        const m = MOVED_PROP.exec(prop);
+        if (!m) continue;
+        const sys = systemValueOf(prop, mode);
+        if (sys === undefined) continue;
+        if (m[1]) {
+          // A pin moves the picture only when that lamp is lit in this mode and its value differs from the system's.
+          if (!lamps[mode][m[1]]) continue;
+        } else if (!Object.keys(lamps[mode]).length) {
+          continue;
+        }
+        if (!sameMeasure(val, sys)) moved.add(prop);
+      }
+    }
+    return [...moved];
+  };
+  const rows = [];
+  let checked = 0;
+  const hold = (where, rawText) => {
+    const decls = lampDeclsIn(rawText);
+    const tables = tablesOf(rawText);
+    const anyTableTrigger = tables.some(tableHasTrigger);
+    if (!decls.length && !anyTableTrigger && !QUICK_4AJ.test(rawText)) return;
+    const { own, lineOf } = ownProps(rawText);
+    const hasAnyMove = MODES.some((m) => Object.keys(own[m]).some((k) => MOVED_PROP.test(k)));
+    const hasOwnStrength = MODES.some((m) => own[m]['--lamp-strength'] !== undefined);
+    const hasOwnCanvas = MODES.some((m) => own[m]['--color-bg-canvas'] !== undefined);
+    if (!decls.length && !anyTableTrigger && !hasAnyMove && !hasOwnStrength && !hasOwnCanvas) return;
+    const shown = lampsShown(decls);
+    const lamps = { light: {}, dark: {} };
+    for (const mode of MODES) for (const k of LAMP_KEYS) {
+      const op = lampOpacity(shown[mode][k].opacity.value);
+      if (op === 0) continue;
+      const rgb = colourIn(shown[mode][k].color.value, shown[mode][k].color.own ? own[mode] : {}, mode);
+      if (!rgb || op === null) {
+        fail(`LAMP STRENGTH — ${where} lamp ${k.toUpperCase()} in ${mode} cannot be read (colour ${JSON.stringify(shown[mode][k].color.value)}, opacity ${JSON.stringify(shown[mode][k].opacity.value)}), so its --lamp-strength cannot be worked out (DECISIONS 093, check 4aj).`);
+        return;
+      }
+      lamps[mode][k] = { rgb, opacity: op };
+    }
+    const moved = movedPropsOf(own, lamps);
+    const pageTrigger = Boolean(decls.length || moved.length || hasOwnStrength || hasOwnCanvas);
+    if (!pageTrigger && !anyTableTrigger) return;
+    const canvas = {};
+    for (const mode of MODES) {
+      if (own[mode]['--color-bg-canvas'] === undefined) continue;
+      canvas[mode] = colourIn(own[mode]['--color-bg-canvas'], own[mode], mode);
+      if (!canvas[mode]) { fail(`LAMP STRENGTH — ${where} sets --color-bg-canvas in ${mode} to ${JSON.stringify(own[mode]['--color-bg-canvas'])}, which cannot be read as a colour (DECISIONS 093, check 4aj).`); return; }
+    }
+    // The page's own --lamp-strength, per mode: under the cut-off for lamp looks the engine keeps it, so the check does too.
+    const ownStrength = {};
+    for (const mode of MODES) {
+      const v = own[mode]['--lamp-strength'];
+      if (v !== undefined && /^\d*\.?\d+$/.test(v) && Number(v) <= 1) ownStrength[mode] = Number(v);
+    }
+    const list = tables.length ? tables : [{ look: undefined, builtIn: 'light', builtInRaw: undefined, strength: { light: undefined, dark: undefined } }];
+    let fileChecked = false;
+    list.forEach((table, idx) => {
+      if (!pageTrigger && !tableHasTrigger(table)) return;
+      const target = list.length > 1 ? `${where} (table ${idx + 1})` : where;
+      if (table.builtInRaw !== undefined && !/^(light|dark)$/.test(table.builtInRaw)) {
+        fail(`LAMP STRENGTH — ${target} says data-field-built-in="${table.builtInRaw}"; it is light or dark (DECISIONS 093, check 4aj).`);
+      }
+      const want = BUILD.lampStrength(tokens, bflat, lamps, { builtIn: table.builtIn, strength: table.strength, canvas, own: ownStrength });
+      if (!fileChecked) { checked++; fileChecked = true; }
+      const cells = [];
+      if (paletteLooks.has(table.look)) {
+        const follow = want.follow;
+        const set = own[follow]['--lamp-strength'];
+        const block = follow === 'dark' ? '`[data-theme="dark"]`' : '`:root, [data-theme="light"]`';
+        if (set === undefined) {
+          fail(`LAMP STRENGTH — ${target} draws ${table.look}, a palette look, and leaves --lamp-strength in ${follow} at the system's ${systemStrength[follow]}, which is the number for Vellum's own lamps. The engine follows the palette there, not the lamps, so set the plain lamps' own number in ${block}: 1 keeps them as written; node systems/vellum/lamp_strength.js gives the number that matches them to ${table.builtIn} (DECISIONS 093, check 4aj).`);
+        }
+        // The built-in mode is drawn at the look's default (1 for Flow), not the lamps' number, so the
+        // plain lamps must match it there too. A page built in light inherits the stylesheet's 1 and
+        // needs no line of its own; a page built in dark inherits 0.55 and does.
+        const builtInSet = own[table.builtIn]['--lamp-strength'];
+        const builtInHas = builtInSet !== undefined ? Number(builtInSet) : systemStrength[table.builtIn];
+        const builtInWant = table.strength[table.builtIn] !== undefined ? table.strength[table.builtIn] : 1;
+        const builtInBlock = table.builtIn === 'dark' ? '`[data-theme="dark"]`' : '`:root, [data-theme="light"]`';
+        if (!Number.isFinite(builtInHas) || Math.abs(builtInHas - builtInWant) > 1e-9) {
+          fail(`LAMP STRENGTH — ${target} draws ${table.look}, a palette look, and its built-in mode (${table.builtIn}) has --lamp-strength ${builtInSet === undefined ? `the system's ${systemStrength[table.builtIn]}` : builtInSet}; it needs ${builtInWant} in ${builtInBlock}. The engine draws the built-in mode at its look default, so the plain lamps must match it (DECISIONS 093, check 4aj).`);
+        }
+        for (const mode of MODES) {
+          const v = own[mode]['--lamp-strength'];
+          if (v !== undefined && (!/^\d*\.?\d+$/.test(v) || Number(v) > 1)) {
+            fail(`LAMP STRENGTH — ${target}:${lineOf[mode]['--lamp-strength']} sets --lamp-strength in ${mode} to ${JSON.stringify(v)}; it is a plain number from 0 to 1 (DECISIONS 093, check 4aj).`);
+          }
+        }
+        rows.push(`${target}: draws ${table.look} (a palette look), so not worked out; ${follow} ${set === undefined ? 'not set' : set + ' (set)'} (the lamps alone would need ${want[follow]})`);
+        return;
+      }
+      if (moved.length) {
+        for (const mode of MODES) {
+          const set = own[mode]['--lamp-strength'];
+          const has = set !== undefined ? Number(set) : systemStrength[mode];
+          if (set !== undefined && !(/^\d*\.?\d+$/.test(set) && Number.isFinite(has) && has <= 1)) {
+            fail(`LAMP STRENGTH — ${target}:${lineOf[mode]['--lamp-strength']} sets --lamp-strength in ${mode} to ${JSON.stringify(set)}; it is a plain number from 0 to 1 (DECISIONS 093, check 4aj).`);
+            continue;
+          }
+          cells.push(`${mode} ${has}${set !== undefined ? ' (set)' : ''}, tool gives ${want[mode]} (approximate)`);
+        }
+        rows.push(`${target}: moves or scales its lamps (${moved.join(', ')}), so lamp_strength.js is only approximate — not failed (${cells.join('; ')})`);
+        return;
+      }
+      for (const mode of MODES) {
+        const set = own[mode]['--lamp-strength'];
+        const has = set !== undefined ? Number(set) : systemStrength[mode];
+        if (set !== undefined && !(/^\d*\.?\d+$/.test(set) && Number.isFinite(has) && has <= 1)) {
+          fail(`LAMP STRENGTH — ${target}:${lineOf[mode]['--lamp-strength']} sets --lamp-strength in ${mode} to ${JSON.stringify(set)}; it is a plain number from 0 to 1 (DECISIONS 093, check 4aj).`);
+          continue;
+        }
+        const block = mode === 'dark' ? '`[data-theme="dark"]`' : '`:root, [data-theme="light"]`';
+        if (Math.abs(has - want[mode]) > 0.05 + 1e-9) {
+          const from = set !== undefined ? `sets it to ${has} (line ${lineOf[mode]['--lamp-strength']})` : `leaves it at the system's ${has}`;
+          const why = mode === want.follow
+            ? (want.reason ? `: ${want.reason}`
+              : want.raw === null ? ': the plain lamps stop at 1; the engine goes higher'
+              : `: the engine's pick for its lamps, measured against ${table.builtIn} (unrounded ${want.raw.toFixed(3)})`)
+            : `: ${mode} is the mode the page was built in${table.strength[mode] !== undefined ? ', at the strength it sets' : ''}`;
+          fail(`LAMP STRENGTH — ${target} ${from} in ${mode}; ${decls.length ? 'its own lamps' : 'its lamps'} need --lamp-strength: ${want[mode]} there${why}. Write it in ${block} (node systems/vellum/lamp_strength.js prints both modes for a set of lamps; DECISIONS 093, check 4aj).`);
+          driftRows.push(`| ${target} | --lamp-strength (${mode}) | \`${has}\` | \`${want[mode]}\` |`);
+        }
+        cells.push(`${mode} ${has}${set !== undefined ? ' (set)' : ''}, needs ${want[mode]}`);
+      }
+      rows.push(`${target}: ${cells.join('; ')}`);
+    });
+  };
+  if (!systemStrength || !MODES.every((m) => Number.isFinite(systemStrength[m]))) {
+    fail('LAMP STRENGTH — semantic.lamp.strength is missing or not derived (design.vellum.derive: "automatic"), so the plain lamps have no strength to follow the engine with (DECISIONS 093, check 4aj).');
+  } else {
+    for (const file of styleFiles) {
+      if (/styles\.css$/.test(file)) continue;
+      hold(rel(file), fs.readFileSync(file, 'utf8'));
+    }
+    // The guide's skeleton: its first html fence.
+    const shared = fs.readFileSync(path.join(DS, 'agent-shared.md'), 'utf8');
+    const fence = /```html\n([\s\S]*?)```/.exec(shared.replace(/\r\n/g, '\n'));
+    if (!fence) fail("LAMP STRENGTH — check 4aj found no html fence in agent-shared.md, so the guide's skeleton was not held to it (DECISIONS 006).");
+    else hold("agent-shared.md's skeleton", fence[1]);
+    // Field Notes, the store, the deck, the test portfolio and the skeleton light their own lamps today.
+    // The test portfolio is not in the public copy (DECISIONS 069), so there the count is one lower.
+    const leastPages = fs.existsSync(path.join(REPO, 'scripts')) ? 5 : 4;
+    if (checked < leastPages) fail(`LAMP STRENGTH — check 4aj worked out ${checked} page(s) with their own lamps; the examples, the test site and the guide's skeleton have at least ${leastPages}, so its scan has stopped matching (DECISIONS 006).`);
+    out.push(`Lamp strength (check 4aj): ${checked} page(s) checked; the system's own is light ${systemStrength.light}, dark ${systemStrength.dark}.\n` + rows.map((r) => `- ${r}`).join('\n') + '\n');
+  }
 }
 
 
@@ -2219,7 +2893,7 @@ const themeReport = [];
       return ref ? (ref[1] ? `brand-${ref[1]}` : ref[2].replace('.', '-')) : '<no palette colour>';
     });
     THEME_MAP[`palette.lamps.${mode}`] = {
-      shipped: JSON.stringify(lit), src: `semantic.lamp.a/b/c-color and -opacity (${mode})`,
+      shipped: JSON.stringify(lit), src: `semantic.lamp.${LAMP_KEYS[0]} to ${LAMP_KEYS[LAMP_KEYS.length - 1]}-color and -opacity (${mode})`,
       same: (v) => JSON.stringify(v) === JSON.stringify(lit),
     };
   }
@@ -3185,6 +3859,8 @@ const TEMPLATE_ALLOWED = [
   'not a template', 'Not a template', 'built a template',
   'your template or component framework',
   'component templates', 'fixed templates', 'EXPLORE TEMPLATES',
+  // field.js: the shader's list of reserved GLSL words (the engine cannot name an option after one).
+  'typedef template this',
 ];
 // The generated or vendored runtimes the examples load: the design-canvas runtime and
 // the component-bundle loaders. Exempt from the vocabulary checks and from colour;
@@ -3598,16 +4274,21 @@ for (const file of styleFiles) {
   if (/styles\.css$/.test(file)) continue;
   const text = fs.readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, (s) => s.replace(/[^\n]/g, ''));
   const isSite = implFiles.includes(file);
-  const decls = lampDeclsIn(text).filter((d) => d.prop === 'color');
+  const allLampDecls = lampDeclsIn(text);
+  const decls = allLampDecls.filter((d) => d.prop === 'color');
   if (!isSite && !decls.length) continue;
   const brands = new Set([...text.matchAll(/--brand-(\d+)\s*:/g)].map((m) => m[1]));
   const steps = new Set([...text.matchAll(/--color-brand-(\d+-\d{3})\s*:/g)].map((m) => m[1]));
   if (isSite && !brands.size) continue; // a site with no palette of its own is not a branded site
   const palette = isSite ? brands : new Set([...brands, ...systemBrand]);
-  const shown = lampsShown(decls);
+  // The opacities count too: a lamp the site turns off (opacity 0) needs no colour of its own, in light as in dark (DECISIONS 079, 080).
+  const shown = lampsShown(allLampDecls);
   for (const mode of ['light', 'dark']) for (const k of LAMP_KEYS) {
     const own = shown[mode][k].color.own;
     if (!own && !isSite) continue;
+    // A lamp the site leaves off, on the system's own colour, shows nothing, so Vellum's brand colour cannot show
+    // through it (lamps D and E are off by default, DECISIONS 079).
+    if (!own && lampOpacity(shown[mode][k].opacity.value) === 0) continue;
     const decl = own ? shown[mode][k].color.value : defaultLampColour(k, mode);
     lampsHeld++;
     const where = `${rel(file)} lamp ${k.toUpperCase()} in ${mode}${own ? '' : ' (left on the system default)'}`;
@@ -4069,6 +4750,42 @@ grammarRows.push(
 
   // Sites. Comments are blanked so a commented-out line is not read.
   let siteStatuses = 0;
+  let markerCount = 0;
+  const MARKER_FORM = '--status-set: matched #a #b #c; or --status-set: custom; or --status-set: custom #a #b #c;';
+  // A marker on the site's :root says which status rules apply (GRAMMAR §3.9). It is read here and
+  // the theme is worked out again from the colours it names, so the printed values and the marker
+  // cannot drift apart.
+  const parseMarker = (raw, whereAt) => {
+    if (!deriveTool || typeof deriveTool.deriveStatusTheme !== 'function' || typeof deriveTool.deriveCustomStatus !== 'function') {
+      return { error: `${whereAt} declares --status-set, but derive_ramp.js is unavailable or has no status-theme code, so the theme cannot be derived` };
+    }
+    const parts = raw.trim().split(/[\s,]+/).filter(Boolean);
+    const kind = parts[0];
+    const hexes = parts.slice(1);
+    const badHex = hexes.find((h) => !/^#[0-9a-f]{6}$/i.test(h));
+    if (kind === 'matched') {
+      if (hexes.length < 2 || hexes.length > 10 || badHex) {
+        return { error: `${whereAt} has a malformed --status-set: ${raw.trim()}; Matched takes 2 to 10 hex colours. Write ${MARKER_FORM}` };
+      }
+      try { return { kind, hexes, theme: deriveTool.deriveStatusTheme(hexes) }; }
+      catch (e) { return { error: `${whereAt} has a --status-set: matched the tool could not derive: ${e.message}` }; }
+    }
+    if (kind === 'custom') {
+      if (hexes.length === 1 || hexes.length > 10 || badHex) {
+        return { error: `${whereAt} has a malformed --status-set: ${raw.trim()}; Custom stands alone or takes 2 to 10 hex colours. Write ${MARKER_FORM}` };
+      }
+      let matched = null;
+      try { if (hexes.length) matched = deriveTool.deriveStatusTheme(hexes); }
+      catch (e) { return { error: `${whereAt} has a --status-set: custom the tool could not derive: ${e.message}` }; }
+      return { kind, hexes, theme: { kind: 'custom', matched } };
+    }
+    return { error: `${whereAt} has an unknown --status-set: ${raw.trim()}; write ${MARKER_FORM}` };
+  };
+  const standardOf = (name) => {
+    if (!deriveTool || typeof deriveTool.standardStatusTheme !== 'function') return null;
+    return deriveTool.standardStatusTheme()[name] || null;
+  };
+
   for (const file of implFiles.filter((f) => /\.(html|css)$/.test(f))) {
     const text = fs.readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, (s) => s.replace(/[^\n]/g, ''));
     const lineAt = (i) => text.slice(0, i).split('\n').length;
@@ -4084,7 +4801,7 @@ grammarRows.push(
     const brands = Object.fromEntries([...text.matchAll(/--brand-(\d+)\s*:\s*(#[0-9a-f]{6})\b/gi)].map((m) => [m[1], m[2]]));
     const seeds = {};
     for (const m of text.matchAll(/(?<![a-z-])--status-([a-z][a-z0-9-]*)\s*:\s*([^;}"']+)/gi)) {
-      if (m[1] === 'fg') continue;   // --status-fg is the component-scoped property, not a seed
+      if (m[1] === 'fg' || m[1] === 'set') continue;   // --status-fg is component-scoped; --status-set is the marker
       seeds[m[1]] = { raw: m[2].trim(), at: m.index };
     }
     const rungs = {};
@@ -4092,38 +4809,141 @@ grammarRows.push(
       const r = (rungs[m[1]] = rungs[m[1]] || { colour: [], fg: [] });
       r[m[2] ? 'fg' : 'colour'].push({ v: m[3].trim().toUpperCase(), dark: inDark(m.index), at: m.index });
     }
-    const site = Object.fromEntries(Object.entries(core).map(([n, c]) => [n, c.hue]));
-    let touched = false;
+
+    // The marker, if this site has one. The same marker may be pasted more than once (a page can
+    // hold several Custom status blocks); two different markers are ambiguous, so they fail.
+    const marks = [...text.matchAll(/(?<![a-z-])--status-set\s*:\s*([^;}"']+)/gi)];
+    let marker = null;
+    if (marks.length) {
+      markerCount++;
+      const normal = (s) => s.trim().replace(/[\s,]+/g, ' ').toLowerCase();
+      if (marks.slice(1).some((m) => normal(m[1]) !== normal(marks[0][1]))) {
+        faults.push(`${where(marks[1].index)} declares --status-set more than once with different values; keep one marker per site`);
+      }
+      const parsed = parseMarker(marks[0][1], where(marks[0].index));
+      if (parsed.error) faults.push(parsed.error);
+      else {
+        marker = parsed;
+        const matchedTheme = marker.kind === 'custom' ? marker.theme.matched : marker.theme;
+        if (matchedTheme && matchedTheme.note) warn(`STATUS THEME NOTE — ${where(marks[0].index)}: ${matchedTheme.note} (GRAMMAR §3.9).`);
+      }
+    }
+
+    if (!marker) {
+      // No marker: today's rules, exactly (DECISIONS 058). A site that recolours a status by hand
+      // keeps working.
+      const site = Object.fromEntries(Object.entries(core).map(([n, c]) => [n, c.hue]));
+      let touched = false;
+      for (const name of new Set([...Object.keys(seeds), ...Object.keys(rungs)])) {
+        siteStatuses++; touched = true;
+        const seed = seeds[name];
+        const r = rungs[name] || { colour: [], fg: [] };
+        const at = seed ? seed.at : (r.colour[0] || r.fg[0]).at;
+        if (!seed) { faults.push(`${where(at)} declares --color-status-${name} with no --status-${name} seed to derive it from; a status is a seed, a hex or var(--brand-<n>), and its rungs are derived`); continue; }
+        let hex = seed.raw;
+        const b = /^var\(\s*--brand-(\d+)\s*\)$/.exec(hex);
+        if (b) hex = brands[b[1]];
+        if (!/^#[0-9a-f]{6}$/i.test(hex || '')) { faults.push(`${where(seed.at)} seeds ${name} with ${seed.raw}; a seed is a 6-digit hex or var(--brand-<n>) for a brand colour this site declares`); continue; }
+        if (!deriveTool) { faults.push(`derive_ramp.js is unavailable, so ${where(seed.at)}'s ${name} could not be derived`); continue; }
+        const { hue, steps } = deriveTool.deriveRamp(hex);
+        const s500 = steps[500].hex.toUpperCase(), s700 = steps[700].hex.toUpperCase();
+        const how = `node systems/vellum/derive_ramp.js "${hex}" --status ${name}`;
+        const lightColour = r.colour.filter((x) => !x.dark), lightFg = r.fg.filter((x) => !x.dark), darkFg = r.fg.filter((x) => x.dark);
+        if (!lightColour.length || !lightFg.length || !darkFg.length) {
+          faults.push(`${where(seed.at)} seeds ${name} but does not declare all three rungs: --color-status-${name}, its -fg, and its -fg again in dark (${how})`);
+        }
+        for (const x of r.colour) if (x.v !== s500) faults.push(`${where(x.at)} sets --color-status-${name} to ${x.v}, but ${hex} derives ${s500} at the 500 rung (${how})`);
+        for (const x of lightFg) if (x.v !== s700) faults.push(`${where(x.at)} sets --color-status-${name}-fg to ${x.v}, but ${hex} derives ${s700} at the 700 rung (${how})`);
+        for (const x of darkFg) if (x.v !== s500) faults.push(`${where(x.at)} sets --color-status-${name}-fg in dark to ${x.v}; dark-mode text is the 500 rung, ${s500} (${how})`);
+        const why = placed(name, hue);
+        if (why) faults.push(`${where(seed.at)} puts ${name} at ${hue.toFixed(1)}°, ${why}`);
+        site[name] = hue;
+      }
+      if (touched) apart(site, rel(file));
+      continue;
+    }
+
+    // The marker is in force. Matched fixes the five from its colours; Custom lets a status's own
+    // seed (the --custom derivation) or, with none, the standard (or matched) colour stand.
+    // Families, margin, closed gap and the 40° separation do not bind either option.
+    const customSet = {};
+    const declared = new Set();
     for (const name of new Set([...Object.keys(seeds), ...Object.keys(rungs)])) {
-      siteStatuses++; touched = true;
+      siteStatuses++;
+      declared.add(name);
       const seed = seeds[name];
       const r = rungs[name] || { colour: [], fg: [] };
       const at = seed ? seed.at : (r.colour[0] || r.fg[0]).at;
-      if (!seed) { faults.push(`${where(at)} declares --color-status-${name} with no --status-${name} seed to derive it from; a status is a seed, a hex or var(--brand-<n>), and its rungs are derived`); continue; }
-      let hex = seed.raw;
-      const b = /^var\(\s*--brand-(\d+)\s*\)$/.exec(hex);
-      if (b) hex = brands[b[1]];
-      if (!/^#[0-9a-f]{6}$/i.test(hex || '')) { faults.push(`${where(seed.at)} seeds ${name} with ${seed.raw}; a seed is a 6-digit hex or var(--brand-<n>) for a brand colour this site declares`); continue; }
-      if (!deriveTool) { faults.push(`derive_ramp.js is unavailable, so ${where(seed.at)}'s ${name} could not be derived`); continue; }
-      const { hue, steps } = deriveTool.deriveRamp(hex);
-      const s500 = steps[500].hex.toUpperCase(), s700 = steps[700].hex.toUpperCase();
-      const how = `node systems/vellum/derive_ramp.js "${hex}" --status ${name}`;
+      let expected = null, how = '';
+
+      const seedHex = () => {
+        let hex = seed.raw;
+        const b = /^var\(\s*--brand-(\d+)\s*\)$/.exec(hex);
+        if (b) hex = brands[b[1]];
+        return /^#[0-9a-f]{6}$/i.test(hex || '') ? hex.toUpperCase() : null;
+      };
+
+      if (marker.kind === 'custom' && seed) {
+        const hex = seedHex();
+        if (!hex) { faults.push(`${where(seed.at)} seeds ${name} with ${seed.raw}; a seed is a 6-digit hex or var(--brand-<n>) for a brand colour this site declares`); continue; }
+        const c = deriveTool.deriveCustomStatus(hex);
+        expected = { colour: c.colour, fg: c.fg, fgDark: c.fgDark };
+        how = `--custom from ${hex} derives`;
+      } else if (marker.kind === 'custom') {
+        const m = marker.theme.matched && marker.theme.matched.statuses[name];
+        const s = standardOf(name);
+        expected = m ? { colour: m.colour, fg: m.fg, fgDark: m.fgDark } : (s ? { colour: s.colour, fg: s.fg, fgDark: s.fgDark } : null);
+        if (!expected) {
+          faults.push(`${where(at)} declares --color-status-${name} with no --status-${name} seed; under Custom a status without a seed must be one of the five core statuses, with the standard colour${marker.theme.matched ? ' or the one the marker’s Matched colours derive' : ''}`);
+          continue;
+        }
+        how = marker.theme.matched ? 'the marker’s Matched colours derive' : 'Custom keeps the standard colour';
+      } else if (marker.theme.statuses[name]) {
+        expected = marker.theme.statuses[name];
+        how = `the marker --status-set: matched ${marker.hexes.join(' ')} derives`;
+      } else if (seed) {
+        const hex = seedHex();
+        if (!hex) { faults.push(`${where(seed.at)} seeds ${name} with ${seed.raw}; a seed is a 6-digit hex or var(--brand-<n>) for a brand colour this site declares`); continue; }
+        const d = deriveTool.deriveRamp(hex);
+        expected = { colour: d.steps[500].hex.toUpperCase(), fg: d.steps[700].hex.toUpperCase(), fgDark: d.steps[500].hex.toUpperCase() };
+        how = `node systems/vellum/derive_ramp.js "${hex}" --status ${name} derives`;
+      } else {
+        faults.push(`${where(at)} declares --color-status-${name} with no --status-${name} seed; a status added under Matched is still a seed and its rungs are derived`);
+        continue;
+      }
+
       const lightColour = r.colour.filter((x) => !x.dark), lightFg = r.fg.filter((x) => !x.dark), darkFg = r.fg.filter((x) => x.dark);
       if (!lightColour.length || !lightFg.length || !darkFg.length) {
-        faults.push(`${where(seed.at)} seeds ${name} but does not declare all three rungs: --color-status-${name}, its -fg, and its -fg again in dark (${how})`);
+        faults.push(`${where(at)} declares ${name} but not all three rungs: --color-status-${name}, its -fg, and its -fg again in dark (${how} them)`);
       }
-      for (const x of r.colour) if (x.v !== s500) faults.push(`${where(x.at)} sets --color-status-${name} to ${x.v}, but ${hex} derives ${s500} at the 500 rung (${how})`);
-      for (const x of lightFg) if (x.v !== s700) faults.push(`${where(x.at)} sets --color-status-${name}-fg to ${x.v}, but ${hex} derives ${s700} at the 700 rung (${how})`);
-      for (const x of darkFg) if (x.v !== s500) faults.push(`${where(x.at)} sets --color-status-${name}-fg in dark to ${x.v}; dark-mode text is the 500 rung, ${s500} (${how})`);
-      const why = placed(name, hue);
-      if (why) faults.push(`${where(seed.at)} puts ${name} at ${hue.toFixed(1)}°, ${why}`);
-      site[name] = hue;
+      for (const x of r.colour) if (x.v !== expected.colour) faults.push(`${where(x.at)} sets --color-status-${name} to ${x.v}, but ${how} ${expected.colour} (GRAMMAR §3.9)`);
+      for (const x of lightFg) if (x.v !== expected.fg) faults.push(`${where(x.at)} sets --color-status-${name}-fg to ${x.v}, but ${how} ${expected.fg} (GRAMMAR §3.9)`);
+      for (const x of darkFg) if (x.v !== expected.fgDark) faults.push(`${where(x.at)} sets --color-status-${name}-fg in dark to ${x.v}, but ${how} ${expected.fgDark} in dark (GRAMMAR §3.9)`);
+      customSet[name] = expected.colour;
     }
-    if (touched) apart(site, rel(file));
+
+    // Custom never refuses a set, but it says when two statuses look alike: the word beside each
+    // status is what carries the meaning (DECISIONS 059). Compare the set the site shows: the
+    // statuses it declares, and every core status it leaves alone at its standard colour. Two
+    // untouched standard colours are never a note. A warning does not fail the build.
+    if (marker.kind === 'custom' && deriveTool && typeof deriveTool.oklabDistance === 'function') {
+      const shown = { ...customSet };
+      for (const n of Object.keys(core)) {
+        const s = declared.has(n) ? null : standardOf(n);
+        if (s) shown[n] = s.colour;
+      }
+      const names = Object.keys(shown);
+      const min = (deriveTool.STATUS_THEME && deriveTool.STATUS_THEME.minDistance) || 0.11;
+      for (let i = 0; i < names.length; i++) for (let j = i + 1; j < names.length; j++) {
+        if (!declared.has(names[i]) && !declared.has(names[j])) continue;
+        const d = deriveTool.oklabDistance(shown[names[i]], shown[names[j]]);
+        if (d < min) warn(`STATUS THEME NOTE — ${rel(file)}: ${names[i]} (${shown[names[i]]}) and ${names[j]} (${shown[names[j]]}) look alike, ${d.toFixed(3)} in OKLab, under ${min}. Custom allows it; each status has its word beside it (GRAMMAR §3.9).`);
+      }
+    }
   }
-  if (siteStatuses === 0) fail('GRAMMAR §3.9 — no site declares a status, so the site status checks inspected nothing (DECISIONS 006, 058).');
+  if (siteStatuses === 0 && markerCount === 0) fail('GRAMMAR §3.9 — no site declares a status, so the site status checks inspected nothing (DECISIONS 006, 058).');
   for (const f of faults) fail(`GRAMMAR §3.9 — ${f} (DECISIONS 058)`);
-  grammarRows.push(`| §3.9 | The status set: families, margin, separation, derived rungs | ${faults.length === 0 ? 'pass (' + Object.keys(core).length + ' core, ' + siteStatuses + ' site)' : '**' + faults.length + ' fault(s)**'} | — |`);
+  grammarRows.push(`| §3.9 | The status set: families, margin, separation, derived rungs, the three options | ${faults.length === 0 ? 'pass (' + Object.keys(core).length + ' core, ' + siteStatuses + ' site' + (markerCount ? ', ' + markerCount + ' marker' + (markerCount === 1 ? '' : 's') : '') + ')' : '**' + faults.length + ' fault(s)**'} | — |`);
 }
 
 // A stamped version is the first thing to go stale after a release is cut. Any
@@ -4172,7 +4992,7 @@ grammarRows.push(
 // newest folder under releases/. A line saying "Previous" names older ones on purpose.
 // Skipped where there is no README or releases/ beside systems/, as in a copy of systems/ alone.
 {
-  const root = path.join(DS, '..', '..');
+  const root = REPO;
   const readmePath = path.join(root, 'README.md');
   const releasesDir = path.join(root, 'releases');
   const rcOf = (v) => Number((/-rc(\d+)$/i.exec(v) || [])[1]);
@@ -4199,6 +5019,288 @@ grammarRows.push(
   grammarRows.push(
     `| — | The README names the newest release${newest ? ` (${newest})` : ''} | ${!newest ? 'not checked: no releases/' : stale.length === 0 ? 'pass' : '**' + stale.length + ' stale**'} | ${stale.join(', ') || '—'} |`
   );
+}
+
+/*
+ * 4aa-4ae. The background engine (DECISIONS 078). The engine is plain files beside styles.css: field.js, field.css and one file per
+ * look in fields/, with fields/list.js as the one list of the shipped looks. Everything under systems/vellum/ is copied to the public
+ * repository except fields/extra/, VERIFICATION.md and verify.html, so these files are held to what may be published: each opens with
+ * its provenance line (`Provenance: own`, or `Provenance: collected colours` for palettes.js), none names another project, and the
+ * list, the folder and the looks agree. Each check below was shown to fail on a temporary break (DECISIONS 006).
+ *
+ *   4aa  fields/list.js and the fields/ folder name the same looks, each once, and the default (the first) is Drift
+ *   4ab  each listed file registers a look of its own name, and only that one
+ *   4ac  every engine file opens with its provenance line, and none is marked closed
+ *   4ad  no published file (systems/vellum, systems/spec) names another project or a path to private sources; the words are in
+ *        scripts/provenance-words.json, which is not published, and without it the check is reported as skipped
+ *   4ae  field.css passes the colour rules the other stylesheets pass: a colour is a role (or currentColor), never a literal
+ *   4af  the public AGENTS.md and the export's README are written from agent-shared.md and agree with it; CLAUDE.md points at AGENTS.md
+ *        (DECISIONS 080)
+ */
+{
+  const vm = require('vm');
+  const fieldsDir = path.join(DS, 'fields');
+  const engineRows = [];
+  const engineFault = (id, message) => { fail(`ENGINE (${id}) — ${message} (DECISIONS 078)`); return 1; };
+  const strip = (text) => text.replace(/^﻿/, '').replace(/\r\n/g, '\n');
+  const read = (p) => (fs.existsSync(p) ? strip(fs.readFileSync(p, 'utf8')) : null);
+
+  // 4aa. The list and the folder.
+  let listed = [];
+  let faultsA = 0;
+  const listText = read(path.join(fieldsDir, 'list.js'));
+  if (listText === null) faultsA += engineFault('4aa', 'fields/list.js is missing; it is the one list of shipped looks');
+  else {
+    try {
+      const sandbox = { window: {} };
+      vm.runInNewContext(listText, sandbox, { timeout: 1000 });
+      listed = sandbox.window.VELLUM_FIELDS;
+    } catch (e) {
+      faultsA += engineFault('4aa', `fields/list.js did not run: ${e.message}`);
+    }
+    if (!Array.isArray(listed) || listed.length === 0 || !listed.every((n) => typeof n === 'string')) {
+      faultsA += engineFault('4aa', 'fields/list.js must set window.VELLUM_FIELDS to a non-empty array of look names');
+      listed = [];
+    }
+  }
+  const onDisk = fs.existsSync(fieldsDir)
+    ? fs.readdirSync(fieldsDir).filter((f) => /\.js$/.test(f) && f !== 'list.js').map((f) => f.replace(/\.js$/, ''))
+    : [];
+  for (const n of listed) {
+    if (!/^[a-z][a-z0-9-]*$/.test(n)) faultsA += engineFault('4aa', `"${n}" in fields/list.js is not a look name (lower case, digits and hyphens)`);
+    else if (!onDisk.includes(n)) faultsA += engineFault('4aa', `fields/list.js lists "${n}" but fields/${n}.js does not exist`);
+    if (listed.indexOf(n) !== listed.lastIndexOf(n)) faultsA += engineFault('4aa', `fields/list.js lists "${n}" more than once`);
+  }
+  for (const n of onDisk) {
+    if (!listed.includes(n)) faultsA += engineFault('4aa', `fields/${n}.js is in the folder but not in fields/list.js; a look that ships is on the list, one you added goes in fields/extra/`);
+  }
+  if (listed.length && listed[0] !== 'drift') faultsA += engineFault('4aa', `the first look in fields/list.js is the default, and the default is "drift" (it is "${listed[0]}")`);
+  engineRows.push(['4aa', 'fields/list.js and fields/ agree; Drift is first', faultsA, `${listed.length} listed, ${onDisk.length} on disk`]);
+
+  // 4ab. Each listed file registers its own name.
+  let faultsB = 0;
+  let registeredFiles = 0;
+  for (const n of listed) {
+    const text = read(path.join(fieldsDir, n + '.js'));
+    if (text === null) continue; // reported by 4aa
+    const names = [];
+    try {
+      vm.runInNewContext(text, { VellumField: { register: (style) => names.push(style && style.name) } }, { timeout: 1000 });
+    } catch (e) {
+      faultsB += engineFault('4ab', `fields/${n}.js did not run against a stub engine: ${e.message}`);
+      continue;
+    }
+    registeredFiles++;
+    if (names.length !== 1 || names[0] !== n) faultsB += engineFault('4ab', `fields/${n}.js registers ${names.length ? names.map((x) => `"${x}"`).join(', ') : 'nothing'}; it must register one look, "${n}"`);
+  }
+  if (listed.length && registeredFiles === 0) faultsB += engineFault('4ab', 'check 4ab read 0 look files, so it cannot have failed on anything (DECISIONS 006)');
+  engineRows.push(['4ab', 'Each listed file registers a look of its own name', faultsB, `${registeredFiles} file(s) run against a stub`]);
+
+  // 4ac. The provenance line, on field.js, field.css and every file in fields/.
+  const engineFiles = [path.join(DS, 'field.js'), path.join(DS, 'field.css'), path.join(DS, 'field-tune.js'), path.join(DS, 'palettes.js'),
+    ...(fs.existsSync(fieldsDir) ? fs.readdirSync(fieldsDir).filter((f) => /\.js$/.test(f)).map((f) => path.join(fieldsDir, f)) : [])];
+  const PROVENANCE = { '.js': '// Provenance: own', '.css': '/* Provenance: own */' };
+  // palettes.js is the one file that is not our own work: a collection of colours, and it must say so (DECISIONS 096).
+  const COLLECTED = { 'palettes.js': '// Provenance: collected colours' };
+  let faultsC = 0, engineRead = 0;
+  for (const file of engineFiles) {
+    const text = read(file);
+    if (text === null) { faultsC += engineFault('4ac', `${rel(file)} is missing`); continue; }
+    engineRead++;
+    const want = COLLECTED[path.basename(file)] || PROVENANCE[path.extname(file)];
+    if (text.split('\n')[0].trim() !== want) faultsC += engineFault('4ac', `${rel(file)} must open with \`${want}\` on its first line; there is no other form, a copy that is not ours does not ship`);
+    text.split('\n').forEach((line, i) => {
+      if (/provenance:\s*(closed|adapted)/i.test(line)) faultsC += engineFault('4ac', `${rel(file)}:${i + 1} is marked "${line.trim()}"; a closed or adapted file does not ship`);
+    });
+  }
+  if (engineRead < 3) {
+    faultsC += engineFault('4ac', `check 4ac read ${engineRead} engine file(s); there must be at least field.js, field.css and one look, so it cannot have failed on anything (DECISIONS 006)`);
+  }
+  engineRows.push(['4ac', 'Every engine file opens with its provenance line; none is closed', faultsC, `${engineRead} file(s)`]);
+
+  // 4ad. No file the public copy carries (systems/vellum/** and systems/spec/**, but not DECISIONS.md, which is not copied) names
+  // another project or a path into private sources. The words are in scripts/provenance-words.json, which is NOT published: a file
+  // that lists the words would itself contain them. Without that file (in the public copy) the check cannot run, and it says so: it
+  // is reported as skipped, never as passed. Each pattern is a regular expression, matched case-insensitively across the whole file
+  // (so a name split by extra spaces or a line break is caught).
+  let faultsD = 0, publishedRead = 0, wordsLabel;
+  {
+    const wordsPath = path.join(REPO, 'scripts', 'provenance-words.json');
+    let patterns = null;
+    if (fs.existsSync(wordsPath)) {
+      try {
+        patterns = JSON.parse(fs.readFileSync(wordsPath, 'utf8')).patterns.map((src) => new RegExp(src, 'im'));
+        if (!patterns.length) throw new Error('"patterns" is empty');
+      } catch (e) {
+        faultsD += engineFault('4ad', `scripts/provenance-words.json could not be read as { "patterns": [regular expressions] }: ${e.message}`);
+        patterns = null;
+      }
+    }
+    if (patterns) {
+      const TEXT = /\.(html|css|js|mjs|json|md|txt|svg|xml|ya?ml)$/i;
+      const published = [];
+      const walkPublished = (dir) => {
+        if (!fs.existsSync(dir)) return;
+        for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+          const q = path.join(dir, e.name);
+          // fields/extra/ is not published, so it is not read here either (DECISIONS 096).
+          if (e.isDirectory()) { if (q !== path.join(DS, 'fields', 'extra')) walkPublished(q); }
+          else if (TEXT.test(e.name) && e.name !== 'DECISIONS.md') published.push(q);
+        }
+      };
+      walkPublished(DS);
+      walkPublished(path.join(DS, '..', 'spec'));
+      for (const file of published) {
+        const text = read(file);
+        if (text === null) continue;
+        publishedRead++;
+        for (const re of patterns) {
+          const m = re.exec(text);
+          if (m) {
+            const line = text.slice(0, m.index).split('\n').length;
+            faultsD += engineFault('4ad', `${path.relative(path.join(DS, '..'), file).replace(/\\/g, '/')}:${line} names a source outside the system (${re.source}); published files name no other project and no private path`);
+          }
+        }
+      }
+      if (publishedRead < 10) faultsD += engineFault('4ad', `check 4ad read ${publishedRead} published file(s), so it cannot have failed on anything (DECISIONS 006)`);
+      wordsLabel = `${patterns.length} patterns over ${publishedRead} published file(s)`;
+    }
+  }
+  if (wordsLabel === undefined) {
+    wordsLabel = 'skipped: scripts/provenance-words.json is not here (it is not published, so a public copy cannot run this check)';
+    if (faultsD === 0) engineRows.push(['4ad', 'No published file names another project or a private path', 'skipped', wordsLabel]);
+    else engineRows.push(['4ad', 'No published file names another project or a private path', faultsD, 'the word list could not be read']);
+  } else {
+    engineRows.push(['4ad', 'No published file names another project or a private path', faultsD, wordsLabel]);
+  }
+
+  // 4ae. field.css and colour. A colour in it is a role (var(--color-*)), currentColor or transparent, never a literal, as in the examples
+  // (4m). The whole file is read as text, comments taken out, across lines and without regard to case, every declaration of every
+  // property (a colour can arrive through any), and a var() fallback counts: var(--x, #fff) has a literal in it. Every custom
+  // property it reads is defined in styles.css. A property that is not a colour never has one of the words below, so a word list over
+  // every property has no false positive today; a look that needs such a word elsewhere belongs in a role.
+  let faultsE = 0, cssDeclarations = 0;
+  const cssText = read(path.join(DS, 'field.css'));
+  if (cssText === null) faultsE += engineFault('4ae', 'field.css is missing');
+  else {
+    const NAMED = new Set(('aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue blueviolet brown burlywood cadetblue chartreuse '
+      + 'chocolate coral cornflowerblue cornsilk crimson cyan darkblue darkcyan darkgoldenrod darkgray darkgreen darkgrey darkkhaki darkmagenta darkolivegreen '
+      + 'darkorange darkorchid darkred darksalmon darkseagreen darkslateblue darkslategray darkslategrey darkturquoise darkviolet deeppink deepskyblue dimgray '
+      + 'dimgrey dodgerblue firebrick floralwhite forestgreen fuchsia gainsboro ghostwhite gold goldenrod gray green greenyellow grey honeydew hotpink indianred '
+      + 'indigo ivory khaki lavender lavenderblush lawngreen lemonchiffon lightblue lightcoral lightcyan lightgoldenrodyellow lightgray lightgreen lightgrey '
+      + 'lightpink lightsalmon lightseagreen lightskyblue lightslategray lightslategrey lightsteelblue lightyellow lime limegreen linen magenta maroon '
+      + 'mediumaquamarine mediumblue mediumorchid mediumpurple mediumseagreen mediumslateblue mediumspringgreen mediumturquoise mediumvioletred midnightblue '
+      + 'mintcream mistyrose moccasin navajowhite navy oldlace olive olivedrab orange orangered orchid palegoldenrod palegreen paleturquoise palevioletred '
+      + 'papayawhip peachpuff peru pink plum powderblue purple rebeccapurple red rosybrown royalblue saddlebrown salmon sandybrown seagreen seashell sienna '
+      + 'silver skyblue slateblue slategray slategrey snow springgreen steelblue tan teal thistle tomato turquoise violet wheat white whitesmoke yellow yellowgreen').split(' '));
+    const COLOUR_PROPS = /^(color|background|background-color|background-image|border|border-(top|right|bottom|left)(-color)?|border-color|outline|outline-color|box-shadow|text-shadow|fill|stroke|accent-color|caret-color|text-decoration|text-decoration-color|column-rule|column-rule-color)$/;
+    // Comments out, line count kept.
+    const noComments = cssText.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '));
+    const lineOf = (index) => noComments.slice(0, index).split('\n').length;
+    for (const m of noComments.matchAll(/var\(\s*(--[a-z0-9-]+)/gi)) {
+      if (!definedProps.has(m[1].toLowerCase())) faultsE += engineFault('4ae', `field.css:${lineOf(m.index)} reads ${m[1]}, which styles.css does not define`);
+    }
+    // A colour literal anywhere outside a comment: a hex, or a colour function.
+    for (const m of noComments.matchAll(/#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color|color-mix|light-dark)\s*\(/gi)) {
+      faultsE += engineFault('4ae', `field.css:${lineOf(m.index)} has a colour literal (${m[0].trim()}); a colour is a role, var(--color-*), or currentColor (GRAMMAR §3.3, check 4m)`);
+    }
+    // Every declaration, across lines: a named colour in any value, and the role rule for the colour-bearing properties.
+    for (const m of noComments.matchAll(/([a-z-]+)\s*:\s*([^;{}]*)(?=[;}])/gi)) {
+      const prop = m[1].toLowerCase();
+      // The custom property names inside var() are names, not colours; what follows them (a fallback) is read.
+      const value = m[2].replace(/var\(\s*--[a-z0-9-]+/gi, 'var(');
+      const word = (value.toLowerCase().match(/[a-z][a-z-]*/g) || []).find((w) => NAMED.has(w));
+      if (word) faultsE += engineFault('4ae', `field.css:${lineOf(m.index)} sets ${prop} with a named colour (${word}); a colour is a role, var(--color-*), or currentColor (GRAMMAR §3.3, check 4m)`);
+      if (COLOUR_PROPS.test(prop) || /var\(\s*--color-/i.test(m[2])) {
+        cssDeclarations++;
+        for (const v of m[2].matchAll(/var\(\s*(--[a-z0-9-]+)/gi)) {
+          if (!/^--(color|brand|elevation)-/i.test(v[1])) faultsE += engineFault('4ae', `field.css:${lineOf(m.index)} sets ${prop} from ${v[1]}, which is not a colour role`);
+        }
+      }
+    }
+    if (cssDeclarations === 0) faultsE += engineFault('4ae', 'check 4ae found 0 colour-bearing declarations in field.css, so it cannot have failed on anything (DECISIONS 006)');
+  }
+  engineRows.push(['4ae', 'field.css uses colour roles, never literals', faultsE, `${cssDeclarations} colour declaration(s)`]);
+
+  // 4af. The two guides an agent reads are written from one source (DECISIONS 080). agent-shared.md holds the text both carry; the
+  // public AGENTS.md (scripts/public_AGENTS.md) and the Design System README (design-system-readme.md) each hold a region for every
+  // block. agent_guides.js writes the regions; this check regenerates both in memory and fails when a file on disk differs, when a
+  // guide lacks a block or holds one the source does not, or when a placeholder is left unfilled. It also holds the CLAUDE.md source
+  // to its one job, pointing at AGENTS.md.
+  let faultsF = 0;
+  let guidesCompared = 0;
+  const guideFault = (message) => { fail(`GUIDES (4af) — ${message} (DECISIONS 080)`); return 1; };
+  try {
+    const guides = require(path.join(DS, 'agent_guides.js')).render();
+    const scriptsHere = fs.existsSync(path.join(REPO, 'scripts'));
+    for (const r of guides.results) {
+      if (!r.exists) {
+        if (scriptsHere || /README/.test(r.name)) faultsF += guideFault(`${r.name} is missing (${path.relative(REPO, r.file).replace(/\\/g, '/')})`);
+        continue;
+      }
+      guidesCompared++;
+      for (const p of r.problems) faultsF += guideFault(`${r.name} ${p}`);
+      if (r.next !== r.current) faultsF += guideFault(`${r.name} is not what agent-shared.md produces. Edit the text in agent-shared.md, never between a guide's SHARED markers, and run node systems/vellum/build.js`);
+    }
+    if (guides.blockNames.length < 5) faultsF += guideFault(`agent-shared.md has ${guides.blockNames.length} block(s); a source that small cannot have compared the guides for anything`);
+  } catch (e) {
+    faultsF += guideFault(`agent_guides.js could not run: ${e.message}`);
+  }
+  const claudeSource = path.join(REPO, 'scripts', 'public_CLAUDE.md');
+  if (fs.existsSync(claudeSource)) {
+    const lines = strip(fs.readFileSync(claudeSource, 'utf8')).split('\n').filter((l) => l.trim());
+    if (!lines.some((l) => l.trim() === '@AGENTS.md')) faultsF += guideFault('scripts/public_CLAUDE.md must hold the line @AGENTS.md; CLAUDE.md points at AGENTS.md and says nothing else of its own');
+  } else if (fs.existsSync(path.join(REPO, 'scripts'))) {
+    faultsF += guideFault('scripts/public_CLAUDE.md is missing; it is the source of the public CLAUDE.md');
+  }
+  engineRows.push(['4af', 'AGENTS.md and the export README are written from agent-shared.md; CLAUDE.md points at AGENTS.md', faultsF, `${guidesCompared} guide(s) compared`]);
+
+  // 4ah. The tuning panel (DECISIONS 082). field-tune.js is not a look and never ships on a finished site: it opens with its provenance
+  // line, is not on the list of looks or in fields/, uses colour roles in its own CSS, no page of the repository loads it, and the guide
+  // says to take it out.
+  {
+    let faultsH = 0;
+    const tuneFault = (message) => { fail(`TUNE (4ah) — ${message} (DECISIONS 082)`); return 1; };
+    const tuneText = read(path.join(DS, 'field-tune.js'));
+    let loaders = 0;
+    if (tuneText === null) faultsH += tuneFault('field-tune.js is missing');
+    else {
+      if (!/^\/\/ Provenance: own\n/.test(tuneText)) faultsH += tuneFault('field-tune.js must open with "// Provenance: own" on its first line');
+      if (/Provenance:\s*(closed|adapted)|Copied from/i.test(tuneText.replace(/^\/\/ Provenance: own\n/, ''))) faultsH += tuneFault('field-tune.js is marked closed or adapted somewhere; a file that ships is our own');
+      // Its CSS is a template literal assigned to style.textContent: colours there are roles, never literals.
+      const css = /style\.textContent = `([\s\S]*?)`;/.exec(tuneText);
+      if (!css) faultsH += tuneFault('field-tune.js: the panel\'s stylesheet (style.textContent = a template literal) was not found, so its colours could not be read');
+      else {
+        const literal = /#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(|\boklch\(/.exec(css[1]);
+        if (literal) faultsH += tuneFault('field-tune.js: the panel\'s CSS has a colour literal (' + literal[0] + '); a colour is a role, var(--color-*) (GRAMMAR §3.3, check 4m)');
+        if (!/var\(--color-/.test(css[1])) faultsH += tuneFault('field-tune.js: the panel\'s CSS reads no colour role, so it cannot be a Vellum sheet');
+      }
+    }
+    const listFile = read(path.join(fieldsDir, 'list.js')) || '';
+    if (/tune/i.test(listFile)) faultsH += tuneFault('fields/list.js names the tuning panel; it is not a look');
+    if (fs.existsSync(path.join(fieldsDir, 'field-tune.js')) || fs.existsSync(path.join(fieldsDir, 'tune.js'))) faultsH += tuneFault('the tuning panel is in fields/, which holds the looks');
+    // No page in this system or any consumer site loads it: every HTML file here, and the scripts of the examples. (The demo page in scripts/field-tests/ loads it on purpose and is outside this walk.)
+    for (const file of sourceFiles) {
+      if (!/\.html$/.test(file) && !(/\.js$/.test(file) && file.startsWith(EXAMPLES + path.sep))) continue;
+      loaders++;
+      const text = fs.readFileSync(file, 'utf8');
+      if (/field-tune/i.test(text)) faultsH += tuneFault(rel(file) + ' loads or names field-tune.js; no example page ships the tuning panel, it is added while the user decides and removed after');
+    }
+    // The guide tells the agent when to add it, how to read the line back, and to remove it.
+    const shared = read(path.join(DS, 'agent-shared.md')) || '';
+    const tuneBlock = /<!-- BLOCK tune -->\n([\s\S]*?)\n<!-- \/BLOCK tune -->/.exec(shared);
+    if (!tuneBlock) faultsH += tuneFault('agent-shared.md has no "tune" block, so the guide does not say how to let the user tune the page');
+    else for (const [word, need] of [['field-tune.js', 'how to add it'], ['Copy settings', 'how to read the line back'], ['Remove it', 'to remove it before the site is finished']]) {
+      if (!tuneBlock[1].includes(word)) faultsH += tuneFault('the guide\'s "tune" block does not say ' + need + ' (it never mentions "' + word + '")');
+    }
+    if (!/Do not ship the tuning panel/.test(shared)) faultsH += tuneFault('agent-shared.md\'s "do not" list does not forbid shipping the tuning panel');
+    if (loaders < 10) faultsH += tuneFault('check 4ah read only ' + loaders + ' page(s) for a loader; there are far more, so it cannot have failed on anything (DECISIONS 006)');
+    engineRows.push(['4ah', 'The tuning panel is not a look, is ours, uses colour roles, is loaded by no example page, and the guide says to remove it', faultsH, `${loaders} page(s) read`]);
+  }
+
+  for (const [id, invariant, faults, detail] of engineRows) {
+    grammarRows.push(`| ${id} | ${invariant} | ${faults === 'skipped' ? '**skipped**' : faults === 0 ? 'pass' : '**' + faults + '**'} | ${detail} |`);
+  }
 }
 
 out.push('| Rule | Invariant | Result | Detail |');
