@@ -651,6 +651,17 @@ function generateExport({ now = new Date().toISOString() } = {}) {
   // also declares everything tokens.json cannot carry (the lamps, fluid sizes).
   files['components/bundle.css'] = stylesCss;
 
+  /* ---------------------------------------------------------- script bundle */
+  // Vellum has no script components, but the viewer runs no preview without this
+  // file: the cards stay static and its Light/Dark picker is off (tested on a
+  // private copy, 2026-12-11). The header lists no components, so the viewer
+  // lists the component folders alone.
+  files['components/bundle.js'] = [
+    `/* @ds-bundle: ${JSON.stringify({ format: 4, namespace: NAMESPACE, components: [] })} */`,
+    '/* Vellum has no JavaScript components. This file only lets the viewer run the previews. */',
+    `window.${NAMESPACE} = window.${NAMESPACE} || {};`,
+  ].join('\n') + '\n';
+
   /* ---------------------------------------------------------- docs */
 
   const LINKS = {
@@ -828,6 +839,7 @@ function formatProblems({ files, tokens }) {
   if (sections.length > RULES.maxSections) problems.push(`${sections.length} brand-book sections; the cap is ${RULES.maxSections}`);
   if (!files['README.md']) problems.push('README.md is missing');
   if (!files['design-system.json']) problems.push('design-system.json is missing');
+  if (!files['components/bundle.js']) problems.push('components/bundle.js is missing, so the viewer would not run the previews');
   for (const miss of missingPaths(files)) problems.push(miss);
 
   // Components: identifier folders, the marker on line 1.

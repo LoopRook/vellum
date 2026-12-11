@@ -12,7 +12,7 @@ GRAMMAR.md, DESIGN.md and PROMPT_TEMPLATE.md are the repository's own rules, cop
 
 ## Consuming this system
 
-Namespace: `Vellum`. There is no JavaScript bundle and no global object to mount. Every part is markup with classes from `components/bundle.css`.
+Namespace: `Vellum`. There are no JavaScript components to mount: every part is markup with classes from `components/bundle.css`. `components/bundle.js` only lets the Design System viewer run the previews, and your page does not need it.
 
 **On an ordinary page**, load one file:
 
@@ -35,7 +35,7 @@ Then, in each artboard, load the stylesheets in this order, after the canvas's o
 
 The two declare the same custom properties with the same values; `components/bundle.css` loads second, so where they meet it decides, and it also declares what `tokens.css` cannot hold (the lamps, the fluid type sizes). No script is needed: with the stylesheet alone, the page is lit by the plain lamps. The background engine is optional and is loaded from `tools/` (see The background engine, below).
 
-To use the brand-colour tool as well, copy `tools/derive_ramp.js` (see Tools, below). To use the background engine, copy `tools/field.css`, `tools/field.js` and `tools/fields/` and load them as The page, below, shows. The example previews in this export do not load the engine, so they show the plain lamps; whether a published preview runs the engine is not yet known.
+To use the brand-colour tool as well, copy `tools/derive_ramp.js` (see Tools, below). To use the background engine, copy `tools/field.css`, `tools/field.js` and `tools/fields/` and load them as The page, below, shows. The example previews in this export do not load the engine, so they show the plain lamps. A published preview can run it.
 
 ## The page
 
