@@ -592,9 +592,10 @@ function generateExport({ now = new Date().toISOString() } = {}) {
   const EX_STYLES_LINK = /[ \t]*<link rel="stylesheet" href="\.\.\/\.\.\/styles\.css"\s*\/?>\n?/;
   const DS_BASE = /[ \t]*<script src="\.\/ds-base\.js"><\/script>\n?/;
   // The background engine (DECISIONS 078): a page links field.css and loads field.js and one look. The export carries the engine
-  // under tools/ (DECISIONS 080), but its previews still drop the three tags and keep the CSS lamps, and data-field stays inert,
-  // until the owner's throwaway artifact test shows whether a preview runs a sibling script and WebGL.
-  const ENGINE_TAGS = /[ \t]*(?:<link rel="stylesheet" href="\.\.\/\.\.\/field\.css"\s*\/?>|<script src="\.\.\/\.\.\/(?:field|fields\/[a-z0-9-]+)\.js"><\/script>)\n?/g;
+  // under tools/ (DECISIONS 080), and an example that runs it keeps running it there (DECISIONS 100: the throwaway artifact test
+  // passed, and the owner chose that the examples move while the reference cards stay still). From components/<Name>/, the
+  // engine is ../../tools/, so only the path in each of the three tags changes.
+  const ENGINE_PATH = /(<link rel="stylesheet" href="|<script src=")\.\.\/\.\.\/(field\.css"|field\.js"|fields\/[a-z0-9-]+\.js")/g;
   report.examples = [];
   for (const ex of manifest.examples) {
     const text = read(path.join(DS_DIR, ex.entryPath));
@@ -610,7 +611,7 @@ function generateExport({ now = new Date().toISOString() } = {}) {
     if (files[`components/${ident}/preview.html`]) throw new Error(`${ex.entryPath}: component name ${ident} is already taken by a card`);
     let body = lines.slice(1).join('\n');
     if (!EX_STYLES_LINK.test(body)) throw new Error(`${ex.entryPath}: expected <link rel="stylesheet" href="../../styles.css" /> (the frame preloads bundle.css in its place)`);
-    body = body.replace(EX_STYLES_LINK, '').replace(DS_BASE, '').replace(ENGINE_TAGS, '');
+    body = body.replace(EX_STYLES_LINK, '').replace(DS_BASE, '').replace(ENGINE_PATH, '$1../../tools/$2');
     const sub = `${ex.name} — ${ex.description || ''}`.replace(/"/g, "'");
     const marker = `<!-- @dsCard group="Examples" page${ex.minWidth ? ` width=${ex.minWidth}` : ''} subtitle="${sub}" -->`;
     files[`components/${ident}/preview.html`] = `${marker}\n${body}`;
@@ -628,6 +629,10 @@ function generateExport({ now = new Date().toISOString() } = {}) {
   files['tools/derive_ramp.js'] = read(path.join(DS_DIR, 'derive_ramp.js'));
   // The lamp strength tool, verbatim (DECISIONS 093): the --lamp-strength a page with its own lamps sets.
   files['tools/lamp_strength.js'] = read(path.join(DS_DIR, 'lamp_strength.js'));
+  // The engine's palette fit, verbatim (S5): the same fit a page gets, for Node and (S10d) the panel's page, so a tool can fit a palette without the engine.
+  files['tools/field_fit.js'] = read(path.join(DS_DIR, 'field_fit.js'));
+  // The plain lamps' pair for a palette, verbatim (S8, DECISIONS 110): the tool the tuning panel in tools/ loads beside itself to write the pair live (S10d).
+  files['tools/palette_lamps.js'] = read(path.join(DS_DIR, 'palette_lamps.js'));
 
   // The background engine, verbatim (DECISIONS 078, 080): field.js, field.css and every look in fields/, which are the files a page
   // loads beside styles.css. The README's page skeleton loads them from tools/. Check 4t-export holds each byte-identical to its source.
@@ -707,6 +712,8 @@ function generateExport({ now = new Date().toISOString() } = {}) {
     '`tools/derive_ramp.js` derives the nine steps of a brand colour (GRAMMAR §3.4). Run it with Node (`node tools/derive_ramp.js "#0F62FE" --css --name brand-1`), or load it in a page with a `<script>` tag, which gives `window.VellumRamp.deriveRamp(hex)`.',
     '',
     '`tools/lamp_strength.js` prints the `--lamp-strength` a page that lights its own lamps sets, per mode, so its plain lamps match the background engine (DECISIONS 093). Run it with Node (`node tools/lamp_strength.js --light "#0F62FE 0.2, #8A3FFC 0.15, off" --dark "#0F62FE 0.24, #8A3FFC 0.2, off"`).',
+    '',
+    '`tools/palette_lamps.js` prints the plain lamps\' pair for a page with a palette (DECISIONS 110). Run it with Node (`node tools/palette_lamps.js --palette "#c1121f, #f4a261, #2a9d8f"`); the tuning panel runs the same code.',
     '',
     `The background engine is optional and is in \`tools/field.js\`, \`tools/field.css\` and \`tools/fields/\` (${engineLooks}). A page loads them as The page, above, shows. Without them the plain lamps light the page.`,
     '',

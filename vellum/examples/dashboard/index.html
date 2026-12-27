@@ -373,18 +373,25 @@
 </div>
 
 <script>
-function applyAppTheme(next) {
+function paintToggle() {
+  const next = document.documentElement.getAttribute('data-theme');
   const icon = document.getElementById('appThemeIcon');
   const btn = document.getElementById('appThemeBtn');
   btn.setAttribute('aria-label', next === 'dark' ? 'Switch to light mode' : 'Switch to dark mode');
   btn.setAttribute('aria-pressed', String(next === 'dark'));
   if (next === 'dark') {
-    document.documentElement.setAttribute('data-theme', 'dark');
     icon.innerHTML = `<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>`;
   } else {
-    document.documentElement.removeAttribute('data-theme');
     icon.innerHTML = `<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>`;
   }
+}
+/* The button shows the page's real mode, whoever sets it: this script, or the website frame around the page. */
+new MutationObserver(paintToggle).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+function applyAppTheme(next) {
+  if (next === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+  else document.documentElement.removeAttribute('data-theme');
+  paintToggle();
 }
 
 function toggleAppTheme() {
@@ -395,7 +402,9 @@ function toggleAppTheme() {
 
 let savedAppTheme = null;
 try { savedAppTheme = localStorage.getItem('site_theme'); } catch (e) {}
-applyAppTheme(savedAppTheme || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+/* A theme already on <html> when this runs was set by a host, such as the Claude design page's Light/Dark menu: it wins over the saved and the system setting. */
+const hostTheme = document.documentElement.getAttribute('data-theme');
+applyAppTheme(hostTheme === 'light' || hostTheme === 'dark' ? hostTheme : savedAppTheme || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
 </script>
 <script src="../../field.js"></script>
 <script src="../../fields/drift.js"></script>

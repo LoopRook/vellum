@@ -1,6 +1,6 @@
 ---
 name: "Vellum — Visual Grammar"
-version: "1.0.0-RC14"
+version: "1.0.0-RC15"
 description: "The constant-vs-variable line. What every Vellum artifact must obey, and what each project is free to choose."
 author: "Jonathan Hockaday"
 license: "MPL-2.0"
@@ -42,7 +42,7 @@ always that a §2 constant was stated too vaguely here — not that another exam
 
 ## 2. The Constants
 
-Thirteen rules. All of them are load-bearing.
+Fourteen rules. All of them are load-bearing.
 
 ### 2.1 Type carries the hierarchy — never colour
 
@@ -588,6 +588,36 @@ JavaScript runtime (DECISIONS 021). It does not demand
 the token in place of the number; it demands that the number be one the system
 defines.
 
+### 2.14 Layout holds still
+
+What the reader does changes what is shown, never where things are. Six points, kept by the
+owner on 2026-12-11 (`DECISIONS.md` 102):
+
+1. **A row of cards lines up.** Cards in a row are the same height, and everything below the
+   text (a divider, a details line, a price, a button) sits at the same height on each, however
+   long the name or the text. Push that part to the bottom of the card (a column with the
+   footer at `margin-top: auto`, or a subgrid).
+2. **Nothing jumps when the reader chooses.** Picking a tab, a product or a filter changes what
+   is inside a panel, not the panel's size or the place of the controls around it. Give the
+   panel the height of its longest content (a `min-height`, or every state stacked in one grid
+   cell).
+3. **A changing label or number keeps its width.** A button whose words change (Add, then
+   Added) is as wide as its longest label; a number that counts or updates uses even-width
+   digits (`font-variant-numeric: tabular-nums`), so the words beside it stay put.
+4. **Pictures hold their space before they load.** Every image, video or embed has its size or
+   `aspect-ratio` set, so the text under it does not drop when it arrives.
+5. **Anything fixed to the screen leaves room.** A header, a corner button or a bar that stays
+   on screen never covers a control or text the reader needs, at any width and at the end of
+   the page. Leave room for it (`scroll-padding-top` under a fixed header, space at the end
+   of the page under a bottom bar).
+6. **Opening a menu or a dialog does not shift the page.** A menu sits on top of the page; it
+   does not push what is below it down. A dialog that stops the page scrolling keeps the scroll
+   bar's space (`scrollbar-gutter: stable` on `<html>` while it is open), so the page does not
+   slide sideways.
+
+Vellum's own lift on hover (§2.4) moves nothing else: it is a `transform`, which does not
+change the layout.
+
 ---
 
 ## 3. The Variables
@@ -724,7 +754,10 @@ A lamp names its colour; it is never a literal. The build fails a lamp with a li
 colour, or with a colour from outside the palette: a status colour, a step the page does not
 declare, or a brand colour the site does not declare. That last one covers a lamp a site
 leaves on the system default, which would light it with Vellum's own colour
-(`DECISIONS.md` 046).
+(`DECISIONS.md` 046). The engine now fills such a lamp from the site's own colours (118), but
+only once it has loaded: with scripts off the plain lamps are still Vellum's, so the rule stays.
+
+**The one exception is a palette's pair.** A page that names a palette (`data-field-palette`) carries the plain lamps `palette_lamps.js` prints: one pair of rules marked `--lamp-set: palette`, the palette fitted to each mode, as hex, at opacity 0.5 or more unless lowered to stay inside the lightness window, and 0 for unlit lamps. One palette serves both modes. Under the marker the palette rule and the opacity ceiling are not asked; check 4ak works the pair out again from the palette instead. It holds each lamp's colour (as hex, or a `var()` the page declares that gives the same colour) and opacity exactly, and `--lamp-strength` to within 0.05; on a page that moves or scales its lamps, a strength further off than that is a note, not a failure (`DECISIONS.md` 110).
 
 Warm lamps, cool lamps, monochrome lamps: all valid. What is fixed is that there are one to
 five per mode, that they sit behind everything, and that their opacity stays **within
@@ -760,20 +793,21 @@ an ultrawide, and fails one whose worst point leaves the window, naming where. A
 at an allowed opacity can still leave it: the Field Notes example's magenta at 0.28 reached
 L\* 86.9, and now runs at 0.24. The window counts no lamps. One, two, three or five, it is the same
 window, and it is what lets grey text and control edges be solved once for every palette
-(§2.6, `DECISIONS.md` 076).
+(§2.6, `DECISIONS.md` 076). The window holds at a colour's own strength of 1 and below. Above 1 a colour goes deeper, by the owner's ruling, and may leave it; the tuning panel then says when grey text on the canvas falls under 4.5:1 (`DECISIONS.md` 107, 108).
 
 **Distribution and count are per-mode, and each falls off.** In light mode Vellum lights
 three: lamp A is 55vw at the top-left, B is 50vw top-right, C is 45vw mid-centre, each
 smaller and softer than the last. Lamps D and E (45vw, the size and softness of C) are
-there to be lit and are off in Vellum's own theme: D sits bottom-left and E bottom-right in
-light, and in dark D top-right and E bottom-left, the positions the owner approved
-(`DECISIONS.md` 079). Softness is how far the light spreads past the lamp's
+there to be lit and are off in Vellum's own theme: D sits bottom-left and E bottom-right. Softness is how far the light spreads past the lamp's
 edge as it fades, in proportion to the lamp's size; it is baked into the generated stops and
-holds at every window width (`DECISIONS.md` 064). In dark mode the lamps are the only light
-source rather than ambience, so they take their own arrangement — diagonally opposed,
-and two is what Vellum lights. Dark also sets its own `--lamp-scale` and softness, close to light's;
-both are on `semantic.lamp`.
-See `DECISIONS.md` 008.
+holds at every window width (`DECISIONS.md` 064). **Every lamp sits in the same place in both modes,** so
+the glow stays where it is when a reader switches (`DECISIONS.md` 097, replacing the diagonal
+arrangement of 011). Dark mode lights two. It sets its own `--lamp-scale` and softness, close to
+light's; both are on `semantic.lamp`.
+
+**In dark, light the lamps with full colours.** A pale step or a grey that reads as a soft tint on
+the light canvas turns to grey-brown haze when it is this faint on the dark one. Use the brand
+colour itself, or a middle step (`DECISIONS.md` 097).
 
 **The plain lamps follow the engine's strength.** The background engine draws the mode a page
 was not built in at a strength it works out for that page, so that it looks about as
@@ -789,10 +823,9 @@ Vellum's own lamps only. A page sets its own, for both modes, when it:
   so a change to either moves the number);
 - sets `data-field-strength`, for either mode;
 - is built in dark (`data-field-built-in="dark"`), where light is the mode that follows;
-- or draws a palette look such as Flow, which follows its palette and not the lamps: there the
-  plain lamps keep a number of their own, 1 to keep them as written.
+- or draws a palette look such as Flow on its own colours: there the plain lamps keep a number of their own, 1 to keep them as written. A page with a palette takes the number from its pair.
 
-`lamp_strength.js` prints the number for a set of lamps. Check 4aj works it out for every page
+`lamp_strength.js` prints the number for a set of lamps; `palette_lamps.js` prints the pair, number included, for a palette. Check 4aj works it out for every page
 in the repository that lights its own lamps, and fails one more than 0.05 off, naming the value.
 
 ### 3.6 Header variant
@@ -947,7 +980,7 @@ against the theme it derives from the marker. An added status still names its ow
 
 ## 4. The audit
 
-Ten pass/fail questions. Use these to check a human's work or an AI's. **Any single failure
+Eleven pass/fail questions. Use these to check a human's work or an AI's. **Any single failure
 means the artifact is off-brand**, however good it looks.
 
 1. **Type** — Are headlines Geist 800–900 on a display tracking role, and is every mechanical
@@ -978,6 +1011,9 @@ means the artifact is off-brand**, however good it looks.
 10. **Not a template** — Is the layout driven by *this* project's content rather than copied
     from a Vellum example? A page that reproduces the demo's section order without needing
     it has passed the style check and failed the system.
+11. **Layout holds still** — Do the cards in a row line up below their text, and does nothing
+    move when the reader picks, presses, opens a menu or a dialog, or waits for a picture
+    (§2.14)? Is nothing the reader needs hidden under a fixed bar or button?
 
 ---
 
@@ -989,6 +1025,7 @@ Situations where the rules appear to conflict, resolved.
 | :--- | :--- |
 | The brand colour is a strong hue and the client wants it on the CTA | It goes in the palette, where it lights the lamps (§3.5), and the accent takes it for small marks (§3.3). It fills the page's one main button, `.btn-cta`, in colours solved for contrast (§2.5). Every other button stays ink, which is what keeps every Vellum site legible as one family. |
 | A data visualisation needs many colours | Charts may use the tonal ramps freely — a chart series is data, not chrome. The surrounding UI still obeys §2.5. |
+| A page frames other pages (the website frame, a viewer of examples) | The frame lights no lamps of its own, though its sidebar is a sheet: the page shown inside is the only colour on screen, so the frame does not tint or compete with it (`DECISIONS.md` 103). |
 | A page uses no sheets at all | Fine. Sheets are available, not mandatory. With no sheets the lamps may go too — §2.3's lamp requirement applies only where sheets are used. |
 | A dense application needs smaller text | `--type-micro` is the floor. Below it, reduce the amount of content rather than the type size. One exception, and only one: the console family's compact controls (`.btn-control`, `.btn-chip`, `.btn-stepper`, `.btn-status-toggle` and a console group's `.label`) may go down to 9.5px inside a `max-width` block of 420px or less, because a control label is scanned, not read. Pills and every other label hold the floor. Check 4v enforces both (`DECISIONS.md` 026). |
 | The medium cannot render backdrop blur (email, print, older clients) | Fall back to opaque surfaces with a 1px border and keep the type hierarchy exactly. §2.11's logic applies to any blur-incapable medium. |

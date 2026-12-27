@@ -171,7 +171,7 @@
     },
     {
       "name": "Store",
-      "description": "A worked storefront in a teal brand, for reference: a persistent header, a filter toolbar, a product grid, a specification table, and an added status (Backordered) beside the core ones.",
+      "description": "A worked storefront in a teal brand, for reference: a price list rather than a grid of cards, with one featured product on a sheet, products as rows on hairlines, a specification table, and an added status (Backordered) beside the core ones.",
       "folder": "examples/store",
       "entryPath": "examples/store/index.html"
     }
@@ -675,6 +675,36 @@
     },
     {
       "name": "--lamp-strength",
+      "value": "1",
+      "kind": "number",
+      "definedIn": "styles.css"
+    },
+    {
+      "name": "--lamp-a-strength",
+      "value": "1",
+      "kind": "number",
+      "definedIn": "styles.css"
+    },
+    {
+      "name": "--lamp-b-strength",
+      "value": "1",
+      "kind": "number",
+      "definedIn": "styles.css"
+    },
+    {
+      "name": "--lamp-c-strength",
+      "value": "1",
+      "kind": "number",
+      "definedIn": "styles.css"
+    },
+    {
+      "name": "--lamp-d-strength",
+      "value": "1",
+      "kind": "number",
+      "definedIn": "styles.css"
+    },
+    {
+      "name": "--lamp-e-strength",
       "value": "1",
       "kind": "number",
       "definedIn": "styles.css"

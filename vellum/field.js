@@ -26,6 +26,9 @@
     // tintMix: 'keep' holds each sheet's luminance where sRGB allows; 'plain' is the first prototype's mix.
     sheetTint: 0, tintMix: 'keep',
   };
+  // Words a look's option may not be called: names the engine's shader prelude and GLSL use, and, last, the names of a second clock (DECISIONS 106):
+  // a look's motion comes only from t, which the one speed dial drives, so no look declares a rate of its own. (`speed` is refused already, as a common
+  // option. A look that multiplies t by some other option cannot be detected here; the guide and the review cover it.)
   const reservedOptions = new Set(`
     lampPos lampRad lampOn lampOnMore darkMode redistribute px style options hash noise rot fbm smin aaStep main
     GL_ES GL_FRAGMENT_PRECISION_HIGH
@@ -43,6 +46,7 @@
     cross normalize faceforward reflect refract matrixCompMult lessThan lessThanEqual
     greaterThan greaterThanEqual equal notEqual any all not texture2D texture2DProj
     texture2DLod texture2DProjLod textureCube textureCubeLod dFdx dFdy fwidth
+    pace tempo rate velocity
   `.trim().split(/\s+/));
   const lamps = [
     // Shipped 064 CSS: base radius in vw, horizontal pin, [reach, peak] by mode.
@@ -67,13 +71,14 @@
 
   // ---- Page attributes ----
   // Every setting a page can make is also an attribute of the .light-table: data-field-<name>, the name in kebab case (canvasShare is
-  // data-field-canvas-share). A style's own options use the same scheme (Flow's pace is data-field-pace). Strength, canvas share and
+  // data-field-canvas-share). A style's own options use the same scheme (Flow's swirl is data-field-swirl). Strength, canvas share and
   // sheet tint also take -light and -dark forms; the plain form sets both modes and the mode's own form wins over it.
   const kebab = name => name.replace(/[A-Z]/g, letter => '-' + letter.toLowerCase());
   const attributeOf = name => 'data-field-' + kebab(name);
   const perModeNames = ['strength', 'canvasShare', 'sheetTint'];
   // data-field-built-in (DECISIONS 093): the mode the page was built in, which the other mode follows. Reserved, so no look's option takes it.
-  const reservedAttributes = new Set(['data-field-motion', 'data-field-palette', 'data-field-speed', 'data-field-built-in',
+  // data-field-pause-button (DECISIONS 099): the page offers the "Pause background" button. Without it there is no button.
+  const reservedAttributes = new Set(['data-field-motion', 'data-field-palette', 'data-field-speed', 'data-field-built-in', 'data-field-pause-button',
     ...perModeNames.flatMap(name => [attributeOf(name), attributeOf(name) + '-light', attributeOf(name) + '-dark'])]);
   // A value that may differ by mode: one value sets both modes, { light, dark } sets each. A side that is missing or invalid is
   // undefined: it has no value from the page, so the next source (the attribute, then the default) decides.
@@ -89,6 +94,8 @@
   const modeParsers = { strength: parseStrength, canvasShare: parseShare, sheetTint: parseTint };
   const attrModeParsers = { ...modeParsers, sheetTint: value => value === '' ? sheetTintOn : parseTint(value) };
 
+  /* FITCOPY:START (build.js copies the lines from here to FITCOPY:END, verbatim, into field_fit.js, the engine's fit for node: change it
+     here, then run the build.) */
   // ---- Palette colour maths (palette styles only; lamp styles never reach this) ----
   // Colours are arrays of three sRGB channels from 0 to 1. Hue and chroma are OKLab's; the lightness
   // window is CIE L* (the lamp window of DECISIONS 076): no point of the background darker than
@@ -254,6 +261,155 @@
     }
     return entries.filter(Boolean);
   }
+  // What the fit needs from a mode's canvas: the chroma cap of that mode and the canvas's lightness. One place, for a palette look's stops, for
+  // the lamps a palette lights in a lamp look, and for the node tool that mirrors those lamps in CSS (palette_lamps.js, S8).
+  const fitContextFor = (ground, dark) => ({ cap: vellumCap[dark ? 'dark' : 'light'], canvasL: lightnessOf(luminanceOf(ground.map(toLinear))) });
+  // The peaks of the first `lit` fitted colours as lamps (S7, S8; not lampPeaks, the scene reader below): lamp k is the canvas moved toward fitted colour k by the same per-channel
+  // blend the page's lamps use (max in dark, min in light), so a fitted channel on the wrong side of the canvas is clipped to the canvas.
+  // Per lamp: delta (the peak minus the canvas, three channels), clipped (the blend cut a channel) and drawn (the peak as the engine draws it
+  // at strength 1: through the window guard, which lifts a clipped light peak that fell under the window; the identity with fit off, in dark
+  // where no library peak reaches it, and whenever the peak is already inside).
+  function paletteLampPeaks(fitted, ground, dark, lit, fit = 1) {
+    const blend = dark ? Math.max : Math.min;
+    const guard = guardFor(dark, fit, ground);
+    const lamps = [];
+    for (let k = 0; k < lit; k++) {
+      let cut = false;
+      const delta = ground.map((g, c) => {
+        const want = fitted[k][c] - g;
+        const have = blend(want, 0);
+        if (Math.abs(have - want) > 1e-9) cut = true;
+        return have;
+      });
+      const peak = ground.map((g, c) => clamp(g + delta[c], 0, 1));
+      lamps.push({ delta, clipped: cut, peak, drawn: guardSrgb(peak, guard) });
+    }
+    return lamps;
+  }
+  // ---- A site's own background colours, by default (DECISIONS 118, 119) ----
+  // A page that sets brand colours but not its background colours (the lamps) gets them from its own: Vellum's never fill in. This section works out
+  // which colour goes where and how far the first is turned down; fillFromBrand, further down, reads the page and writes the answer.
+  // BRAND_FILL: 'add'    a site with one colour also gets its two close colours (the owner, 2026-12-24, who may change it later);
+  //             'repeat' the site's colours are repeated instead (what the leads recommended).
+  const BRAND_FILL = 'add';
+  /* GENERATED:BRANDFILL:START (build.js, from the brand colours and lamps in tokens.json: DECISIONS 118, 119. Do not edit.) */
+  const vellumBrand = ['#38bdf8', '#a855f7', '#34d399', '#06b6d4', '#9333ea'];
+  const brandFill = {
+    // Per mode: lamp, the brand colour it takes, its opacity.
+    slots: { light: [['a', 1, 0.45], ['b', 2, 0.25], ['c', 3, 0.2], ['d', 4, 0], ['e', 5, 0]],
+      dark: [['a', 4, 0.26], ['b', 5, 0.2275], ['c', 3, 0], ['d', 1, 0], ['e', 2, 0]] },
+    viewports: [[375, 812], [768, 1024], [1280, 800], [1440, 900], [1512, 950], [1920, 1080], [2560, 1440], [3440, 1440], [1024, 1366]],
+    scale: 1,
+    lamps: {
+      a: { half: 27.5, top: -0.1, left: -0.15, right: null, reach: 1.57419,
+        w: [0.62115, 0.61669, 0.60347, 0.58194, 0.55303, 0.51779, 0.47739, 0.43317, 0.38655, 0.33889, 0.29156, 0.24581, 0.20277, 0.16338, 0.1284, 0.09823, 0.07301, 0.05263, 0.03674, 0.02476, 0.01606, 0.01, 0.00595, 0.00335, 0] },
+      b: { half: 25, top: 0.05, left: null, right: -0.1, reach: 1.68966,
+        w: [0.54926, 0.54515, 0.53299, 0.5132, 0.48655, 0.4541, 0.41705, 0.37673, 0.3345, 0.29172, 0.24971, 0.20959, 0.17232, 0.13863, 0.10902, 0.08371, 0.06267, 0.04568, 0.03237, 0.02227, 0.01485, 0.00957, 0.00592, 0.0035, 0] },
+      c: { half: 22.5, top: 0.45, left: 0.25, right: null, reach: 1.90775,
+        w: [0.43563, 0.43219, 0.42202, 0.40555, 0.38351, 0.35679, 0.32647, 0.29374, 0.25977, 0.22573, 0.19264, 0.16138, 0.13264, 0.10689, 0.08441, 0.06527, 0.04938, 0.03651, 0.02635, 0.01854, 0.01269, 0.00843, 0.00542, 0.00334, 0] },
+      d: { half: 22.5, top: 0.62, left: -0.1, right: null, reach: 1.90775,
+        w: [0.43563, 0.43219, 0.42202, 0.40555, 0.38351, 0.35679, 0.32647, 0.29374, 0.25977, 0.22573, 0.19264, 0.16138, 0.13264, 0.10689, 0.08441, 0.06527, 0.04938, 0.03651, 0.02635, 0.01854, 0.01269, 0.00843, 0.00542, 0.00334, 0] },
+      e: { half: 22.5, top: 0.66, left: null, right: -0.08, reach: 1.90775,
+        w: [0.43563, 0.43219, 0.42202, 0.40555, 0.38351, 0.35679, 0.32647, 0.29374, 0.25977, 0.22573, 0.19264, 0.16138, 0.13264, 0.10689, 0.08441, 0.06527, 0.04938, 0.03651, 0.02635, 0.01854, 0.01269, 0.00843, 0.00542, 0.00334, 0] },
+    },
+  };
+  /* GENERATED:BRANDFILL:END */
+  // The close colours: the tuning panel's "with neighbours" recipe and derive_ramp.js's neighboursOf, 25 degrees of OKLab hue either way with the
+  // lightness kept and as much of the chroma as sRGB holds. Null for a grey, which has no hue to turn (chroma under 0.02).
+  function closeColours(rgb) {
+    const [L, a, b] = labOfSrgb(rgb), C = Math.hypot(a, b);
+    if (C < 0.02) return null;
+    const hue = ((Math.atan2(b, a) * 180) / Math.PI + 360) % 360;
+    const warmer = ((60 - hue + 540) % 360) - 180 >= 0 ? 1 : -1;
+    const inside = lin => lin.every(v => v >= -0.0005 && v <= 1.0005);
+    return [-25, 25].map(by => {
+      const angle = (hue + by * warmer) * Math.PI / 180;
+      const at = chroma => linearOfLab([L, chroma * Math.cos(angle), chroma * Math.sin(angle)]);
+      let chroma = C;
+      if (!inside(at(C))) {
+        let lo = 0, hi = C;
+        for (let i = 0; i < 30; i++) { const mid = (lo + hi) / 2; if (inside(at(mid))) lo = mid; else hi = mid; }
+        chroma = lo;
+      }
+      return at(chroma).map(v => fromLinear(clamp(v, 0, 1)));
+    });
+  }
+  // Which colour each lamp takes in a mode. `own` is what the site set: { 1: '#rrggbb', 3: ... }, by brand number. A lamp whose own brand colour the site
+  // set keeps it; the others take the site's colours in order, first those not showing yet, then from the start again. Lit lamps are served first.
+  // Returns { a: '#rrggbb', ... } for all five, or null when the site set none.
+  function brandLamps(own, dark, how = BRAND_FILL) {
+    const given = [...new Set([1, 2, 3, 4, 5].map(n => own[n]).filter(Boolean))];
+    if (!given.length) return null;
+    const close = how === 'add' && given.length === 1 ? closeColours(parseHex(given[0])) : null;
+    const pool = close ? [given[0], ...close.map(hexOf)] : given;
+    const slots = brandFill.slots[dark ? 'dark' : 'light'];
+    const out = {};
+    for (const lit of [true, false]) {
+      const group = slots.filter(([, , opacity]) => (opacity > 0) === lit);
+      for (const [n, brand] of group) if (own[brand]) out[n] = own[brand];
+      const shown = group.map(([n]) => out[n]);
+      const waiting = pool.filter(colour => !shown.includes(colour));
+      let turn = 0;
+      for (const [n] of group) out[n] ??= waiting.shift() ?? pool[turn++ % pool.length];
+    }
+    return out;
+  }
+  // The darkest point (L*) of a set of light lamps, [{ n, rgb, opacity, place }], over the canvas: the plain lamps' own geometry, at build.js's nine window
+  // shapes. `place` is where the page moved the lamp (lampPlaces), if it did. A coarser search than build.js's (a 24 x 16 grid, every centre and the lines between them), so a page can afford it; the validator
+  // holds it to the full one.
+  function darkestLight(lampSet, canvas) {
+    const lit = lampSet.filter(l => l.opacity > 0);
+    let least = luminanceOf(canvas.map(toLinear));
+    for (const [v, [W, H]] of brandFill.viewports.entries()) {
+      const at = lit.map(l => {
+        const g = brandFill.lamps[l.n], half = g.half * (l.place?.scale ?? brandFill.scale) * W / 100, moved = l.place?.at[v];
+        const side = moved ? moved.side : (g.left ?? g.right) * W;
+        return { l, w: g.w, x: g.left === null ? W - side - half : side + half, y: (moved ? moved.top : g.top * H) + half, reach: half * g.reach };
+      });
+      const point = (x, y) => {
+        const c = canvas.slice();
+        for (const { l, w, x: cx, y: cy, reach } of at) {
+          const f = Math.hypot(x - cx, y - cy) / reach * (w.length - 1);
+          if (f >= w.length - 1) continue;
+          const i = Math.floor(f), weight = (w[i] + (f - i) * (w[i + 1] - w[i])) * l.opacity;
+          for (let k = 0; k < 3; k++) c[k] = Math.min(c[k], canvas[k] + weight * (l.rgb[k] - canvas[k]));
+        }
+        least = Math.min(least, luminanceOf(c.map(toLinear)));
+      };
+      for (let i = 0; i <= 24; i++) for (let j = 0; j <= 16; j++) point(W * i / 24, H * j / 16);
+      at.forEach((p, i) => at.slice(i).forEach(q => {
+        for (let t = 0; t <= 8; t++) point(clamp(p.x + (q.x - p.x) * t / 8, 0, W), clamp(p.y + (q.y - p.y) * t / 8, 0, H));
+      }));
+    }
+    return lightnessOf(least);
+  }
+  // How far the lamps a site did not set are turned down in light so grey text stays readable (DECISIONS 119). Vellum's grey text is solved to 5 to 1 as
+  // long as no point of the background is darker than L* 88 (076). easeMargin is the builder's: the drawn picture is rounded to 8 bits and comes out a
+  // hair darker than the arithmetic. Only lit lamps marked `ours` move. First lamp A alone, to easeFloor (0.2, the leads' number, the guide's starting
+  // page's); if that is not enough, every lit lamp of ours together, in step (the owner, 2026-12-25): A, B and C as shipped, D and E too if the system
+  // lights them, and only the rest when the page set A itself. Where the page's own lamps are too dark by themselves, nothing of ours can put that right,
+  // so ours are judged without them. Returns the new opacity of each lamp that moved, { a, b, c }, or null when none has to.
+  const easeMargin = 0.3, easeFloor = 0.2;
+  function easeLamps(lampSet, canvas) {
+    const limit = windowLight + easeMargin, moves = l => l.ours && l.opacity > 0;
+    const holds = list => darkestLight(list, canvas) >= limit;
+    if (!lampSet.some(moves) || lightnessOf(luminanceOf(canvas.map(toLinear))) <= limit || holds(lampSet)) return null;
+    if (!holds(lampSet.filter(l => !moves(l)))) return easeLamps(lampSet.filter(moves), canvas);
+    const inside = opacityOf => holds(lampSet.map(l => ({ ...l, opacity: opacityOf(l) })));
+    // The most, in thousandths of `top`, that still holds. Paler is never darker, so halving finds it.
+    const most = (top, opacityOf) => {
+      let lo = 0, hi = Math.round(top * 1000);
+      while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (inside(l => opacityOf(l, mid / 1000))) lo = mid; else hi = mid; }
+      return lo / 1000;
+    };
+    const first = lampSet.find(l => l.n === 'a' && moves(l)), floor = first && Math.min(easeFloor, first.opacity);
+    const alone = value => l => l === first ? value : l.opacity;
+    if (first && inside(alone(floor))) return { a: most(first.opacity, (l, value) => alone(value)(l)) };
+    const together = (l, share) => moves(l) ? Math.floor((l === first ? floor : l.opacity) * share * 1000) / 1000 : l.opacity;
+    const share = most(1, together);
+    return Object.fromEntries(lampSet.filter(moves).map(l => [l.n, together(l, share)]));
+  }
+  /* FITCOPY:END */
   // Two to ten valid colours, as an array of sRGB triples; otherwise null. The value is an array or a comma list. An entry is any CSS
   // colour: a hex is read here, anything else (rgb(), hsl(), oklch(), a name, var(--token)) is resolved by the browser, in `owner`'s
   // context (an element; the page's body if none). A colour with no opacity at all is not a colour for a background.
@@ -319,9 +475,13 @@
   //   M_dark / eye the same way below 1; when light at 1 falls short it is drawn at 2, and if that passes the target once more at the
   //   first straight-line estimate, then one more step between the two points around the target (at most two draws above 1), so light may go
   //   to the dial's top. A lamp look is measured in a fixed 1440 x 900 frame (see readTokens), so a resize measures nothing.
-  //   The three numbers live here, once, for every look. A look may set `auto: { eye, floor, ceiling }` to differ, or `auto: false` to keep
+  //   The three numbers live here, once, for every look; a lamp look takes autoLampEye, below, in place of eye. A look may set `auto: { eye, floor, ceiling }` to differ, or `auto: false` to keep
   //   fixed numbers (see register).
   const autoRule = { eye: 0.32, floor: 0.3, ceiling: 1 };
+  // Lamp looks (Drift) have their own eye (DECISIONS 097). Dark's lamps used to sit in the corners with much of their glow off the screen; since
+  // they sit where light's do, the same lamps measure about 1.7 times as much, and 0.32 turned dark down by that much. 0.54 gives 549 library
+  // palettes the strength they had before the move, and in a blind test on twelve palettes the owner chose it 8 times of the 9 decided.
+  const autoLampEye = 0.54;
   // Designed in dark first: deeper colours in light (owner, 2026-12-10). On a dark-built page with a supplied palette, if light at
   // strength 2 with the normal fit (range-soft) reaches less than this share of the dark target, light is refitted with soft and its
   // automatic strength is worked out again. 0.75 is the lead's number (navy 0.44, purples 0.36, mixed 0.54; teal 0.96, emerald 0.97).
@@ -355,6 +515,26 @@
     return typeof set === 'number' && set > 0 ? set : defaultMeasureBudget;
   };
   const byteLinear = new Float64Array(256).map((v, i) => toLinear(i / 255));
+  // WCAG 2 contrast of the muted grey text against one drawn pixel; the text colour is composited over the pixel when it carries alpha
+  // (the system's tokens are opaque). `leastGreyContrast` returns the lowest ratio over every pixel of a measuring read.
+  const greyLimit = 4.5;
+  const luminanceOfBytes = (r, g, b) => byteLinear[r] * 0.2126 + byteLinear[g] * 0.7152 + byteLinear[b] * 0.0722;
+  const leastGreyContrast = (bytes, text) => {
+    const channels = text.rgb.map(channel => channel * 255);
+    const alpha = text.opacity;
+    const solid = alpha >= 1;
+    const over = (index, value) => (solid ? value : alpha * value + (1 - alpha) * bytes[index]);
+    const textLuminance = i => luminanceOfBytes(Math.round(over(i, channels[0])), Math.round(over(i + 1, channels[1])), Math.round(over(i + 2, channels[2])));
+    const fixed = solid ? luminanceOfBytes(Math.round(channels[0]), Math.round(channels[1]), Math.round(channels[2])) : null;
+    let lowest = Infinity;
+    for (let i = 0; i < bytes.length; i += 4) {
+      const front = fixed ?? textLuminance(i);
+      const back = luminanceOfBytes(bytes[i], bytes[i + 1], bytes[i + 2]);
+      const ratio = (Math.max(front, back) + 0.05) / (Math.min(front, back) + 0.05);
+      if (ratio < lowest) lowest = ratio;
+    }
+    return lowest;
+  };
   // The mean OKLab (a, b) distance from `ground` (sRGB, 0 to 1) over the pixels of RGBA bytes, where each pixel is first moved `mix` of the
   // way from the ground toward what was read (mix 1: as read) and held to bytes, as the shader would have drawn it at that strength.
   function colourDistance(bytes, ground, mix = 1) {
@@ -581,9 +761,10 @@
     uniform float fieldShare[11];
     // Which orbit each stop follows (its original place in the palette: 0 for the canvas, i + 1 for supplied colour i).
     uniform float fieldOrbit[11];
-    // The window guard: x is the luminance limit, y the direction (0 off, 1 lower pixels above it, -1 lift pixels below it).
-    uniform vec3 fieldGuard;
     #endif
+    // The window guard: x is the luminance limit, y the direction (0 off, 1 lower pixels above it, -1 lift pixels below it).
+    // Palette styles always use it; a lamp look uses it only when its lamps are lit from a palette (y is 0 otherwise).
+    uniform vec3 fieldGuard;
 
     float hash(vec2 p) {
       vec3 q = fract(vec3(p.x, p.y, p.x) * vec3(0.1031, 0.1030, 0.0973));
@@ -715,7 +896,6 @@
       if (lo <= 1.0) return srgb;
       return fieldFromLinear(fieldVividTry(lab, lo, y0));
     }
-    #ifdef FIELD_PALETTE
     // The lightness window as a guarantee, per pixel and closed form (no loop). Dark mode: a pixel whose WCAG luminance
     // Y is above the limit has its linear colour scaled by limit / Y, which keeps its chromaticity. Light mode: a pixel
     // below the limit is mixed toward white by (limit - Y) / (1 - Y), which lands exactly on the limit. A pixel inside
@@ -738,7 +918,6 @@
       }
       return fieldFromLinear(c);
     }
-    #endif
     #endif
 
     #ifdef FIELD_PALETTE
@@ -806,6 +985,11 @@
       // Strength to 1 is depth (bit-identical to before); from 1 to 2 depth stays at 1 and colour rises.
       vec3 base = clamp(fieldGround + min(strength, 1.0) * delta / max(total, 1.0), 0.0, 1.0);
       #endif
+      #if defined(GL_FRAGMENT_PRECISION_HIGH) && !defined(FIELD_NO_VIVID)
+      // Lamps lit from a palette hold the lightness window as a palette look does (the guard's y is 0, so this is the identity, for
+      // every page without a palette and when a colour's strength is above 1). The same limit run as the palette look's post-mix guard.
+      base = fieldGuardTo(base, mix(fieldGuard.z, fieldGuard.x, min(strength, 1.0)));
+      #endif
       #endif
       #if defined(GL_FRAGMENT_PRECISION_HIGH) && !defined(FIELD_NO_VIVID)
       if (strength > 1.0) base = fieldVivid(base, strength - 1.0);
@@ -868,7 +1052,7 @@
         || typeof glsl !== 'string' || !validDefault(strength.light) || !validDefault(strength.dark) || !validAuto) {
       throw new Error('Invalid or duplicate Vellum Field style: ' + name);
     }
-    const auto = declaredAuto === false ? false : { ...autoRule, ...declaredAuto };
+    const auto = declaredAuto === false ? false : { ...autoRule, ...(kind === 'lamp' ? { eye: autoLampEye } : {}), ...declaredAuto };
     for (const [key, spec] of Object.entries(options)) {
       if (!/^[a-zA-Z][a-zA-Z0-9_]*$/.test(key) || key.startsWith('field')
           || key.startsWith('gl_') || key.startsWith('webgl_') || key.includes('__')
@@ -1015,6 +1199,9 @@
         gl.uniform1fv(uniforms['fieldShare[0]'], scene.palette.shares);
         gl.uniform1fv(uniforms['fieldOrbit[0]'], scene.palette.orbits);
         gl.uniform1f(uniforms.fieldCount, scene.palette.count);
+      } else {
+        // A lamp look: the window guard is on only for lamps lit from a palette (scene.guard); otherwise off (y 0), as before.
+        gl.uniform3fv(uniforms.fieldGuard, scene.guard ?? noGuard);
       }
     }
     function configure(width, height, aspect, scene, config, probe, style) {
@@ -1108,10 +1295,19 @@
         const mixed = scene.ground.map((ground, c) => ground + depth * (colour[c] - ground));
         return guardSrgb(mixed, [canvasLimit + (limit - canvasLimit) * depth, direction]);
       });
-      const bounds = scene.ground.map((ground, c) => {
-        if (reach) return [Math.min(...reach.map(colour => colour[c])), Math.max(...reach.map(colour => colour[c]))];
+      // A lamp style lit from a palette also has the window guard (scene.guard: limit, direction, canvas limit), which the shader applies to the
+      // lamps' colour with the limit running from the canvas limit to the window limit; the box of lamp colours is moved by the same guard,
+      // taken at its corners, so a guarded centre pixel is not read as out of range.
+      const box = scene.ground.map((ground, c) => {
         const deltas = [0, ...scene.on.map((lit, k) => scene.delta[3 * k + c])];
         return [ground + depth * Math.min(...deltas), ground + depth * Math.max(...deltas)];
+      });
+      const guard = !reach && scene.guard?.[1] ? [scene.guard[2] + (scene.guard[0] - scene.guard[2]) * depth, scene.guard[1]] : null;
+      const guarded = guard && [0, 1, 2, 3, 4, 5, 6, 7].map(corner => guardSrgb(box.map((range, c) => range[(corner >> c) & 1]), guard));
+      const bounds = scene.ground.map((ground, c) => {
+        if (reach) return [Math.min(...reach.map(colour => colour[c])), Math.max(...reach.map(colour => colour[c]))];
+        if (guarded) return [Math.min(...guarded.map(colour => colour[c])), Math.max(...guarded.map(colour => colour[c]))];
+        return box[c];
       });
       const marker = bounds.map(([low, high]) => low > 1 - high ? 0 : 1);
       gl.enable(gl.SCISSOR_TEST);
@@ -1271,6 +1467,8 @@
       const css = win.getComputedStyle(probe ?? table);
       const dark = probe ? probe.dataset.theme === 'dark' : css.backgroundBlendMode.split(',')[0].trim() === 'lighten';
       const ground = cssColor(pin, 'var(--color-bg-canvas)');
+      // The mode's grey text (--color-text-muted), read beside the canvas, for the grey-text note (DECISIONS 108).
+      const muted = cssColor(pin, 'var(--color-text-muted)');
       const width = table.clientWidth;
       const height = table.clientHeight;
       if (!ground || !width || !height) return null;
@@ -1279,6 +1477,10 @@
       const positions = [];
       const radii = [];
       const delta = [];
+      // Each lamp's own strength, --lamp-<letter>-strength, per mode, 0 to 2 (DECISIONS 104, 107). It scales what is drawn only:
+      // baseDelta (the lamps without it) is what the automatic strength measures, so changing one colour moves that colour and nothing else.
+      const baseDelta = [];
+      const gain = [];
       const on = [];
       const frame = { positions: [], radii: [] };
       const scaleText = css.getPropertyValue('--lamp-scale').trim();
@@ -1310,50 +1512,353 @@
         frame.radii.push(fixed(half * reach / measureFrame.height));
         const withColor = color && color.opacity > 0;
         on.push(withColor ? 1 : 0);
-        delta.push(...(withColor
-          ? color.rgb.map((channel, i) =>
-            blendDelta(channel - ground.rgb[i], 0) * peak * opacity * color.opacity)
-          : [0, 0, 0]));
+        const own = number(parseFloat(css.getPropertyValue(base + '-strength')), 0, 2, 1);
+        gain.push(own);
+        const lampDelta = withColor
+          ? color.rgb.map((channel, i) => blendDelta(channel - ground.rgb[i], 0) * peak * opacity * color.opacity)
+          : [0, 0, 0];
+        baseDelta.push(...lampDelta);
+        delta.push(...lampDelta.map(value => value * own));
       }
       // The mode's --lamp-strength (DECISIONS 093): what the plain lamps are drawn at, and what a lamp look falls back to when it cannot
       // measure. The engine does not multiply by it. Held to 0 to 1, as the CSS holds it; 1 when the page sets none.
       const lampStrength = number(parseFloat(css.getPropertyValue('--lamp-strength')), 0, 1, 1);
-      return { ground: ground.rgb, positions, radii, delta, on, dark, frame, lampStrength };
+      return { ground: ground.rgb, muted, positions, radii, delta, baseDelta, gain, on, dark, frame, lampStrength };
     } finally {
       box.remove();
       if (!probe) pin.remove();
     }
   }
 
+  // ---- A site's own background colours: reading the page (DECISIONS 118, 119; the arithmetic is above, beside the fit) ----
+  const SLOTS = [1, 2, 3, 4, 5];
+  const brandIn = (style, i) => style.getPropertyValue('--brand-' + i).trim().toLowerCase();
+  // Which of --brand-1..5 the page itself sets (DECISIONS 117). One that differs from Vellum's is the page's. One that equals Vellum's is the page's
+  // only when something other than Vellum's own rule declares it: a site whose real brand colour is #38bdf8 has that brand, not Vellum's five.
+  // The colours are read at the light table, where the look is drawn: it has the root's unless something nearer sets them, such as the body.
+  // Vellum's own rule is the one that declares all five with Vellum's values. The engine writes the same colour in it another way (#38bdf8ff) and
+  // reads the page: if the page's value did not follow, something else sets it, wherever that is (a sheet, another origin's, an inline style).
+  // Where Vellum's rule is not found (its sheet cannot be read, or someone edited it), the rules that can be read are looked at instead, and only one
+  // that gives Vellum's value counts: the page shows that value, so a rule with another one does not apply. A rule with all five may be that edited
+  // block, so its unchanged colours stay Vellum's. In doubt a colour is missed, never one of Vellum's let in.
+  function brandRules(doc) {
+    const window = doc.defaultView, root = doc.documentElement;
+    const found = [root.style];
+    const applies = media => !media || !media.mediaText || window.matchMedia(media.mediaText).matches;
+    // Only what is known to apply is looked into: a matching @media, a true @supports, a layer. Not @container or @scope, which cannot be told cheaply.
+    const holds = rule => (rule.media ? applies(rule.media) : rule instanceof window.CSSSupportsRule ? window.CSS.supports(rule.conditionText) : rule instanceof window.CSSLayerBlockRule);
+    const walk = rules => {
+      for (const rule of rules) {
+        if (rule.styleSheet) read(rule.styleSheet);
+        else if (rule.selectorText !== undefined) { try { if (root.matches(rule.selectorText)) found.push(rule.style); } catch {} }
+        else if (rule.cssRules && holds(rule)) walk(rule.cssRules);
+      }
+    };
+    const read = sheet => { try { if (!sheet.disabled && applies(sheet.media)) walk(sheet.cssRules); } catch {} }; // another origin's sheet cannot be read
+    [...doc.styleSheets, ...(doc.adoptedStyleSheets || [])].forEach(read);
+    return found.filter(style => SLOTS.some(i => brandIn(style, i)));
+  }
+  // The answer is a list, empty when the page is on Vellum's own colours. It is null when that cannot be proved, because Vellum's rule was not found:
+  // then nothing of Vellum's is offered, neither its palettes nor "More...", as the page may be a site whose colour equals Vellum's.
+  function brandSet(table) {
+    const window = table.ownerDocument.defaultView;
+    const computed = window.getComputedStyle(table);
+    const all = brandRules(table.ownerDocument);
+    const vellum = all.filter(style => SLOTS.every(i => brandIn(style, i) === vellumBrand[i - 1]));
+    const others = all.filter(style => !SLOTS.every(i => brandIn(style, i)));
+    // All five at once, so the page's styles are worked out again once and not five times.
+    const was = vellum.flatMap(style => SLOTS.map(i => { const name = '--brand-' + i; return [style, name, vellumBrand[i - 1] + 'ff', style.getPropertyValue(name), style.getPropertyPriority(name)]; }));
+    let follows;
+    try { for (const [style, name, same, , priority] of was) style.setProperty(name, same, priority); follows = SLOTS.map(i => brandIn(computed, i) === vellumBrand[i - 1] + 'ff'); }
+    finally { for (const [style, name, , value, priority] of was) style.setProperty(name, value, priority); }
+    const pageDeclares = i => (vellum.length ? !follows[i - 1] : others.some(style => brandIn(style, i) === vellumBrand[i - 1]));
+    const set = SLOTS.filter(i => { const v = brandIn(computed, i); return v && (v !== vellumBrand[i - 1] || pageDeclares(i)); });
+    return set.length || vellum.length ? set : null;
+  }
+  // Writes what the page left unset: --fill-<mode>-<letter>, the colour of each lamp, and --ease-light-<letter>, the opacity of a lamp that had to be turned
+  // down. styles.css reads them inside its default lamp lines only, so a page's own --lamp-... line wins without being looked for, and the plain CSS lamps
+  // (the backup picture) and the engine always show the same colours. They go on the root, in both modes at once, and before the engine tries to draw, so a
+  // page whose engine cannot run has them too. A page that sets no brand colour gets nothing written. The first light table of a document speaks for it.
+  // The brand colours are read in the mode on screen: a brand colour is the same in both modes (agent-shared.md).
+  const fills = new WeakMap(); // per document: what was written, and what it was worked out from
+  const fillNames = [...'abcde'].flatMap(n => ['--fill-light-' + n, '--fill-dark-' + n]).concat([...'abcde'].map(n => '--ease-light-' + n));
+  const brandsAt = table => { const css = table.ownerDocument.defaultView.getComputedStyle(table); return SLOTS.map(i => brandIn(css, i)).join(); };
+  // Where the page puts its light lamps, for the search of easeLamps: { scale, at: [per window shape: { side, top }] } in px, or null at Vellum's own places.
+  // Each window shape is a hidden box of that size with a pin in it, so any CSS length the page uses is worked out by the browser (vw, by this window's).
+  function lampPlaces(table, css) {
+    const doc = table.ownerDocument, win = doc.defaultView, say = v => css.getPropertyValue(v).trim(), near = (text, v) => /^-?[\d.]+%$/.test(text) && Math.abs(parseFloat(text) / 100 - v) < 1e-6;
+    const names = Object.keys(brandFill.lamps), sideOf = n => (brandFill.lamps[n].left === null ? 'right' : 'left');
+    if (Number(say('--lamp-scale') || 1) === brandFill.scale && names.every(n => near(say('--lamp-' + n + '-top'), brandFill.lamps[n].top) && near(say('--lamp-' + n + '-' + sideOf(n)), brandFill.lamps[n][sideOf(n)]))) return null;
+    const holder = doc.createElement('i');
+    holder.style.cssText = 'position:absolute;left:0;top:0;width:0;height:0;overflow:hidden;visibility:hidden;pointer-events:none';
+    const value = v => say(v) || '0px';
+    const pins = brandFill.viewports.map(([W, H]) => {
+      const box = doc.createElement('i');
+      box.style.cssText = 'position:absolute;left:0;top:0;width:' + W + 'px;height:' + H + 'px';
+      holder.append(box);
+      return names.map(n => {
+        const pin = doc.createElement('i');
+        pin.style.cssText = 'position:absolute;height:0;' + sideOf(n) + ':' + value('--lamp-' + n + '-' + sideOf(n)) + ';top:' + value('--lamp-' + n + '-top') + ';width:calc(100vw * ' + (say('--lamp-scale') || 1) + ')';
+        box.append(pin);
+        return pin;
+      });
+    });
+    table.append(holder);
+    try {
+      const wide = parseFloat(win.getComputedStyle(pins[0][0]).width), hundred = doc.createElement('i');
+      hundred.style.cssText = 'position:absolute;width:100vw';
+      holder.append(hundred);
+      const scale = wide / parseFloat(win.getComputedStyle(hundred).width);
+      return Object.fromEntries(names.map((n, k) => [n, { scale: Number.isFinite(scale) ? scale : brandFill.scale,
+        at: pins.map(row => { const got = win.getComputedStyle(row[k]); return { side: parseFloat(got[sideOf(n)]) || 0, top: parseFloat(got.top) || 0 }; }) }]));
+    } finally { holder.remove(); }
+  }
+  // `again`: a sheet or an element changed, so whose colours these are is asked anew even where every colour reads the same.
+  function fillFromBrand(doc, again = false) {
+    const table = doc.querySelector('.light-table');
+    if (!table) return;
+    const win = doc.defaultView, root = doc.documentElement, last = fills.get(doc), watch = watchBrand(doc, table);
+    // The panel's plain-lamp pair stands in for a palette the engine draws; it is not the page's (readPageTokens leaves it out the same way).
+    const pair = doc.getElementById('vellum-tune-mirror')?.sheet, pairOn = Boolean(pair && !pair.disabled);
+    if (pairOn) pair.disabled = true;
+    // Until something is found to have changed, nothing here touches the page: this runs at every redraw, and a page that watches its nodes or attributes and
+    // redraws on each change would never come to rest.
+    let probe = null;
+    try {
+      const onTable = win.getComputedStyle(table), dark = onTable.backgroundBlendMode.split(',')[0].trim() === 'lighten';
+      const line = (n, what) => css.getPropertyValue('--lamp-' + n + '-' + what).trim();
+      // Which brand colours are the page's (brandSet). A colour equal to Vellum's reads the same declared or not, so the answer is part of the state; it is
+      // asked again when what can be read of the declarations changed (reading writes nothing; brandSet does, for a moment).
+      const signs = [brandsAt(table), ...[doc.body, table].map(e => SLOTS.map(i => brandIn(e.style, i)).join()), ...brandRules(doc).map(style => SLOTS.map(i => brandIn(style, i)).join()),
+        doc.styleSheets.length, (doc.adoptedStyleSheets || []).length].join('|');
+      const declared = !again && last && last.signs === signs ? last.declared : brandSet(table) ?? [];
+      const write = values => { for (const name of fillNames) { if (values[name]) root.style.setProperty(name, values[name]); else root.style.removeProperty(name); } };
+      const clear = () => { if (last?.wrote) { write({}); if (!last.hadStyle && !root.style.length) root.removeAttribute('style'); } };
+      // No brand colour of the page's own: nothing to fill, so its lamps are not read either.
+      if (!declared.length) {
+        clear();
+        fills.set(doc, { state: null, signs, declared, wrote: false });
+        return;
+      }
+      // Light's lines, whichever mode is on screen: from the table itself in light, else from a hidden element inside it that asks for light.
+      const css = dark ? win.getComputedStyle(watch.lightElement()) : onTable;
+      // Everything the answer depends on. Unchanged: nothing is read further, and nothing is written.
+      const state = () => [brandsAt(table), 'set ' + declared, [...'abcde'].map(n => ['color', 'opacity', 'top', 'left', 'right'].map(what => line(n, what)).join(' ')), css.getPropertyValue('--lamp-scale'),
+        css.getPropertyValue('--color-bg-canvas'), dark, fillNames.map(name => root.style.getPropertyValue(name))].join('|');
+      if (last && last.state === state()) { last.signs = signs; return; }
+      const hadStyle = root.hasAttribute('style');
+      // Something changed: a hidden element to work colours out in, gone again below. Its mode is set before it goes in, as readOtherMode does: on an element
+      // already in the page it would read as a change of theme.
+      probe = doc.createElement('i');
+      if (dark) probe.dataset.theme = 'light';
+      probe.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none;margin:0;padding:0;border:0;height:0';
+      table.append(probe);
+      const own = {};
+      for (const i of declared) {
+        const colour = cssColor(probe, brandIn(onTable, i));
+        if (colour && colour.opacity > 0) own[i] = hexOf(colour.rgb);
+      }
+      const colours = { light: brandLamps(own, false), dark: brandLamps(own, true) };
+      if (!colours.light) {
+        clear();
+        fills.set(doc, { state: state(), signs, declared, wrote: false });
+        return;
+      }
+      const values = {};
+      for (const mode of ['light', 'dark']) for (const n of 'abcde') values['--fill-' + mode + '-' + n] = colours[mode][n];
+      // Whose is each light line? A mark goes in through the seam and is read back: a line that shows the mark is Vellum's default, any other is the page's.
+      // Nothing is painted in between.
+      const defaults = Object.fromEntries(brandFill.slots.light.map(([n, , opacity]) => [n, opacity]));
+      const marks = {};
+      for (const n of 'abcde') { marks['--fill-light-' + n] = '#010203'; marks['--ease-light-' + n] = String(defaults[n] + 0.0007); }
+      write({ ...values, ...marks });
+      const ours = Object.fromEntries([...'abcde'].map(n => [n, line(n, 'color') === '#010203' && Math.abs(Number(line(n, 'opacity')) - defaults[n] - 0.0007) < 1e-6]));
+      write(values);
+      const canvas = cssColor(probe, 'var(--color-bg-canvas)'), places = lampPlaces(table, css);
+      // A lamp's own strength (--lamp-<letter>-strength) and the page's --lamp-strength are left out on purpose. A strength is what someone chose, and it goes
+      // as deep as they set it (the owner, 2026-12-12, DECISIONS 108); easing against it would undo it. The engine does not draw by --lamp-strength at all.
+      const lampSet = [...'abcde'].map(n => {
+        const opacity = number(parseFloat(line(n, 'opacity')), 0, 1, 0), colour = opacity ? cssColor(probe, 'var(--lamp-' + n + '-color)') : null;
+        return { n, ours: ours[n], rgb: colour?.rgb ?? [1, 1, 1], opacity: colour ? opacity * colour.opacity : 0, place: places?.[n] };
+      });
+      const eased = canvas && easeLamps(lampSet, canvas.rgb);
+      if (eased) {
+        for (const [n, opacity] of Object.entries(eased)) values['--ease-light-' + n] = String(opacity);
+        write(values);
+      }
+      fills.set(doc, { state: state(), signs, declared, wrote: true, hadStyle: last?.wrote ? last.hadStyle : hadStyle });
+    } finally {
+      probe?.remove();
+      if (pairOn) pair.disabled = false;
+    }
+  }
+  // Follows a brand that is set, changed or taken away after the page has loaded, with or without WebGL (DECISIONS 118). Three ways to notice, one answer
+  // (brandSet, which the tuning panel asks too): attributes of the root, the body and the table; style elements and linked sheets that come, go, change
+  // or finish loading, wherever they are in the page; and, for what no event tells of (adoptedStyleSheets, insertRule), a hidden element whose brand colours "transition", which the
+  // browser reports whenever their value changes. Many changes at once are read once. What is written lands on the root's style, which every mounted
+  // field already watches, so it draws again. It stays with the document, as the values do.
+  const brandWatches = new WeakMap(); // per document
+  function watchBrand(doc, table) {
+    let watch = brandWatches.get(doc);
+    if (!watch) {
+      const win = doc.defaultView;
+      let due = false, whole = false;
+      const later = again => {
+        whole ||= again;
+        if (due) return;
+        due = true;
+        win.setTimeout(() => {
+          const asked = whole;
+          due = whole = false;
+          fillFromBrand(doc, asked);
+          observer.takeRecords(); // what this very reading wrote on the root is not news
+        }, 0);
+      };
+      // The panel's own sheets hold no brand colours and change with every move of a slider.
+      const isSheet = node => /^(style|link)$/i.test(node?.nodeName ?? '') && !/^vellum-tune/.test(node.id);
+      // The page's sheets as they were last seen. A style element that comes, goes or gets new text gives the document another sheet object, so this short
+      // list answers for a change of nodes or text anywhere in the page, without looking through what was added.
+      const sheetsNow = () => [...doc.styleSheets].filter(sheet => !/^vellum-tune/.test(sheet.ownerNode?.id ?? ''));
+      let sheets = sheetsNow();
+      const sheetsChanged = () => {
+        const now = sheetsNow(), changed = now.length !== sheets.length || now.some((sheet, i) => sheet !== sheets[i]);
+        sheets = now;
+        return changed;
+      };
+      const nodes = new win.MutationObserver(() => { if (sheetsChanged()) later(true); });
+      // A class can bring in a rule that declares the colour the page already shows, so whose it is is asked again. An inline style is read either way.
+      const observer = new win.MutationObserver(records => {
+        const news = records.filter(r => !/^vellum-tune/.test(r.target.id));
+        if (news.length) later(news.some(r => r.attributeName !== 'style'));
+      });
+      const pin = doc.createElement('i');
+      pin.setAttribute('aria-hidden', 'true');
+      pin.style.cssText = 'position:absolute!important;width:0!important;height:0!important;visibility:hidden!important;pointer-events:none!important;transition:'
+        + SLOTS.map(i => '--brand-' + i + ' 1ms step-start allow-discrete').join() + '!important';
+      // brandSet writes Vellum's colours another way for a moment, which can start a transition too: only a colour that really differs counts.
+      pin.addEventListener('transitionrun', event => {
+        event.stopPropagation();
+        const seen = fills.get(doc), at = pin.parentNode;
+        if (/^--brand-/.test(event.propertyName) && at && seen && brandsAt(at) !== seen.signs.split('|')[0]) later(true);
+      });
+      doc.addEventListener('load', event => { if (isSheet(event.target)) later(true); }, true);
+      nodes.observe(doc.documentElement, { childList: true, characterData: true, subtree: true });
+      // Where a dark page's light lines are read: a hidden element that asks for light. It goes in once, on a dark page with a brand of its own, and stays, so a
+      // redraw where nothing changed adds and removes nothing. A new one is made if the page took it away or changed its mode.
+      let light = null;
+      const lightElement = () => {
+        if (light?.parentNode !== watch.table || light.dataset.theme !== 'light') {
+          light?.remove();
+          light = doc.createElement('i');
+          light.dataset.theme = 'light';
+          light.setAttribute('aria-hidden', 'true');
+          light.style.cssText = 'display:none!important';
+          watch.table.append(light);
+        }
+        return light;
+      };
+      watch = { observer, pin, lightElement, table: null };
+      brandWatches.set(doc, watch);
+    }
+    if (watch.table === table && watch.pin.parentNode === table) return watch;
+    watch.table = table;
+    table.append(watch.pin);
+    watch.observer.disconnect();
+    watch.observer.observe(doc.documentElement, { attributes: true, attributeFilter: ['style', 'class', 'data-theme'] });
+    if (doc.head) watch.observer.observe(doc.head, { subtree: true, attributes: true, attributeFilter: ['media', 'disabled', 'href', 'rel'] });
+    if (doc.body) watch.observer.observe(doc.body, { attributes: true, attributeFilter: ['style', 'class'] });
+    watch.observer.observe(table, { attributes: true, attributeFilter: ['style', 'class'] });
+    return watch;
+  }
+
+  // A colour's own strength (owner, 2026-12-12, DECISIONS 107): 0 to 2, moving along the sRGB line from the canvas
+  // through the colour (canvas + strength * (colour - canvas)), each channel held to 0..1. Below 1 fades toward the
+  // canvas; above 1 goes deeper, further from the canvas, the same rule as a lamp's own strength in Drift (DECISIONS 104).
+  const stepColour = (rgb, strength, ground) => (strength === 1
+    ? rgb
+    : rgb.map((v, c) => clamp(ground[c] + strength * (v - ground[c]), 0, 1)));
+
+  // One predicate for opening the lightness window guard (DECISIONS 107). A later stage (overall strength above 1)
+  // adds its condition here in one place.
+  function windowGuardOpen(colourGains) {
+    return Boolean(colourGains && colourGains.some(g => g > 1));
+  }
+
+  // The active colour strengths for a palette look: supplied colours 1 to 5 (colours 6 to 10 stay 1), or for the
+  // page's own colours the lit lamps' strengths in lamp order (matching scene.on).
+  function activeColourGains(scene, supplied) {
+    if (!scene?.gain) return null;
+    return supplied ? scene.gain.slice(0, Math.min(5, supplied.length)) : scene.gain.filter((_, k) => scene.on[k]);
+  }
+
+  // What the fit needs from a scene: the chroma cap of its mode and its canvas's lightness (one place, for a palette look's stops and for
+  // the lamps a palette lights in a lamp look).
+  const fitContext = scene => fitContextFor(scene.ground, scene.dark);
+  const noGuard = [0, 0, 0];
+
+  // Lamps lit from a palette (S7): in a lamp look with a palette, lamp k (A to E) takes palette colour k, fitted
+  // to the scene's mode as a palette look fits it (the whole palette is fitted, then colours 1 to `lampCount` are taken), for as many
+  // colours as the look has lamps; later lamps are off. It replaces the page's own lamp colours and opacities (not their places, sizes or
+  // strengths). A lamp's peak is the canvas moved toward the fitted colour by the same per-channel blend the page's lamps use (max in dark,
+  // min in light), so a fitted channel on the wrong side of the canvas is clipped to the canvas. Each lamp's own strength scales it as
+  // before (delta); baseDelta is without it, for the automatic strength. The window guard (scene.guard) is open when a colour's strength
+  // is above 1 (windowGuardOpen); scene.guardClosed is what the measuring uses. No palette: the scene is returned as it was, untouched.
+  function lampsFromPalette(scene, supplied, fit, lampCount) {
+    if (!supplied) return scene;
+    const { cap, canvasL } = fitContext(scene);
+    const fitted = fit ? fitPalette(supplied, scene.dark, normalFit, { cap, canvasL }) : supplied;
+    const lit = Math.min(fitted.length, lampCount, 5);
+    const peaks = paletteLampPeaks(fitted, scene.ground, scene.dark, lit, fit);
+    const clipped = peaks.map(p => p.clipped);
+    for (let k = 0; k < 5; k++) {
+      const on = k < lit;
+      scene.on[k] = on ? 1 : 0;
+      for (let c = 0; c < 3; c++) {
+        const have = on ? peaks[k].delta[c] : 0;
+        scene.baseDelta[3 * k + c] = have;
+        scene.delta[3 * k + c] = have * scene.gain[k];
+      }
+    }
+    const open = windowGuardOpen(scene.gain.slice(0, lit));
+    scene.guardClosed = guardFor(scene.dark, fit, scene.ground);
+    scene.guard = open ? noGuard : scene.guardClosed;
+    scene.paletteLamps = { fitted: fitted.slice(0, lit), clipped, drawnPeaks: peaks.map(p => p.drawn), drawn: lit, given: supplied.length };
+    return scene;
+  }
+
   // The stops a palette style draws from: the supplied palette, or the page's own colours (the canvas, then the
   // rendered peak colour of each lit lamp: the canvas mixed toward the lamp's colour at its token opacity, as the
-  // lamp styles compute it), each fitted to the window of the scene's mode unless fit is 0. Each stop also has a
-  // share of the run, as custom stop positions would (weight = share * stop count): equal by default;
-  // for the page colours the canvas stop gets canvasShare and the lamps split the rest. canvas 0 leaves the
+  // lamp styles compute it), each fitted to the window of the scene's mode unless fit is 0. When colourGains is given
+  // (the drawn palette; omitted when measuring the automatic strength), each active colour (supplied 1 to 5, or each
+  // lit lamp) is then stepped by its own strength, and the window guard opens if windowGuardOpen(colourGains) holds.
+  // Each stop also has a share of the run, as custom stop positions would (weight = share * stop count): equal by
+  // default; for the page colours the canvas stop gets canvasShare and the lamps split the rest. canvas 0 leaves the
   // canvas out of the page colours (the lamps alone).
-  function buildPalette(scene, supplied, fit, canvas, canvasShareOption, fitMode = normalFit) {
+  function buildPalette(scene, supplied, fit, canvas, canvasShareOption, fitMode = normalFit, colourGains = null) {
     const canvasShare = canvasShareOption ?? (scene.dark ? canvasShareDefault.dark : canvasShareDefault.light);
     let colours = supplied;
     const shares = new Float32Array(maxStops).fill(1);
     if (!colours) {
-      colours = canvas ? [scene.ground] : [];
+      colours = [];
       scene.on.forEach((lit, k) => {
-        if (lit) colours.push(scene.ground.map((channel, c) => clamp(channel + scene.delta[3 * k + c], 0, 1)));
+        if (lit) colours.push(scene.ground.map((channel, c) => clamp(channel + (scene.baseDelta ?? scene.delta)[3 * k + c], 0, 1)));
       });
-      while (colours.length < 2) colours.push(scene.ground);
     }
     // Only a supplied palette is fitted. The page's own colours are the lamps' rendered peaks, already inside the window
     // by the system's own check (RC13), so they stay exactly Vellum's; the window guard still covers their mixes.
     // The soft modes cap chroma at Vellum's own most colourful lit lamp in this mode (vellumCap, one fixed number per mode: "never louder than
     // Vellum's lamps", the same on every page; DECISIONS 087, 088).
-    const cap = vellumCap[scene.dark ? 'dark' : 'light'];
-    const canvasL = lightnessOf(luminanceOf(scene.ground.map(toLinear)));
+    const { cap, canvasL } = fitContext(scene);
     if (fit && supplied) colours = fitPalette(colours, scene.dark, fitMode, { cap, canvasL });
+    // After the fit and chroma cap, apply each active colour's own strength (colours 1 to 5; colours 6 to 10 stay as fitted).
+    if (colourGains) colours = colours.map((rgb, i) => (i < colourGains.length ? stepColour(rgb, colourGains[i], scene.ground) : rgb));
+    const open = windowGuardOpen(colourGains);
     // The canvas has a slot of its own (maxStops = 11: the canvas plus up to 10 supplied colours; owner, 2026-12-10), with
     // canvasShare as its share, so the page stays mostly plain canvas with the colour in the lamps' places and a ten-colour
     // palette keeps all ten. Each stop keeps the orbit of its place (orbits[]: the canvas is orbit 0, supplied colour i is orbit i + 1).
     const orbits = new Float32Array(maxStops).map((v, i) => i);
-    if (supplied && canvas) colours = [scene.ground, ...colours];
+    if (canvas) colours = [scene.ground, ...colours];
+    if (!supplied) while (colours.length < 2) colours.push(scene.ground);
     if (canvas && (supplied || colours.length > 1)) {
       const n = colours.length;
       shares[0] = canvasShare * n;
@@ -1362,7 +1867,8 @@
     const labs = colours.map(labOfSrgb);
     const stops = new Float32Array(3 * maxStops);
     labs.forEach((lab, i) => stops.set(lab, 3 * i));
-    return { stops, shares, orbits, count: labs.length, colours, deltas: paletteDeltas(scene.ground, labs), guard: guardFor(scene.dark, fit, scene.ground),
+    return { stops, shares, orbits, count: labs.length, colours, deltas: paletteDeltas(scene.ground, labs),
+      guard: open ? [0, 0, 0] : guardFor(scene.dark, fit, scene.ground),
       info: { fitMode: fit && supplied ? fitMode : null, orbits: Array.from(orbits.slice(0, labs.length)), canvasStop: Boolean(canvas), cap: fit && supplied && fitMode.endsWith('soft') && Number.isFinite(cap) ? cap : null, canvasL, dark: scene.dark } };
   }
 
@@ -1384,6 +1890,7 @@
     const doc = table.ownerDocument;
     const win = doc.defaultView;
     const root = doc.documentElement;
+    fillFromBrand(doc);
     const canvas = doc.createElement('canvas');
     canvas.className = 'vellum-field-canvas';
     canvas.hidden = true;
@@ -1458,7 +1965,7 @@
         lastPick = style.auto ? autoPick() : null;
         if (style.kind === 'palette' && scene?.normalPalette) {
           const useDeeper = !scene.dark && Boolean(lastPick?.deeper?.used);
-          if (useDeeper) scene.softPalette ??= buildPalette(scene, config.palette, config.fit, config.canvas, config.canvasShare, 'soft');
+          if (useDeeper) scene.softPalette ??= buildPalette(scene, config.palette, config.fit, config.canvas, config.canvasShare, 'soft', activeColourGains(scene, config.palette));
           scene.palette = useDeeper ? scene.softPalette : scene.normalPalette;
         }
         const mode = modeKey();
@@ -1467,15 +1974,50 @@
       }
       config.strength = strengthOverride ?? declared;
     };
+    // The strength a mode is drawn at now: the page's or the panel's value where it sets one, the built-in mode's own number, otherwise the
+    // automatic pick (the following mode) or the look's fixed number. It is the rule resolveStrength applies to the mode on screen, asked of
+    // either mode, for the grey-text note (DECISIONS 108).
+    function drawnStrengthFor(mode) {
+      const given = pickIn(mode, 'strength');
+      if (given !== undefined) return given;
+      if (mode === builtIn()) return leadDefault(mode);
+      return lastPick && lastPick.picked !== null ? lastPick.picked : fixedFollow(mode);
+    }
     const modeKey = () => scene?.dark ? 'dark' : 'light';
     const pickIn = (mode, name) => js[name]?.[mode] ?? attr[name]?.[mode];
     const pick = name => pickIn(modeKey(), name);
     // A lamp look that does not draw D and E leaves them out of its scene, so the sheet tint and the measuring follow what is drawn.
     const dropUndrawnLamps = s => {
       if (style.kind !== 'palette' && !style.moreLamps) {
-        for (let k = 3; k < 5; k++) { s.on[k] = 0; s.delta.fill(0, 3 * k, 3 * k + 3); }
+        for (let k = 3; k < 5; k++) { s.on[k] = 0; s.delta.fill(0, 3 * k, 3 * k + 3); s.baseDelta?.fill(0, 3 * k, 3 * k + 3); }
       }
     };
+    // A lamp look with a palette lights its lamps from it (lampsFromPalette): as many colours as the look has lamps (five for a look that
+    // declares lamps: 5, otherwise three). A longer palette draws its first colours and says so once per page and look (the lead's wording,
+    // 2026-12-13; the owner has not ruled how a longer palette is pared).
+    const lampCount = () => style.moreLamps ? 5 : 3;
+    const lightLamps = (s, colours) => {
+      if (style.kind !== 'palette' && colours) lampsFromPalette(s, colours, config.fit, lampCount());
+    };
+    const longNotes = new WeakMap();
+    const noteLongPalette = () => {
+      if (style.kind === 'palette' || !config.palette || config.palette.length <= lampCount()) return;
+      const seen = longNotes.get(doc) ?? new Set();
+      longNotes.set(doc, seen);
+      if (seen.has(style.name)) return;
+      seen.add(style.name);
+      win.console.warn('Vellum: this look draws up to ' + lampCount() + ' colours; the palette has ' + config.palette.length + ', so colours '
+        + (lampCount() + 1) + ' to ' + config.palette.length + ' are not drawn.');
+    };
+    // The tables tokens are read through, with the tuning panel's plain-lamp pair (field-tune.js, #vellum-tune-mirror) switched off while a palette is
+    // supplied (DECISIONS 115). The pair is written for the plain lamps; its --lamp-strength is not the page's, and read as the page's own it moved
+    // the automatic strength's cache key and fallback, so a colour's slider re-measured. The panel's per-colour strengths stay on.
+    function readPageTokens(probe) {
+      const pair = (js.palette ?? attr.palette) == null ? null : doc.getElementById('vellum-tune-mirror')?.sheet;
+      if (!pair || pair.disabled) return readTokens(table, probe);
+      pair.disabled = true;
+      try { return readTokens(table, probe); } finally { pair.disabled = false; }
+    }
     // The page's OTHER mode, for the automatic strength (DECISIONS 090): a hidden element that carries the other mode's data-theme is
     // put inside the table (the attribute is set before it is appended, and it is read by computed style, so nothing is painted), read as
     // refresh() reads the table, and removed again. The page's own data-theme is never written, by this or by anything else in the engine.
@@ -1487,11 +2029,13 @@
       probe.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none;margin:0;padding:0;border:0;height:0';
       table.append(probe);
       try {
-        const other = readTokens(table, probe);
+        const other = readPageTokens(probe);
         if (!other) return null;
         dropUndrawnLamps(other);
         const raw = js.palette ?? attr.palette ?? null;
-        return { scene: other, colours: raw === null ? null : (parsePalette(raw, probe) ?? config.palette) };
+        const colours = raw === null ? null : (parsePalette(raw, probe) ?? config.palette);
+        lightLamps(other, colours);
+        return { scene: other, colours };
       } finally {
         probe.remove();
       }
@@ -1515,6 +2059,28 @@
     // The strength the following mode holds when the field has stopped measuring on this page.
     // A palette look holds its floor (DECISIONS 090); a lamp look the page's --lamp-strength (093).
     const stoppedStrength = (follow, rule) => style.kind === 'palette' ? rule.floor : fixedFollow(follow);
+    // Everything in a scene that changes the picture, as one string, for a cache key. `base` takes the lamps without each one's own strength
+    // (what the automatic strength measures, DECISIONS 104); false takes the lamps as drawn (the grey-text note, DECISIONS 108).
+    const list = values => Array.from(values).join(',');
+    const sceneKey = (s, base = true) => [s.dark ? 'dark' : 'light', list(s.ground), ...(s.palette
+      ? [s.palette.count, list(s.palette.stops.subarray(0, 3 * s.palette.count)), list(s.palette.shares.subarray(0, s.palette.count)),
+        list(s.palette.orbits.subarray(0, s.palette.count)), list(s.palette.guard)]
+      : [list(s.on), list((base ? s.baseDelta : null) ?? s.delta), list(s.frame.positions), list(s.frame.radii), s.lampStrength,
+        ...(s.guardClosed ? [list(base ? s.guardClosed : s.guard)] : [])])].join('|');
+    // One measuring counted against the slow-device budget (DECISIONS 090): two in a row over it stop the measuring on this page, and the
+    // following mode holds a fixed strength, so a slider cannot stall the page on every change. The first measuring on a context is not
+    // counted (it includes the shader compile). True when this one stopped it.
+    const countMeasuring = (ms, firstOnContext) => {
+      measuredOn.add(renderer);
+      const budget = measureBudgetNow();
+      if (!firstOnContext) slowInARow = ms > budget ? slowInARow + 1 : 0;
+      if (slowInARow < 2) return false;
+      measureStopped = 'two measurings in a row took over ' + budget + ' ms (the last ' + Math.round(ms) + ' ms), so the field stopped measuring on this page and holds '
+        + (style.kind === 'palette' ? 'the floor' : 'the page\'s --lamp-strength');
+      autoCache.result = null;
+      autoCache.deeper = null;
+      return true;
+    };
     function autoPick() {
       if (destroyed || lost || !scene || !renderer || renderer.style !== style) return null;
       if (style.kind === 'palette' && !scene.normalPalette) return null;
@@ -1552,7 +2118,7 @@
         if (style.kind === 'palette') {
           other.scene.palette = buildPalette(other.scene, other.colours, config.fit, config.canvas, pickIn(otherMode, 'canvasShare') ?? null);
         }
-        const currentNormalScene = style.kind === 'palette' ? { ...scene, palette: scene.normalPalette } : scene;
+        const currentNormalScene = style.kind === 'palette' ? { ...scene, palette: scene.measuredPalette ?? scene.normalPalette } : scene;
         const scenes = { [modeKey()]: currentNormalScene, [otherMode]: other.scene };
         const leadScene = scenes[lead], followScene = scenes[follow];
         const lightRawColours = modeKey() === 'light' ? config.palette : other.colours;
@@ -1560,12 +2126,8 @@
         rememberedLamps[otherMode] = other.scene.lampStrength;
         const leadStrength = pickIn(lead, 'strength') ?? leadDefault(lead);
         // A lamp look is drawn with its lamps in the fixed frame; a palette look does not place lamps.
-        const framed = s => style.kind === 'palette' ? s : { ...s, positions: s.frame.positions, radii: s.frame.radii };
-        const list = values => Array.from(values).join(',');
-        const sceneKey = s => [s.dark ? 'dark' : 'light', list(s.ground), ...(s.palette
-          ? [s.palette.count, list(s.palette.stops.subarray(0, 3 * s.palette.count)), list(s.palette.shares.subarray(0, s.palette.count)),
-            list(s.palette.orbits.subarray(0, s.palette.count)), list(s.palette.guard)]
-          : [list(s.on), list(s.delta), list(s.frame.positions), list(s.frame.radii), s.lampStrength])].join('|');
+        // ...and without each lamp's own strength (DECISIONS 104): the base lamps, so a lamp turned up or down moves nothing else.
+        const framed = s => style.kind === 'palette' ? s : { ...s, delta: s.baseDelta ?? s.delta, positions: s.frame.positions, radii: s.frame.radii, guard: s.guardClosed ?? s.guard };
         const shared = [style.name, lead, eye, floor, ceiling, config.fit, config.canvas, config.seed,
           style.readsSpeed ? config.speed : '', JSON.stringify(config.options)].join('|');
         const followKey = shared + '#' + sceneKey(followScene);
@@ -1575,7 +2137,6 @@
         if (autoCache.result?.key === key) return autoCache.result.answer;
         const began = win.performance.now();
         const firstOnContext = !measuredOn.has(renderer);
-        measuredOn.add(renderer);
         const settings = strength => ({ strength, speed: config.speed, seed: config.seed, ...config.options });
         let drew = false;
         const measureAt = (targetScene, cacheKey, strength) => {
@@ -1658,16 +2219,8 @@
         if (drew) {
           autoCache.runs++;
           autoCache.ms = Math.round((win.performance.now() - began) * 10) / 10;
-          // Too slow twice running (a software renderer): never again on this page, and a fixed strength from now on, so a slider cannot stall
-          // the page on every change. One slow measuring (the first on a context included) is used as it is and counts for nothing, or once,
-          // until a fast one.
-          const budget = measureBudgetNow();
-          if (!firstOnContext) slowInARow = autoCache.ms > budget ? slowInARow + 1 : 0;
-          if (slowInARow >= 2) {
-            measureStopped = 'two measurings in a row took over ' + budget + ' ms (the last ' + Math.round(autoCache.ms) + ' ms), so the field stopped measuring on this page and holds '
-              + (style.kind === 'palette' ? 'the floor' : 'the page\'s --lamp-strength');
-            autoCache.result = null;
-            autoCache.deeper = null;
+          // Too slow twice running (a software renderer): never again on this page, and a fixed strength from now on.
+          if (countMeasuring(autoCache.ms, firstOnContext)) {
             return answer(followSet ? null : { value: stoppedStrength(follow, rule), reason: measureStopped, target: null, measured: null },
               followSet ? follow + ' strength is set, so the pick is not used and was not measured' : null,
               deeperEligible ? { used: false, reason: measureStopped, share: null } : null);
@@ -1684,6 +2237,80 @@
       } finally {
         measuring = false;
       }
+    }
+    // The grey-text note (the owner's ruling "B. Let it, and say so", 2026-12-12; DECISIONS 108): the engine reads its own drawn picture in each
+    // mode and finds the lowest WCAG contrast of that mode's --color-text-muted against any pixel of it. Per mode it returns
+    // { lowest, under, reason, ms }: lowest is the ratio (null when there is no figure), under is lowest < 4.5, reason says why there is none.
+    // The picture is the one drawn at the strength in use in that mode: each colour's or lamp's own strength included, and for a palette look the
+    // palette the picture draws (stepped, guard open), not the unstepped one the automatic strength measures. Nothing is written or capped.
+    // It runs only when it is called (the panel calls it on every settle and on a mode change): a page without the panel never pays for it.
+    const greyCache = { result: null, cache: {} };
+    const greyMomentsNow = () => {
+      const set = window.VellumField && window.VellumField.greyMoments;
+      return Array.isArray(set) && set.length && set.every(moment => typeof moment === 'number') ? set : measureMoments;
+    };
+    function greyCheck() {
+      if (destroyed || lost || !scene || !renderer || renderer.style !== style) return null;
+      if (measuring) return greyCache.result;
+      const moments = greyMomentsNow();
+      const currentMode = modeKey();
+      const other = readOtherMode();
+      const otherMode = other ? (other.scene.dark ? 'dark' : 'light') : null;
+      // The other mode as it would be drawn: a palette look gets its palette with the colours' own strengths (and, on a dark-built page whose
+      // light uses them, the deeper soft fit); a lamp look's scene already carries each lamp's own strength.
+      let otherDrawn = other ? other.scene : null;
+      if (otherDrawn && style.kind === 'palette') {
+        const gains = activeColourGains(otherDrawn, other.colours);
+        const share = pickIn(otherMode, 'canvasShare') ?? null;
+        const normal = buildPalette(otherDrawn, other.colours, config.fit, config.canvas, share, normalFit, gains);
+        const soft = otherMode === 'light' && builtIn() === 'dark' && lastPick?.deeper?.used
+          ? buildPalette(otherDrawn, other.colours, config.fit, config.canvas, share, 'soft', gains) : null;
+        otherDrawn = { ...otherDrawn, palette: soft ?? normal };
+      }
+      // A lamp look is measured with its lamps where the measuring frame puts them, as the automatic strength does.
+      const drawable = s => style.kind === 'palette' ? s : { ...s, positions: s.frame.positions, radii: s.frame.radii };
+      const result = { light: null, dark: null };
+      const beganAll = win.performance.now();
+      const firstOnContext = !measuredOn.has(renderer);
+      let drew = false;
+      for (const mode of ['light', 'dark']) {
+        const source = mode === currentMode ? scene : otherDrawn;
+        if (!source) {
+          result[mode] = { lowest: null, under: false, reason: "the page's " + mode + ' mode could not be read', ms: null };
+          continue;
+        }
+        if (measureStopped) {
+          result[mode] = { lowest: null, under: false, reason: measureStopped, ms: null };
+          continue;
+        }
+        const s = drawable(source);
+        const strength = drawnStrengthFor(mode);
+        const key = [style.name, mode, strength, moments.join(','), sceneKey(s, false), config.seed, style.readsSpeed ? config.speed : '', JSON.stringify(config.options)].join('|');
+        if (greyCache.cache[mode]?.key === key) {
+          result[mode] = greyCache.cache[mode].value;
+          continue;
+        }
+        const began = win.performance.now();
+        const bytes = renderer.measure(s, { strength, speed: config.speed, seed: config.seed, ...config.options }, moments);
+        const ms = Math.round((win.performance.now() - began) * 10) / 10;
+        drew = true;
+        const lowest = bytes && s.muted ? leastGreyContrast(bytes, s.muted) : null;
+        const value = { lowest, under: lowest !== null && lowest < greyLimit, ms,
+          reason: lowest === null ? (s.muted ? 'the picture could not be measured' : 'the page has no --color-text-muted in that mode') : null };
+        result[mode] = value;
+        if (lowest !== null) greyCache.cache[mode] = { key, value };
+      }
+      greyCache.result = result;
+      if (drew) {
+        countMeasuring(win.performance.now() - beganAll, firstOnContext);
+        // renderer.measure() leaves its 32 x 20 size, the measuring frame's aspect and the last-measured mode's uniforms on the context
+        // (measure() clears its own `size`, not these). `configured` would still be true, so tick() and renderAt() would draw the visible
+        // canvas with the measuring state until something refreshed. Mark the renderer unconfigured, so the next frame sends the page's
+        // own scene and size again, and redraw a page that is on screen now rather than leave the last good frame standing.
+        configured = false;
+        if (active) draw(true);
+      }
+      return result;
     }
     // What controller.fitInfo says about deeper colours in light on dark-built pages (palette looks only; owner, 2026-12-10).
     function deeperInfo() {
@@ -1751,23 +2378,6 @@
           config.options[key] = numericOption(js.options[key] ?? table.getAttribute(attributeOf(key)) ?? undefined, spec);
         }
       }
-      // A look's pace multiplies the field's clock (Flow: tau = t * pace). When a running clock gets a new pace, scale
-      // it by old / new so t * pace does not move: only the speed changes, not the picture. A new look keeps the clock.
-      const pace = style?.options?.pace ? config.options.pace : null;
-      if (pace === null) {
-        clockPace = null;
-        clockStyle = null;
-      } else if (clockStyle === style) {
-        if (clockPace !== null && pace !== clockPace) {
-          const scale = clockPace / pace;
-          time *= scale;
-          stillTime *= scale;
-        }
-        clockPace = pace;
-      } else {
-        clockStyle = style;
-        clockPace = pace;
-      }
       resolveStrength();
     }
     function resolvePalette() {
@@ -1776,13 +2386,21 @@
       checkPalette(raw);
     }
     readAttributes();
-    let time = 0, stillTime = 0, clockPace = null, clockStyle = null, raf = 0, lastTick = null, nextDraw = null;
+    let time = 0, stillTime = 0, raf = 0, lastTick = null, nextDraw = null;
     let paused = false, active = false, lost = false, destroyed = false, pipeFailed = false;
     let restoreAllowed = false, configured = false, refreshMs = null;
-    try { paused = win.sessionStorage.getItem(pauseKey) === '1'; } catch {}
+    // The "Pause background" button is off unless the page asks for it (DECISIONS 099: the owner never approved it on every page):
+    // mount(table, { pauseButton: true }) or data-field-pause-button on the table. Reduced motion stills the background either way.
+    const offersPause = () => supplied.pauseButton === true || table.hasAttribute('data-field-pause-button');
+    // A pause kept from earlier in the session only counts where the page offers the button, so a person can always undo it.
+    try { paused = offersPause() && win.sessionStorage.getItem(pauseKey) === '1'; } catch {}
+    // So does one made with the button on this page: take the button away and the background moves again; offer it again and the pause is back.
+    // A page's own controller.pause() holds with or without the button, because the page has its own control to undo it.
+    let pausedByPage = false;
+    const pauseHeld = () => paused && (pausedByPage || offersPause());
     const still = () => config.motion === 'still' || table.dataset.fieldMotion === 'still' || reduced.matches;
     const moving = () => !still() && config.speed > 0 && !config.probe;
-    const running = () => active && moving() && !paused && !doc.hidden && !print.matches;
+    const running = () => active && moving() && !pauseHeld() && !doc.hidden && !print.matches;
     const stop = () => {
       win.cancelAnimationFrame(raf);
       raf = 0;
@@ -1985,17 +2603,18 @@
 
     function sync() {
       syncSheets(false);
-      button.hidden = !active || !moving();
-      button.setAttribute('aria-pressed', String(paused));
+      button.hidden = !offersPause() || !active || !moving();
+      button.setAttribute('aria-pressed', String(pauseHeld()));
       syncPipe();
       if (!running()) stop();
       else if (!raf) raf = win.requestAnimationFrame(tick);
     }
 
     function refresh() {
+      if (!destroyed) fillFromBrand(doc);
       if (!style || !renderer || lost || destroyed) return;
       readAttributes();
-      scene = readTokens(table);
+      scene = readPageTokens();
       if (!scene) {
         configured = false;
         fallback();
@@ -2004,9 +2623,14 @@
       rememberedLamps[modeKey()] = scene.lampStrength;
       dropUndrawnLamps(scene);
       resolvePalette();
+      lightLamps(scene, config.palette);
+      noteLongPalette();
       applySettings();
       if (style.kind === 'palette') {
-        scene.normalPalette = buildPalette(scene, config.palette, config.fit, config.canvas, config.canvasShare);
+        const gains = activeColourGains(scene, config.palette);
+        const moved = Boolean(gains && gains.some(g => g !== 1));
+        scene.normalPalette = buildPalette(scene, config.palette, config.fit, config.canvas, config.canvasShare, normalFit, gains);
+        scene.measuredPalette = moved ? buildPalette(scene, config.palette, config.fit, config.canvas, config.canvasShare) : scene.normalPalette;
         scene.palette = scene.normalPalette;
         // The automatic strength (and deeper-colours choice) needs the palette, so the strength is settled again now that it exists.
         resolveStrength();
@@ -2051,13 +2675,14 @@
       refresh();
     }
 
-    function setPaused(value) {
+    function setPaused(value, byPage) {
       paused = value;
+      pausedByPage = value && byPage;
       try { win.sessionStorage.setItem(pauseKey, value ? '1' : '0'); } catch {}
       sync();
     }
 
-    const toggle = () => setPaused(!paused);
+    const toggle = () => setPaused(!pauseHeld(), false);
     const changeMotion = () => {
       stillTime = 0;
       refresh();
@@ -2079,6 +2704,8 @@
       lost = true;
       renderer = null;
       autoCache.follow = autoCache.above = autoCache.normalTop = autoCache.lead = autoCache.deeper = autoCache.result = null;
+      greyCache.result = null;
+      greyCache.cache = {};
       fallback();
     };
     const contextRestored = () => {
@@ -2132,8 +2759,8 @@
     print.addEventListener('change', sync);
 
     const controller = {
-      pause() { if (!destroyed) setPaused(true); },
-      play() { if (!destroyed) setPaused(false); },
+      pause() { if (!destroyed) setPaused(true, true); },
+      play() { if (!destroyed) setPaused(false, true); },
       refresh,
       get strength() { return config.strength; },
       // The settings in effect now, for the page's current mode: what the page's JavaScript, the table's data-field-* attributes and the
@@ -2143,12 +2770,22 @@
         return {
           mode: modeKey(), builtIn: builtIn(), strength: config.strength, speed: config.speed, canvasShare: config.canvasShare ?? canvasShareDefault[modeKey()],
           sheetTint: config.sheetTint, palette: config.palette ? config.palette.map(hexOf) : null, options: { ...config.options },
+          // Each lamp's own strength in this mode (DECISIONS 104), A to E, from --lamp-<letter>-strength; 1 where the page sets none.
+          lampStrengths: scene?.gain ? Object.fromEntries(scene.gain.map((value, k) => ['abcde'[k], value])) : null,
         };
       },
       // The colours a palette style is drawing from now, fitted if fitting is on, as hex (empty for a lamp style).
       // What the fit used: the mode, the chroma cap (null if none), the canvas L* and the page's mode.
       // For every look while it draws: the automatic strength (autoStrength), and for a palette look also what the fit used.
-      get fitInfo() { return active && scene ? { ...(scene.palette ? scene.palette.info : {}), ...deeperInfo(), ...autoStrengthInfo() } : null; },
+      // A lamp look lit from a palette (S7) also reports `lamps`: the fitted colour of each lit lamp as hex, whether the lamp blend clipped it
+      // (a channel on the wrong side of the canvas), each lamp's peak as drawn at strength 1 (hex), how many colours the look drew, and how many the palette has.
+      get fitInfo() {
+        const lamps = scene?.paletteLamps && { fitted: scene.paletteLamps.fitted.map(hexOf), clipped: scene.paletteLamps.clipped.slice(),
+          peaks: scene.paletteLamps.fitted.map((_, k) => hexOf(scene.ground.map((g, c) => clamp(g + scene.baseDelta[3 * k + c], 0, 1)))),
+          drawnPeaks: scene.paletteLamps.drawnPeaks.map(hexOf), drawn: scene.paletteLamps.drawn, given: scene.paletteLamps.given };
+        return active && scene ? { ...(scene.palette ? scene.palette.info : {}), ...deeperInfo(), ...autoStrengthInfo(), ...(greyCache.result ? { greyText: greyCache.result } : {}),
+          ...(lamps ? { lamps } : {}) } : null;
+      },
       get stops() { return active && scene?.palette ? scene.palette.colours.map(hexOf) : []; },
       // What the sheet tint is doing now: { colour, level, mix, tokens, onPage } while this field holds a tint (onPage is false when another
       // field of the same document wrote more recently), otherwise null (also when the palette has no colourful stop).
@@ -2191,11 +2828,13 @@
       renderAt(seconds) {
         if (destroyed) return;
         time = stillTime = number(seconds, 0, 1e9, 0);
-        if (style?.options?.pace) clockPace = config.options.pace;
         lastTick = null;
         nextDraw = null;
         draw(false);
       },
+      // The grey-text note (DECISIONS 108): read the drawn picture in both modes now, or null when there is nothing to read. It measures only
+      // when it is called; a repeat call on the same picture draws nothing. fitInfo.greyText gives the last answer without measuring.
+      greyCheck,
       destroy() {
         if (destroyed) return;
         destroyed = true;
@@ -2224,6 +2863,7 @@
   }
 
   function mountDeclared() {
+    fillFromBrand(document);
     for (const table of document.querySelectorAll('.light-table[data-field]')) {
       if (styles.has(table.dataset.field)) mount(table);
     }
@@ -2232,7 +2872,11 @@
   window.VellumField = {
     // The most a measuring of the automatic dark strength may take (ms) before the field stops measuring on a page and holds the floor.
     measureBudget: defaultMeasureBudget,
+    // The moments a grey-text reading draws, when a test pins them (DECISIONS 108); the six measuring moments when it is not an array.
+    greyMoments: null,
     register,
+    // Which of --brand-1..5 the page around `table` sets, by number: [] on Vellum's own colours, null when that cannot be told (DECISIONS 117).
+    brandSet,
     // Each style's label, kind, technique, defaults and options. A palette style also reports the frame's palette
     // options as `palette`: the page-wide palette, fit, canvas and canvasShare, with their ranges and defaults.
     list: () => [...styles.values()].map(({ glsl, ...info }) => ({
@@ -2250,6 +2894,30 @@
     tintSheet(sheet, tint, level, mix = 'keep', mode = 'light') {
       const [from, to] = [parseHex(sheet), parseHex(tint)];
       return from && to ? hexOf(tintSheet(from, to, number(level, 0, 1, 0), tintMixes.includes(mix) ? mix : 'keep', mode === 'dark')) : null;
+    },
+    // The lamps a palette would light on `table` in a mode ('light' or 'dark'): for each of the look's lamps (lampCount, 3 or 5), whether it is
+    // lit, the fitted colour, the peak the lamp blend makes of it (peak) and the peak as drawn at strength 1 through the window guard (drawn), as hex, and whether the lamp blend clipped it. Reads the table's canvas
+    // in that mode (a hidden probe, as the automatic strength does); null if the palette or table cannot be read. Fits as the page does (fit 1).
+    lampsFor(table, palette, mode, lampCount = 5) {
+      if (!table?.isConnected) return null;
+      const probe = table.ownerDocument.createElement('i');
+      probe.dataset.theme = mode === 'dark' ? 'dark' : 'light';
+      probe.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none;margin:0;padding:0;border:0;height:0';
+      table.append(probe);
+      try {
+        // A var() colour is read inside the probe, so it gets the requested mode's own value (as readOtherMode does for the other mode).
+        const colours = parsePalette(palette, probe);
+        if (!colours) return null;
+        const s = readTokens(table, probe);
+        if (!s) return null;
+        lampsFromPalette(s, colours, 1, lampCount);
+        const info = s.paletteLamps;
+        return Array.from({ length: 5 }, (_, k) => (k < info.drawn
+          ? { lit: true, fitted: hexOf(info.fitted[k]), peak: hexOf(s.ground.map((g, c) => clamp(g + s.baseDelta[3 * k + c], 0, 1))), drawn: hexOf(info.drawnPeaks[k]), clipped: info.clipped[k] }
+          : { lit: false, fitted: null, peak: null, drawn: null, clipped: false }));
+      } finally {
+        probe.remove();
+      }
     },
     // Internal test helper only (fit mode is NOT a page setting: the owner removed data-field-fit-mode and the fitMode option on 2026-12-10).
     // Returns the fitted version of a palette in a mode ('light' or 'dark') under a named internal mode, as hex; null if invalid.

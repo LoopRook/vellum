@@ -144,7 +144,7 @@ Sources: tokens.json (semantic.print for inks), DESIGN.md §7, GRAMMAR.md §2.11
 
 ## 3. Checking what came back
 
-Walk [`GRAMMAR.md`](./GRAMMAR.md) §4 — ten pass/fail questions. Any single failure means
+Walk [`GRAMMAR.md`](./GRAMMAR.md) §4 — eleven pass/fail questions. Any single failure means
 off-brand, however good it looks.
 
 The one people miss is the last: *is the layout driven by this project's content, or copied

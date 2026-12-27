@@ -202,7 +202,7 @@
       </div>
       <div class="doc-telemetry-box">
         <div><strong>DOCUMENT ID:</strong> VELLUM-SPEC-2026-A</div>
-        <div><strong>SPEC VERSION:</strong> 1.0.0-RC14</div>
+        <div><strong>SPEC VERSION:</strong> 1.0.0-RC15</div>
         <div><strong>LICENCE:</strong> MPL-2.0</div>
         <div><strong>PAGE:</strong> 01 OF 01</div>
       </div>
@@ -297,11 +297,17 @@
 </div>
 
 <script>
-function applyDocTheme(mode) {
-  const dark = mode === 'dark';
-  if (dark) document.documentElement.setAttribute('data-theme', 'dark');
-  else document.documentElement.removeAttribute('data-theme');
+function paintToggle() {
+  const dark = document.documentElement.getAttribute('data-theme') === 'dark';
   document.getElementById('docThemeBtn').setAttribute('aria-pressed', String(dark));
+}
+/* The button shows the page's real mode, whoever sets it: this script, or the website frame around the page. */
+new MutationObserver(paintToggle).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+function applyDocTheme(mode) {
+  if (mode === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+  else document.documentElement.removeAttribute('data-theme');
+  paintToggle();
 }
 
 function toggleDocTheme() {
@@ -312,7 +318,9 @@ function toggleDocTheme() {
 
 let savedDocTheme = null;
 try { savedDocTheme = localStorage.getItem('site_theme'); } catch (e) {}
-applyDocTheme(savedDocTheme || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+/* A theme already on <html> when this runs was set by a host, such as the Claude design page's Light/Dark menu: it wins over the saved and the system setting. */
+const hostTheme = document.documentElement.getAttribute('data-theme');
+applyDocTheme(hostTheme === 'light' || hostTheme === 'dark' ? hostTheme : savedDocTheme || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
 </script>
 <script src="../../field.js"></script>
 <script src="../../fields/drift.js"></script>

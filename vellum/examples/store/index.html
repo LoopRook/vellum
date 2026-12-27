@@ -1,4 +1,4 @@
-<!-- @dsExample name="Store" description="A worked storefront in a teal brand, for reference: a persistent header, a filter toolbar, a product grid, a specification table, and an added status (Backordered) beside the core ones." -->
+<!-- @dsExample name="Store" description="A worked storefront in a teal brand, for reference: a price list rather than a grid of cards, with one featured product on a sheet, products as rows on hairlines, a specification table, and an added status (Backordered) beside the core ones." -->
 <!doctype html>
 <html lang="en">
 <head>
@@ -9,11 +9,16 @@
 <link rel="stylesheet" href="../../field.css" />
 <style>
 /* ---------------------------------------------------------------------------
-   STORE — a Vellum example.
-   Built from GRAMMAR.md + tokens.json. Shares no layout with the landing
-   example or Field Notes: fixed header, filter toolbar, product grid,
-   spec strip. Project accent repointed to a deep teal; lamps cooled to match.
-   --------------------------------------------------------------------------- */
+   KERN & RULE — the store as a price list (DECISIONS 098).
+
+   Known gap, for the next work on the examples: the Material filter hides rows, so the
+   list gets shorter and everything under it jumps up (GRAMMAR §2.14: nothing jumps when
+   the reader chooses; DECISIONS 102). Measured 2026-12-24, how far Specifications moves:
+     1440 and 1024 wide: Brass 553px, Aluminium 415px, Steel 414px
+     390 wide:           Brass 646px, Aluminium 473px, Steel 489px
+   The count beside Sort is sample copy: it says "of 24" and counts no featured product;
+   to be made real with the filter.
+   Whether the examples are redone before or after 1.0 is not ruled yet. */
 :root, [data-theme="light"] {
   /* --- Brand -------------------------------------------------------------
      ONE value is supplied. Everything below is derived from it:
@@ -92,6 +97,9 @@
 .status-dot-backordered { background: var(--color-status-backordered); }
 
 .page { position: relative; z-index: 1; }
+/* The background's Pause button is fixed 16px from the window's bottom-right corner (field.css).
+   The page ends with 96px of clear space under the footer, so the button never rests on anything at the end of the page. */
+.page { padding-bottom: 96px; }
 
 /* --- Fixed nav sheet (the system's nav pattern) -------------------------- */
 .site-header {
@@ -119,158 +127,159 @@
 }
 .header-nav a:hover, .header-nav a:focus-visible { color: var(--color-text-primary); }
 .header-actions { display: flex; align-items: center; gap: var(--space-2); }
-
 .cart-count {
   font-family: var(--font-mono); text-transform: uppercase; font-size: var(--type-micro); font-weight: var(--weight-bold);
   letter-spacing: var(--tracking-numeral); color: var(--color-text-muted);
-}
-
-/* --- Masthead ------------------------------------------------------------ */
-.masthead { max-width: 1280px; margin: 0 auto; padding: var(--space-16) var(--space-6) var(--space-8); }
-.masthead h1 {
-  font-size: var(--type-display); font-weight: var(--weight-headline);
-  letter-spacing: var(--tracking-display); line-height: var(--leading-display);
-  text-transform: uppercase; margin: 0 0 var(--space-3);
-}
-.masthead p { font-size: var(--type-lead); max-width: 56ch; margin: 0; }
-.masthead-action { margin-top: var(--space-6); padding: 12px 28px; }
-
-/* --- Filter toolbar (console pattern, used for what it is for) ----------- */
-.toolbar-wrap { max-width: 1280px; margin: 0 auto var(--space-8); padding: 0 var(--space-6); }
-.toolbar {
-  padding: var(--space-3) var(--space-4);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-stage);
-  backdrop-filter: blur(var(--blur-stage));
-  -webkit-backdrop-filter: blur(var(--blur-stage));
-  display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); flex-wrap: wrap;
-}
-.toolbar-group { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
-.toolbar-label {
-  font-family: var(--font-mono); font-size: var(--type-micro); font-weight: var(--weight-bold);
-  letter-spacing: var(--tracking-mono-wide); text-transform: uppercase;
-  color: var(--color-text-muted); margin-right: var(--space-1);
 }
 .result-count {
   font-family: var(--font-mono); text-transform: uppercase; font-size: var(--type-micro);
   letter-spacing: var(--tracking-numeral); color: var(--color-text-muted);
 }
 
-/* --- Product grid -------------------------------------------------------- */
-.grid {
-  max-width: 1280px; margin: 0 auto var(--space-16); padding: 0 var(--space-6);
-  display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-4);
-}
-.product { padding: 0; overflow: hidden; display: flex; flex-direction: column; }
-/* The whole card opens the product, through its name; Add is its own button above that. */
-.product-name a { color: inherit; text-decoration: none; }
-/* A keyboard user gets the same lift when the name link has focus. */
-.product:has(.product-name a:focus-visible) {
-  transform: translateY(-2px);
-  box-shadow: var(--elevation-hover);
-  border-color: var(--color-border-hover);
-}
-.product-name a::after { content: ''; position: absolute; inset: 0; z-index: 0; }
-.product-foot .btn { position: relative; z-index: 1; }
-.product-figure {
-  height: 190px; background: var(--color-surface-sunken);
-  display: flex; align-items: center; justify-content: center;
-  position: relative; overflow: hidden;
-}
 /* Stand-in for photography: a machined-looking form built from tokens. */
-.figure-form { width: 96px; height: 96px; border-radius: var(--radius-control); position: relative; }
+.figure-form { width: 96px; height: 96px; border-radius: var(--radius-control); position: relative; flex: none; }
 .figure-form::after {
   content: ''; position: absolute; inset: 0;
   border: 1px solid color-mix(in srgb, var(--color-text-on-sunken) 14%, transparent); border-radius: inherit;
 }
-.form-bevel { background: linear-gradient(145deg, var(--brass-hi), var(--brass-mid));  }
+.form-bevel { background: linear-gradient(145deg, var(--brass-hi), var(--brass-mid)); }
 .form-disc { background: linear-gradient(145deg, var(--color-neutral-400), var(--color-neutral-600)); border-radius: 50%; }
 .form-scalpel { background: linear-gradient(145deg, var(--color-neutral-500), var(--color-neutral-700)); width: 42px; height: 128px; }
 .form-pocket { background: linear-gradient(145deg, var(--brass-hi), var(--brass-lo)); width: 128px; height: 34px; }
 .form-tray { background: linear-gradient(145deg, var(--color-neutral-300), var(--color-neutral-500)); width: 110px; height: 66px; }
 .form-tin { background: linear-gradient(145deg, var(--color-neutral-700), var(--color-neutral-900)); width: 60px; height: 118px; }
-.product-body { padding: var(--space-4) var(--space-6) var(--space-6); display: flex; flex-direction: column; gap: var(--space-2); flex: 1; }
-.product-meta { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
-.product-name {
-  font-family: var(--font-display); font-size: var(--type-subhead);
-  font-weight: var(--weight-title); letter-spacing: var(--tracking-title);
-  text-transform: uppercase; color: var(--color-text-primary); margin: 0;
-}
-.product-desc { font-size: var(--type-small); margin: 0; flex: 1; }
-.product-spec {
-  font-family: var(--font-mono); font-size: var(--type-micro);
-  letter-spacing: var(--tracking-mono); text-transform: uppercase;
-  color: var(--color-text-muted);
-  padding-top: var(--space-2); border-top: 1px solid var(--color-divider);
-}
-.product-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-top: var(--space-2); }
+
 .price {
   font-family: var(--font-display); font-size: var(--type-heading);
   font-weight: var(--weight-headline); letter-spacing: var(--tracking-display);
-  color: var(--color-text-primary); line-height: 1;
+  color: var(--color-text-primary); line-height: 1; white-space: nowrap;
 }
 .price small {
   font-family: var(--font-mono); text-transform: uppercase; font-size: var(--type-micro); font-weight: var(--weight-bold);
   color: var(--color-text-muted); letter-spacing: var(--tracking-mono); margin-left: 4px;
 }
-
-/* --- Spec strip ---------------------------------------------------------- */
-.specs {
-  max-width: 1280px; margin: 0 auto var(--space-16); padding: 0 var(--space-6);
+.spec-line {
+  font-family: var(--font-mono); font-size: var(--type-micro);
+  letter-spacing: var(--tracking-mono); text-transform: uppercase;
+  color: var(--color-text-muted);
 }
+.product-name {
+  font-family: var(--font-display); font-size: var(--type-subhead);
+  font-weight: var(--weight-title); letter-spacing: var(--tracking-title);
+  text-transform: uppercase; color: var(--color-text-primary); margin: 0;
+}
+.product-name a { color: inherit; text-decoration: none; }
+
+/* --- Spec table ---------------------------------------------------------- */
+.specs { max-width: 1280px; margin: 0 auto var(--space-16); padding: 0 var(--space-6); }
 .specs-table { width: 100%; }
 .specs-table .num { text-align: right; }
 @media (max-width: 540px) {
   .specs-table .num { text-align: left; }
-  /* The collapsed row is three lines: item; material and lead time; finish and mass. */
   .specs-table td.td-finish, .specs-table td.td-mass {
     grid-row: 3 / 4; font-size: var(--type-micro); color: var(--color-text-secondary);
   }
   .specs-table td.td-finish { grid-column: 1 / 2; }
   .specs-table td.td-mass { grid-column: 2 / 3; justify-self: end; }
 }
-.specs h2 {
-  font-size: var(--type-title); text-transform: uppercase; margin-bottom: var(--space-4);
-}
+.specs h2 { font-size: var(--type-title); text-transform: uppercase; margin-bottom: var(--space-4); }
 
 /* --- Footer -------------------------------------------------------------- */
 .site-footer {
-  max-width: 1280px; margin: 0 auto; padding: var(--space-8) var(--space-6) var(--space-16);
+  max-width: 1280px; margin: 0 auto; padding: var(--space-8) var(--space-6) var(--space-8);
   border-top: 1px solid var(--color-divider);
   display: flex; justify-content: space-between; gap: var(--space-4); flex-wrap: wrap;
   font-family: var(--font-mono); font-size: var(--type-micro); font-weight: var(--weight-bold);
   letter-spacing: var(--tracking-mono); text-transform: uppercase; color: var(--color-text-muted);
 }
-
 @media (max-width: 420px) {
-  /* Shed the secondary readout before shedding a control. */
   .cart-count { display: none; }
   .header-inner { padding: var(--space-3) var(--space-4); }
 }
-
-@media (max-width: 860px) {
-  .grid { grid-template-columns: 1fr; }
-  .header-nav { display: none; }
-  .masthead { padding-top: var(--space-8); }
-}
-/* Where backdrop blur is unavailable, this page's own sheets fall back to opaque (GRAMMAR §5.5, DECISIONS 039). */
+@media (max-width: 860px) { .header-nav { display: none; } }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .site-header, .toolbar { background: var(--color-surface-solid); }
+  .site-header, .list-sheet, .feature { background: var(--color-surface-solid); }
 }
+
+
+.toolbar-group { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+.toolbar-label {
+  font-family: var(--font-mono); font-size: var(--type-micro); font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-mono-wide); text-transform: uppercase;
+  color: var(--color-text-muted); margin-right: var(--space-1);
+}
+
+.wrap { max-width: 1040px; margin: 0 auto; padding: 0 var(--space-6); }
+.masthead { max-width: 1040px; margin: 0 auto; padding: var(--space-12) var(--space-6) var(--space-6); display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-8); flex-wrap: wrap; }
+.masthead h1 { font-size: var(--type-title); font-weight: var(--weight-headline); letter-spacing: var(--tracking-display); line-height: var(--leading-display); text-transform: uppercase; margin: 0; }
+.masthead p { font-size: var(--type-body); max-width: 46ch; margin: 0; }
+.specs, .site-footer, .header-inner { max-width: 1040px; }
+
+/* The one large sheet: a featured product. */
+.feature { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); padding: 0; margin-bottom: var(--space-6); }
+.feature-figure { background: var(--color-surface-sunken); display: flex; align-items: center; justify-content: center; min-height: 300px; }
+.feature-figure .figure-form { transform: scale(2.3); }
+.feature-text { padding: var(--space-8); display: flex; flex-direction: column; gap: var(--space-3); }
+.feature-text h2 { font-family: var(--font-display); font-size: var(--type-title); font-weight: var(--weight-headline); letter-spacing: var(--tracking-display); text-transform: uppercase; margin: 0; }
+.feature-text p { margin: 0; }
+.feature-meta { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
+.feature-foot { display: flex; align-items: center; gap: var(--space-4); margin-top: var(--space-3); }
+
+/* The price list: ONE sheet, rows on hairlines. */
+.list-sheet { padding: 0; margin-bottom: var(--space-16); }
+.list-bar { padding: var(--space-3) var(--space-6); display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); flex-wrap: wrap; border-bottom: 1px solid var(--color-divider); }
+.list-cols, .row { display: grid; align-items: center; padding: var(--space-4) var(--space-6);
+  grid-template-columns: 64px minmax(0, 1.25fr) minmax(250px, 1.2fr) 120px 64px 72px; column-gap: var(--space-3); }
+.list-cols { padding-top: var(--space-2); padding-bottom: var(--space-2); border-bottom: 1px solid var(--color-divider);
+  font-family: var(--font-mono); font-size: var(--type-micro); font-weight: var(--weight-bold); letter-spacing: var(--tracking-mono-wide); text-transform: uppercase; color: var(--color-text-muted); }
+.list-cols .c-price { text-align: right; }
+.rows { display: flex; flex-direction: column; }
+.row { position: relative; border-top: 1px solid var(--color-divider); }
+.row:first-child { border-top: none; }
+.row[hidden] { display: none; }
+.row-thumb { width: 64px; height: 64px; background: var(--color-surface-sunken); border-radius: var(--radius-control); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.row-thumb .figure-form { transform: scale(0.5); }
+.row-name .product-name { font-size: var(--type-body); }
+.row-name p { margin: var(--space-1) 0 0; font-size: var(--type-small); }
+.row .price { font-size: var(--type-subhead); text-align: right; }
+.row .price small { display: none; }
+.product-name a::after { content: ''; position: absolute; inset: 0; z-index: 0; }
+.row .btn { position: relative; z-index: 1; }
+@media (hover: hover) and (pointer: fine) { .row:hover { background: var(--color-wash-hover); } }
+.row:has(.product-name a:focus-visible) { background: var(--color-wash-hover); }
+
+/* Up to 1440px the right-hand gutter is too narrow to keep Add clear of the Pause button, so a row folds into
+   two lines and Add moves to the left, under the name. */
+@media (max-width: 1440px) {
+  .list-cols { display: none; }
+  .row { grid-template-columns: 72px auto auto minmax(0, 1fr); grid-template-areas: "thumb name name name" "thumb spec spec spec" "thumb add status price"; row-gap: var(--space-2); }
+  .row-thumb { grid-area: thumb; align-self: start; }
+  .row-name { grid-area: name; } .row-spec { grid-area: spec; } .row-status { grid-area: status; } .row-add { grid-area: add; } .row-price { grid-area: price; justify-self: end; }
+  .feature-foot { flex-direction: row; }
+}
+@media (max-width: 860px) {
+  .feature { grid-template-columns: minmax(0, 1fr); }
+  .feature-figure { min-height: 220px; }
+  .feature-figure .figure-form { transform: scale(1.7); }
+  .feature-text { padding: var(--space-6); }
+  .masthead { padding-top: var(--space-8); }
+  .row, .list-bar { padding-left: var(--space-4); padding-right: var(--space-4); }
+  .row { grid-template-columns: 56px auto auto minmax(0, 1fr); column-gap: var(--space-3); }
+  .row-thumb { width: 56px; height: 56px; } .row-thumb .figure-form { transform: scale(0.4); }
+}
+
 </style>
 </head>
 <body>
-<!-- Flow in four shades of the brand: ramp steps 100 and 300, the colour itself, step 800. The lamps above are
-     what shows wherever the engine cannot draw. -->
 <div class="light-table" data-field="flow" data-field-palette="#DAF6F9, #73DBE7, #0E7C86, #005E66"></div>
 
 <div class="page">
+
   <header class="site-header" data-header="persistent">
     <div class="header-inner">
       <div class="wordmark">Kern &amp; Rule</div>
       <nav class="header-nav">
-        <a href="#catalogue">Catalogue</a>
+        <a href="#catalogue">Price list</a>
         <a href="#specs">Specifications</a>
         <a href="#">Stockists</a>
         <a href="#">Repairs</a>
@@ -290,121 +299,81 @@
   <section class="masthead">
     <h1>Machined<br/>desk tools</h1>
     <p>Solid brass and anodised aluminium instruments, turned in small batches and finished by hand. Built to outlast the desk they sit on.</p>
-    <a href="#catalogue" class="btn btn-pill btn-primary btn-cta masthead-action">Shop the range</a>
   </section>
 
-  <div class="toolbar-wrap"><div class="toolbar">
-    <div class="toolbar-group">
-      <span class="toolbar-label">Material</span>
-      <button class="btn btn-control active">All</button>
-      <button class="btn btn-control">Brass</button>
-      <button class="btn btn-control">Aluminium</button>
-      <button class="btn btn-control">Steel</button>
-    </div>
-    <div class="toolbar-group">
-      <span class="toolbar-label">Sort</span>
-      <button class="btn btn-chip active">Newest</button>
-      <button class="btn btn-chip">Price</button>
-      <span class="result-count">6 of 24</span>
-    </div>
-  </div></div>
-
-  <section class="grid" id="catalogue">
-    <article class="card card-feature interactive product">
-      <div class="product-figure"><div class="figure-form form-bevel"></div></div>
-      <div class="product-body">
-        <h3 class="product-name"><a href="#">Bevel Rule 300</a></h3>
-        <div class="product-meta">
-          <span class="tag-pill">Rules</span>
-          <span class="status-word"><span class="status-dot status-dot-amber"></span>Low stock</span>
-        </div>
-        <p class="product-desc">A 300mm straight edge in solid brass, bevelled on one face for ink work.</p>
-        <div class="product-spec">Brass · 300 × 28 × 4 mm · 214 g</div>
-        <div class="product-foot">
-          <span class="price">£96<small>GBP</small></span>
-          <button type="button" class="btn btn-pill btn-primary" aria-label="Add Bevel Rule 300 to basket">Add</button>
-        </div>
+  <div class="wrap" id="catalogue">
+    <section class="card feature" data-item-featured>
+      <div class="feature-figure"><div class="figure-form form-bevel"></div></div>
+      <div class="feature-text">
+        <h2>Bevel Rule 300</h2>
+        <div class="feature-meta"><span class="tag-pill">Rules</span><span class="status-word"><span class="status-dot status-dot-amber"></span>Low stock</span></div>
+        <p>Machined from a single bar of CZ121 brass, then lapped by hand until the bevel takes ink without bleeding under the edge. It carries enough weight to stay where you put it.</p>
+        <div class="spec-line">Brass · 300 × 28 × 4 mm · 214 g</div>
+        <div class="feature-foot"><button type="button" class="btn btn-pill btn-primary btn-cta" aria-label="Add Bevel Rule 300 to basket">Add to basket</button><span class="price">£96<small>GBP</small></span></div>
       </div>
-    </article>
+    </section>
 
-    <article class="card card-feature interactive product">
-      <div class="product-figure"><div class="figure-form form-disc"></div></div>
-      <div class="product-body">
-        <h3 class="product-name"><a href="#">Disc Weight</a></h3>
-        <div class="product-meta">
-          <span class="tag-pill">Weights</span>
-        </div>
-        <p class="product-desc">A turned aluminium disc for holding drawings flat. Felt-faced underside.</p>
-        <div class="product-spec">Aluminium · Ø 72 × 12 mm · 180 g</div>
-        <div class="product-foot">
-          <span class="price">£48<small>GBP</small></span>
-          <button type="button" class="btn btn-pill btn-primary" aria-label="Add Disc Weight to basket">Add</button>
-        </div>
+    <section class="card list-sheet" aria-label="Price list">
+      <div class="list-bar">
+      <div class="toolbar-group">
+        <span class="toolbar-label">Material</span>
+        <button class="btn btn-control active" data-material-btn="all">All</button>
+        <button class="btn btn-control" data-material-btn="brass">Brass</button>
+        <button class="btn btn-control" data-material-btn="aluminium">Aluminium</button>
+        <button class="btn btn-control" data-material-btn="steel">Steel</button>
       </div>
-    </article>
-
-    <article class="card card-feature interactive product">
-      <div class="product-figure"><div class="figure-form form-scalpel"></div></div>
-      <div class="product-body">
-        <h3 class="product-name"><a href="#">Scalpel No. 4</a></h3>
-        <div class="product-meta">
-          <span class="tag-pill">Cutting</span>
-          <span class="status-word"><span class="status-dot status-dot-emerald"></span>In stock</span>
-        </div>
-        <p class="product-desc">Knurled steel handle sized for long sessions. Takes standard 10A blades.</p>
-        <div class="product-spec">Steel · 142 × 9 mm · 46 g</div>
-        <div class="product-foot">
-          <span class="price">£34<small>GBP</small></span>
-          <button type="button" class="btn btn-pill btn-primary" aria-label="Add Scalpel No. 4 to basket">Add</button>
-        </div>
+      <div class="toolbar-group">
+        <span class="toolbar-label">Sort</span>
+        <button class="btn btn-chip active" data-sort-btn="new">Newest</button>
+        <button class="btn btn-chip" data-sort-btn="price">Price</button>
+        <span class="result-count" id="resultCount">5 of 24</span>
       </div>
-    </article>
-
-    <article class="card card-feature interactive product">
-      <div class="product-figure"><div class="figure-form form-pocket"></div></div>
-      <div class="product-body">
-        <h3 class="product-name"><a href="#">Pocket Rule 150</a></h3>
-        <div class="product-meta"><span class="tag-pill">Rules</span></div>
-        <p class="product-desc">Half-scale companion to the 300, etched on both edges.</p>
-        <div class="product-spec">Brass · 150 × 22 × 3 mm · 78 g</div>
-        <div class="product-foot">
-          <span class="price">£52<small>GBP</small></span>
-          <button type="button" class="btn btn-pill btn-primary" aria-label="Add Pocket Rule 150 to basket">Add</button>
-        </div>
       </div>
-    </article>
-
-    <article class="card card-feature interactive product">
-      <div class="product-figure"><div class="figure-form form-tray"></div></div>
-      <div class="product-body">
-        <h3 class="product-name"><a href="#">Tray 180</a></h3>
-        <div class="product-meta"><span class="tag-pill">Storage</span></div>
-        <p class="product-desc">A shallow anodised tray for the things that migrate across a desk.</p>
-        <div class="product-spec">Aluminium · 180 × 110 × 18 mm · 240 g</div>
-        <div class="product-foot">
-          <span class="price">£68<small>GBP</small></span>
-          <button type="button" class="btn btn-pill btn-primary" aria-label="Add Tray 180 to basket">Add</button>
-        </div>
+      <div class="list-cols" aria-hidden="true"><span></span><span>Item</span><span>Specification</span><span>Status</span><span class="c-price">Price</span><span></span></div>
+      <div class="rows">
+        <article class="row" data-item data-material="aluminium" data-price="48" data-index="0">
+          <div class="row-thumb"><div class="figure-form form-disc"></div></div>
+          <div class="row-name"><h3 class="product-name"><a href="#">Disc Weight</a></h3><p>A turned aluminium disc for holding drawings flat. Felt-faced underside.</p></div>
+          <div class="row-spec spec-line">Aluminium · Ø 72 × 12 mm · 180 g</div>
+          <div class="row-status"></div>
+          <div class="row-price"><span class="price">£48<small>GBP</small></span></div>
+          <div class="row-add"><button type="button" class="btn btn-pill btn-primary" aria-label="Add Disc Weight to basket">Add</button></div>
+        </article>
+        <article class="row" data-item data-material="steel" data-price="34" data-index="1">
+          <div class="row-thumb"><div class="figure-form form-scalpel"></div></div>
+          <div class="row-name"><h3 class="product-name"><a href="#">Scalpel No. 4</a></h3><p>Knurled steel handle sized for long sessions. Takes standard 10A blades.</p></div>
+          <div class="row-spec spec-line">Steel · 142 × 9 mm · 46 g</div>
+          <div class="row-status"><span class="status-word"><span class="status-dot status-dot-emerald"></span>In stock</span></div>
+          <div class="row-price"><span class="price">£34<small>GBP</small></span></div>
+          <div class="row-add"><button type="button" class="btn btn-pill btn-primary" aria-label="Add Scalpel No. 4 to basket">Add</button></div>
+        </article>
+        <article class="row" data-item data-material="brass" data-price="52" data-index="2">
+          <div class="row-thumb"><div class="figure-form form-pocket"></div></div>
+          <div class="row-name"><h3 class="product-name"><a href="#">Pocket Rule 150</a></h3><p>Half-scale companion to the 300, etched on both edges.</p></div>
+          <div class="row-spec spec-line">Brass · 150 × 22 × 3 mm · 78 g</div>
+          <div class="row-status"></div>
+          <div class="row-price"><span class="price">£52<small>GBP</small></span></div>
+          <div class="row-add"><button type="button" class="btn btn-pill btn-primary" aria-label="Add Pocket Rule 150 to basket">Add</button></div>
+        </article>
+        <article class="row" data-item data-material="aluminium" data-price="68" data-index="3">
+          <div class="row-thumb"><div class="figure-form form-tray"></div></div>
+          <div class="row-name"><h3 class="product-name"><a href="#">Tray 180</a></h3><p>A shallow anodised tray for the things that migrate across a desk.</p></div>
+          <div class="row-spec spec-line">Aluminium · 180 × 110 × 18 mm · 240 g</div>
+          <div class="row-status"></div>
+          <div class="row-price"><span class="price">£68<small>GBP</small></span></div>
+          <div class="row-add"><button type="button" class="btn btn-pill btn-primary" aria-label="Add Tray 180 to basket">Add</button></div>
+        </article>
+        <article class="row" data-item data-material="steel" data-price="18" data-index="4">
+          <div class="row-thumb"><div class="figure-form form-tin"></div></div>
+          <div class="row-name"><h3 class="product-name"><a href="#">Blade Tin</a></h3><p>A hundred 10A blades in a magnetic tin that closes properly.</p></div>
+          <div class="row-spec spec-line">Steel · 96 × 52 × 20 mm · 132 g</div>
+          <div class="row-status"><span class="status-word"><span class="status-dot status-dot-backordered"></span>Backordered</span></div>
+          <div class="row-price"><span class="price">£18<small>GBP</small></span></div>
+          <div class="row-add"><button type="button" class="btn btn-pill btn-primary" aria-label="Add Blade Tin to basket">Add</button></div>
+        </article>
       </div>
-    </article>
-
-    <article class="card card-feature interactive product">
-      <div class="product-figure"><div class="figure-form form-tin"></div></div>
-      <div class="product-body">
-        <h3 class="product-name"><a href="#">Blade Tin</a></h3>
-        <div class="product-meta">
-          <span class="tag-pill">Cutting</span>
-          <span class="status-word"><span class="status-dot status-dot-backordered"></span>Backordered</span>
-        </div>
-        <p class="product-desc">A hundred 10A blades in a magnetic tin that closes properly.</p>
-        <div class="product-spec">Steel · 96 × 52 × 20 mm · 132 g</div>
-        <div class="product-foot">
-          <span class="price">£18<small>GBP</small></span>
-          <button type="button" class="btn btn-pill btn-primary" aria-label="Add Blade Tin to basket">Add</button>
-        </div>
-      </div>
-    </article>
-  </section>
+    </section>
+  </div>
 
   <section class="specs" id="specs">
     <h2>Specifications</h2>
@@ -434,13 +403,18 @@
 const MOON = '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />';
 const SUN  = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="M4.93 4.93l1.41 1.41"/><path d="M17.66 17.66l1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="M6.34 17.66l-1.41 1.41"/><path d="M19.07 4.93l-1.41 1.41"/>';
 const btn = document.getElementById('themeToggle'), icon = document.getElementById('themeIcon');
-function apply(mode) {
-  const dark = mode === 'dark';
-  if (dark) document.documentElement.setAttribute('data-theme','dark');
-  else document.documentElement.removeAttribute('data-theme');
+function paintToggle() {
+  const dark = document.documentElement.getAttribute('data-theme') === 'dark';
   icon.innerHTML = dark ? SUN : MOON;
   btn.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
   btn.setAttribute('aria-pressed', String(dark));
+}
+/* The button shows the page's real mode, whoever sets it: this script, or the website frame around the page. */
+new MutationObserver(paintToggle).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+function apply(mode) {
+  if (mode === 'dark') document.documentElement.setAttribute('data-theme','dark');
+  else document.documentElement.removeAttribute('data-theme');
+  paintToggle();
 }
 /* Saved only when the reader presses the button: with nothing saved, the page follows their system. */
 btn.addEventListener('click', () => {
@@ -449,7 +423,33 @@ btn.addEventListener('click', () => {
   try { localStorage.setItem('site_theme', next); } catch (e) {}
 });
 let saved = null; try { saved = localStorage.getItem('site_theme'); } catch (e) {}
-apply(saved || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+/* A theme already on <html> when this runs was set by a host, such as the Claude design page's Light/Dark menu: it wins over the saved and the system setting. */
+const hostTheme = document.documentElement.getAttribute('data-theme');
+apply(hostTheme === 'light' || hostTheme === 'dark' ? hostTheme : saved || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+
+/* Filter and sort: a small stand-in so the controls do something. */
+(function () {
+  const items = Array.from(document.querySelectorAll('[data-item]'));
+  const count = document.getElementById('resultCount');
+  const mats = document.querySelectorAll('[data-material-btn]');
+  const sorts = document.querySelectorAll('[data-sort-btn]');
+  let mat = 'all', sort = 'new';
+  function paint() {
+    let n = 0;
+    items.forEach(function (el) {
+      const show = mat === 'all' || el.dataset.material === mat;
+      el.hidden = !show; if (show) n++;
+      el.style.order = sort === 'price' ? el.dataset.price : el.dataset.index;
+    });
+    if (count) count.textContent = n + ' of 24';
+  }
+  mats.forEach(function (b) { b.addEventListener('click', function () {
+    mats.forEach(function (x) { x.classList.toggle('active', x === b); });
+    mat = b.dataset.materialBtn; paint(); }); });
+  sorts.forEach(function (b) { b.addEventListener('click', function () {
+    sorts.forEach(function (x) { x.classList.toggle('active', x === b); });
+    sort = b.dataset.sortBtn; paint(); }); });
+})();
 
 </script>
 <script src="../../field.js"></script>

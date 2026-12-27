@@ -26,8 +26,6 @@ VellumField.register({
     warp: { min: 0, max: 1, default: 0.6 },
     // Extra turn in the two hooks.
     swirl: { min: 0, max: 1, default: 0.1 },
-    // Flow's own clock against the frame's time.
-    pace: { min: 0.01, max: 1, default: 0.5 },
   },
   glsl: `
     // Constant-index stop lookup (Direct3D 11 / ANGLE forbids variable indexing).
@@ -74,7 +72,8 @@ VellumField.register({
     }
 
     vec3 field(vec2 uv, vec2 p, float t) {
-      float tau = t * pace * 0.90;
+      // The 0.5 is the pace Flow's picture was chosen at (DECISIONS 093); the engine's one speed dial now drives t for every look (DECISIONS 106).
+      float tau = t * 0.5 * 0.90;
       float sd = mod(seed, 997.0) * 0.0618034;
 
       // Aspect-corrected centered coordinates scaled by the area size dial.

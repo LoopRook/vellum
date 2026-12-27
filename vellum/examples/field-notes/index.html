@@ -69,13 +69,14 @@
     --color-cta-fg: #000000;
     --color-cta-edge: transparent;
     --lamp-a-color: var(--brand-1);
-    --lamp-a-opacity: 0.07;
-    --lamp-b-color: var(--color-brand-1-300);
-    --lamp-b-opacity: 0.07;
+    --lamp-a-opacity: 0.24;
+    --lamp-b-color: var(--brand-1);
+    --lamp-b-opacity: 0.22;
     --lamp-c-color: var(--color-neutral-400);
-    --lamp-c-opacity: 0.07;
-    /* These lamps are already as quiet in dark as in light, so dark keeps them whole (DECISIONS 093; node systems/vellum/lamp_strength.js). */
-    --lamp-strength: 1;
+    --lamp-c-opacity: 0;
+    /* Both dark lamps are the brand colour itself: a pale step or a grey turns to grey-brown haze this faint on a dark canvas. The strength is
+       the engine's own pick for these lamps (DECISIONS 093, 097; node systems/vellum/lamp_strength.js). */
+    --lamp-strength: 0.3;
   }
 }
 
@@ -378,13 +379,19 @@ const SUN  = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v
 const btn = document.getElementById('themeToggle');
 const icon = document.getElementById('themeIcon');
 
-function apply(mode) {
-  const dark = mode === 'dark';
-  if (dark) document.documentElement.setAttribute('data-theme', 'dark');
-  else document.documentElement.removeAttribute('data-theme');
+function paintToggle() {
+  const dark = document.documentElement.getAttribute('data-theme') === 'dark';
   icon.innerHTML = dark ? SUN : MOON;
   btn.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
   btn.setAttribute('aria-pressed', String(dark));
+}
+/* The button shows the page's real mode, whoever sets it: this script, or the website frame around the page. */
+new MutationObserver(paintToggle).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+function apply(mode) {
+  if (mode === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+  else document.documentElement.removeAttribute('data-theme');
+  paintToggle();
 }
 
 /* Saved only when the reader presses the button: with nothing saved, the page follows their system. */
@@ -396,7 +403,9 @@ btn.addEventListener('click', () => {
 
 let saved = null;
 try { saved = localStorage.getItem('site_theme'); } catch (e) {}
-apply(saved || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+/* A theme already on <html> when this runs was set by a host, such as the Claude design page's Light/Dark menu: it wins over the saved and the system setting. */
+const hostTheme = document.documentElement.getAttribute('data-theme');
+apply(hostTheme === 'light' || hostTheme === 'dark' ? hostTheme : saved || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
 </script>
 <script src="../../field.js"></script>
 <script src="../../fields/drift.js"></script>

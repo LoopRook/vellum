@@ -329,7 +329,9 @@ for (const f of implFiles) {
 }
 
 // Custom properties legitimately set from JavaScript or scoped to one component.
-const RUNTIME_PROPS = new Set(['--range-progress', '--status', '--status-fg']);
+// --fill-<mode>-<lamp> and --ease-light-<lamp> are written by the engine on a page that sets brand colours but not its lamps (DECISIONS 118, 119, check 4al).
+const FILL_PROPS = [...'abcde'].flatMap((n) => [`--fill-light-${n}`, `--fill-dark-${n}`]).concat([...'abcde'].map((n) => `--ease-light-${n}`));
+const RUNTIME_PROPS = new Set(['--range-progress', '--status', '--status-fg', ...FILL_PROPS]);
 
 const missing = [...usedBy.keys()].filter((n) => !definedProps.has(n) && !RUNTIME_PROPS.has(n));
 const orphan = [...definedProps].filter((n) => !usedBy.has(n));
@@ -520,7 +522,7 @@ const buildStale = [];
 {
   const LF = (s) => s.replace(/\r\n/g, '\n');
   const vm = require('vm');
-  const { generate, START: TOK_START, END: TOK_END, NAV_START, NAV_END, CAP_START, CAP_END, LAMPSTRENGTH_START, LAMPSTRENGTH_END, STATUSSOLVE_START, STATUSSOLVE_END } = require(path.join(DS, 'build.js'));
+  const { generate, START: TOK_START, END: TOK_END, NAV_START, NAV_END, CAP_START, CAP_END, LAMPSTRENGTH_START, LAMPSTRENGTH_END, STATUSSOLVE_START, STATUSSOLVE_END, FIT_START, FIT_END, LAMPWINDOW_START, LAMPWINDOW_END, BRANDFILL_START, BRANDFILL_END } = require(path.join(DS, 'build.js'));
   const between = (text, a, b) => {
     const i = text.indexOf(a);
     const j = text.indexOf(b, i + 1);
@@ -554,6 +556,10 @@ const buildStale = [];
         }
         units.set(`vellumCap ${mode}`, m[1]);
       }
+      // What a site's own background colours are worked out from (DECISIONS 118, 119): Vellum's brand colours, its lamps and their geometry, line by line.
+      const lines = between(text, BRANDFILL_START, BRANDFILL_END).split('\n');
+      if (lines.length < 15) throw new Error(`the block between the BRANDFILL markers is ${lines.length} line(s), so this compares nothing usable`);
+      lines.forEach((line, i) => units.set(`brand fill line ${i + 1}`, line));
       return units;
     },
     // The lamp strength tool's copy of the system's lamps (DECISIONS 093): every number between its markers, by where it sits.
@@ -566,6 +572,24 @@ const buildStale = [];
         if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) walk(x, at ? `${at}.${k}` : k);
         else units.set(at, JSON.stringify(v));
       })(JSON.parse(literal[1]), '');
+      return units;
+    },
+    // The fit module's copy of the engine's palette-fit section (S5): every line between its markers, by where it sits, so a change to
+    // field.js that was not rebuilt, or any hand edit of the copy (a constant, a helper, the cap inside it), fails here.
+    'field_fit.js': (text) => {
+      const block = between(text, FIT_START, FIT_END);
+      const units = new Map();
+      block.split('\n').forEach((line, i) => units.set(`line ${i + 1}`, line));
+      if (units.size < 20) throw new Error(`the block between the FIT markers is ${units.size} line(s); the palette-fit section is longer, so this compares nothing usable`);
+      return units;
+    },
+    // The plain lamps' tool's copy of the window hold (S10d, DECISIONS 112): the system's lamps and canvases, the window, and the worst-point
+    // search of build.js, line by line, so a change to the lamps, the window or the search that was not rebuilt, or any hand edit, fails here.
+    'palette_lamps.js': (text) => {
+      const block = between(text, LAMPWINDOW_START, LAMPWINDOW_END);
+      const units = new Map();
+      block.split('\n').forEach((line, i) => units.set(`line ${i + 1}`, line));
+      if (units.size < 40) throw new Error(`the block between the LAMPWINDOW markers is ${units.size} line(s); the lamps and the search are longer, so this compares nothing usable`);
       return units;
     },
     // The ramp tool's copy of the status grounds and Vellum's solved words (DECISIONS 076), by where each value sits.
@@ -611,7 +635,9 @@ const buildStale = [];
   const SOURCE_OF = {
     'styles.css': 'tokens.json',
     'field.js': 'lamps in tokens.json',
+    'field_fit.js': "field.js's palette-fit section",
     'lamp_strength.js': 'lamps in tokens.json and the rule in field.js',
+    'palette_lamps.js': "lamps and window in tokens.json and build.js's worst-point search",
     'derive_ramp.js': 'status colours, the tint and the surfaces in tokens.json',
     'tokens.generated.js': 'tokens.json',
     '_ds_manifest.json': 'tokens.json and @dsCard / @dsExample markers',
@@ -794,9 +820,9 @@ const buildStale = [];
     let examplesChecked = 0;
     {
       const LFx = (s) => s.replace(/\r\n/g, '\n');
-      const REMOVABLE = [/^\s*<link rel="stylesheet" href="\.\.\/\.\.\/styles\.css"\s*\/?>\s*$/, /^\s*<script src="\.\/ds-base\.js"><\/script>\s*$/,
-        // The engine's three tags (DECISIONS 078): the export does not carry the engine yet.
-        /^\s*<link rel="stylesheet" href="\.\.\/\.\.\/field\.css"\s*\/?>\s*$/, /^\s*<script src="\.\.\/\.\.\/(?:field|fields\/[a-z0-9-]+)\.js"><\/script>\s*$/];
+      const REMOVABLE = [/^\s*<link rel="stylesheet" href="\.\.\/\.\.\/styles\.css"\s*\/?>\s*$/, /^\s*<script src="\.\/ds-base\.js"><\/script>\s*$/];
+      // The engine's three tags (DECISIONS 078, 100): kept, with the path pointed at tools/, where the export carries the engine.
+      const ENGINE_PATH = /(<link rel="stylesheet" href="|<script src=")\.\.\/\.\.\/(field\.css"|field\.js"|fields\/[a-z0-9-]+\.js")/g;
       const byPath = new Map((exp.report.examples || []).map((e) => [e.path, e]));
       for (const m of manifest.examples) {
         const e = byPath.get(m.entryPath);
@@ -811,7 +837,7 @@ const buildStale = [];
         }
         const gl = LFx(got).split('\n');
         if (!/^<!-- @dsCard group="Examples" page\b/.test(gl[0])) fail(`EXPORT — ${e.to} line 1 is not a page marker in the Examples group (check 4t-export).`);
-        const expected = src.split('\n').slice(1).filter((l) => !REMOVABLE.some((r) => r.test(l)));
+        const expected = src.split('\n').slice(1).filter((l) => !REMOVABLE.some((r) => r.test(l))).map((l) => l.replace(ENGINE_PATH, '$1../../tools/$2'));
         const body = gl.slice(1);
         if (body.join('\n') !== expected.join('\n')) {
           let i = 0;
@@ -824,7 +850,7 @@ const buildStale = [];
       else if (LFx(exp.files['tools/derive_ramp.js']) !== ramp) fail('EXPORT — tools/derive_ramp.js is not byte-identical to derive_ramp.js (check 4t-export).');
       else examplesChecked++;
       // The engine rides along under tools/ (DECISIONS 080): field.js, field.css and every file in fields/, each byte-identical to its source.
-      const engineSources = [['field.js', 'field.js'], ['field.css', 'field.css'], ['field-tune.js', 'field-tune.js'], ['palettes.js', 'palettes.js'], ['lamp_strength.js', 'lamp_strength.js'],
+      const engineSources = [['field.js', 'field.js'], ['field.css', 'field.css'], ['field-tune.js', 'field-tune.js'], ['palettes.js', 'palettes.js'], ['lamp_strength.js', 'lamp_strength.js'], ['field_fit.js', 'field_fit.js'], ['palette_lamps.js', 'palette_lamps.js'],
         ...(fs.existsSync(path.join(DS, 'fields')) ? fs.readdirSync(path.join(DS, 'fields')).filter((n) => /\.js$/.test(n)).sort().map((n) => ['fields/' + n, 'fields/' + n]) : [])];
       let engineCompared = 0;
       for (const [from, to] of engineSources) {
@@ -834,7 +860,7 @@ const buildStale = [];
         else engineCompared++;
       }
       for (const p of Object.keys(exp.files)) {
-        const m = /^tools\/(fields\/.+|field\.js|field\.css|field-tune\.js|palettes\.js|lamp_strength\.js)$/.exec(p);
+        const m = /^tools\/(fields\/.+|field\.js|field\.css|field-tune\.js|palettes\.js|lamp_strength\.js|field_fit\.js|palette_lamps\.js)$/.exec(p);
         if (m && !engineSources.some(([, to]) => to === m[1])) fail(`EXPORT — ${p} is in the export but has no source file in the system (check 4t-export).`);
       }
       if (engineCompared < 3) fail(`EXPORT — check 4t-export compared ${engineCompared} engine file(s); there are at least field.js, field.css and one look, so it cannot have passed on fewer (DECISIONS 006).`);
@@ -1694,6 +1720,8 @@ const lampColours = (decl) => {
 const LAMP_KEYS = keys((((tokens.semantic.lamp || {}).$extensions || {})['design.vellum.profile'] || {}).size || {});
 if (!LAMP_KEYS.length) fail('GRAMMAR §3.5 — the profile on semantic.lamp sizes no lamps, so no lamp check can read one (DECISIONS 064, 076).');
 const LAMP_DECL = /--lamp-([a-z])-(color|opacity)\s*:\s*([^;]+)/g;
+// (?![-\w]) and not \b: a hyphen is a non-word character, so `palette-foo` would pass \b as `palette`.
+const PAIR_MARKER = /--lamp-set\s*:\s*palette(?![-\w])/;
 
 /** A lamp token's raw value for one mode: `semantic.lamp.<k>-<prop>`. */
 const systemLamp = (k, prop, mode) => {
@@ -1747,8 +1775,10 @@ const lampDeclsIn = (rawText) => {
     const modes = /\[data-theme=["']?dark["']?\]/.test(selector) ? ['dark']
       : /(^|[\s,]):root\b|(^|[\s,])html\b|\[data-theme=["']?light["']?\]/.test(selector) ? ['light'] : ['light', 'dark'];
     const bodyStart = open + 1;
+    // The pair palette_lamps.js prints (S8, DECISIONS 110) says so in each of its two rules; check 4ak holds what it declares.
+    const marked = PAIR_MARKER.test(m[1]);
     for (const d of m[1].matchAll(LAMP_DECL)) {
-      decls.push({ k: d[1], prop: d[2], value: d[3].trim(), modes, line: lineAt(bodyStart + d.index), inline: false });
+      decls.push({ k: d[1], prop: d[2], value: d[3].trim(), modes, line: lineAt(bodyStart + d.index), inline: false, marked });
     }
   }
   for (const a of text.matchAll(/\sstyle=(?:"([^"]*)"|'([^']*)')/g)) {
@@ -1775,7 +1805,7 @@ const lampsShown = (decls) => {
   }
   // Inline styles come last: they outrank every rule.
   for (const d of [...decls.filter((x) => !x.inline), ...decls.filter((x) => x.inline)]) {
-    for (const mode of d.modes) shown[mode][d.k][d.prop] = { value: d.value, own: true };
+    for (const mode of d.modes) shown[mode][d.k][d.prop] = { value: d.value, own: true, marked: Boolean(d.marked) };
   }
   return shown;
 };
@@ -1785,7 +1815,9 @@ const lampBounds = (tokens.semantic.lamp.$extensions || {})['design.vellum.bound
 if (!lampBounds) {
   fail('semantic.lamp declares no opacity bounds, so nothing constrains the light table');
 } else {
-  const checkLamp = (where, value, mode) => {
+  // A lamp in the pair palette_lamps.js prints (marked) is written at 0.5 or more, above the ceiling: its value is the tool's, held exactly by
+  // check 4ak, so the ceiling is not asked of it. The floor and the readable-number rule still are (DECISIONS 110).
+  const checkLamp = (where, value, mode, marked = false) => {
     const b = lampBounds[mode];
     if (!b) return;
     const a = lampOpacity(value);
@@ -1801,7 +1833,7 @@ if (!lampBounds) {
     if (a < b.min) {
       fail(`GRAMMAR §3.5 — ${where}: lamp opacity ${a} is below the ${mode} floor of ${b.min}; a sheet has nothing left to diffuse`);
       driftRows.push(`| ${where} | lamp floor (${mode}) | \`${a}\` | \`>= ${b.min}\` |`);
-    } else if (a > b.max) {
+    } else if (a > b.max && !marked) {
       fail(`GRAMMAR §3.5 — ${where}: lamp opacity ${a} is above the ${mode} ceiling of ${b.max}; the lamps stop being ambient light`);
       driftRows.push(`| ${where} | lamp ceiling (${mode}) | \`${a}\` | \`<= ${b.max}\` |`);
     }
@@ -1823,7 +1855,7 @@ if (!lampBounds) {
     for (const d of lampDeclsIn(fs.readFileSync(file, 'utf8'))) {
       if (d.prop !== 'opacity') continue;
       lampRepoints++;
-      for (const mode of d.modes) checkLamp(`${rel(file)}:${d.line}${d.inline ? ' (inline style)' : ''}`, d.value, mode);
+      for (const mode of d.modes) checkLamp(`${rel(file)}:${d.line}${d.inline ? ' (inline style)' : ''}`, d.value, mode, d.marked);
     }
   }
   // Every site lights its own table in its brand hue (GRAMMAR §3.5), so there are
@@ -2594,6 +2626,8 @@ out.push(`Tray depth (check 4o): ${trayFiles} page(s) with a tray-role class che
         builtIn: attrOf(tag[1], 'data-field-built-in') === 'dark' ? 'dark' : 'light',
         builtInRaw: attrOf(tag[1], 'data-field-built-in'),
         strength: { light: num(attrOf(tag[1], 'data-field-strength-light')) ?? both, dark: num(attrOf(tag[1], 'data-field-strength-dark')) ?? both },
+        palette: attrOf(tag[1], 'data-field-palette'),
+        fit: num(attrOf(tag[1], 'data-field-fit')),
       });
     }
     return found;
@@ -2692,7 +2726,9 @@ out.push(`Tray depth (check 4o): ${trayFiles} page(s) with a tray-role class che
         // needs no line of its own; a page built in dark inherits 0.55 and does.
         const builtInSet = own[table.builtIn]['--lamp-strength'];
         const builtInHas = builtInSet !== undefined ? Number(builtInSet) : systemStrength[table.builtIn];
-        const builtInWant = table.strength[table.builtIn] !== undefined ? table.strength[table.builtIn] : 1;
+        // --lamp-strength is a plain number from 0 to 1 (the loop below), so a built-in strength above 1 (the dial goes to 2) is held at 1: the plain lamps stop there
+        // (DECISIONS 110, fix round 1; before, a page with data-field-strength-light="1.5" needed 1.5 here and failed the cap, so no value passed).
+        const builtInWant = table.strength[table.builtIn] !== undefined ? Math.min(1, table.strength[table.builtIn]) : 1;
         const builtInBlock = table.builtIn === 'dark' ? '`[data-theme="dark"]`' : '`:root, [data-theme="light"]`';
         if (!Number.isFinite(builtInHas) || Math.abs(builtInHas - builtInWant) > 1e-9) {
           fail(`LAMP STRENGTH — ${target} draws ${table.look}, a palette look, and its built-in mode (${table.builtIn}) has --lamp-strength ${builtInSet === undefined ? `the system's ${systemStrength[table.builtIn]}` : builtInSet}; it needs ${builtInWant} in ${builtInBlock}. The engine draws the built-in mode at its look default, so the plain lamps must match it (DECISIONS 093, check 4aj).`);
@@ -2758,6 +2794,188 @@ out.push(`Tray depth (check 4o): ${trayFiles} page(s) with a tray-role class che
     // The test portfolio is not in the public copy (DECISIONS 069), so there the count is one lower.
     const leastPages = fs.existsSync(path.join(REPO, 'scripts')) ? 5 : 4;
     if (checked < leastPages) fail(`LAMP STRENGTH — check 4aj worked out ${checked} page(s) with their own lamps; the examples, the test site and the guide's skeleton have at least ${leastPages}, so its scan has stopped matching (DECISIONS 006).`);
+    // 4ak. The plain lamps for a palette (S8, DECISIONS 110). A page that names a palette is lit by the engine from the palette's colours,
+    // fitted to each mode; the plain CSS lamps show first, and wherever the engine cannot run, so a page carries the pair of rules
+    // node systems/vellum/palette_lamps.js prints for that palette (--lamp-set: palette in each of two rules, five lamp colours and
+    // opacities, --lamp-strength). This finds each such pair, works it out again from the table's data-field-palette (and data-field-strength*,
+    // data-field-built-in, data-field-fit, and the page's own canvas), and fails any value that is off, naming the right one. A pair
+    // with no palette on the table, two pairs, a marker with another value, or anything in the pair but custom properties fails too.
+    // The strength is held as 4aj holds it (within 0.05); a page that moves or scales its lamps has its values held and its strength noted.
+    // A colour may be hex or a var() the page declares (read in each mode); anything else is refused by name. A page with no marker is
+    // not read: the plain lamps of a palette page without a pair stay the page's own choice, as they were.
+    const PALETTE_TOOL = require(path.join(DS, 'palette_lamps.js'));
+    const FIT_TOOL = require(path.join(DS, 'field_fit.js'));
+    const palSystem = BUILD.lampSystem(tokens, bflat);
+    // The window the pair is held to, from the same tokens and the same fieldWorst as the window check of 3.5 (DECISIONS 110).
+    const palLimits = PALETTE_TOOL.windowOf(BUILD, tokens, bflat);
+    const PAIR_RULES = new Set([':root, [data-theme="light"]', '[data-theme="dark"]']);
+    // Selectors no heavier than the pair's, so that with a pair on the page the later declaration wins in a browser as it does here (DECISIONS 115).
+    const PLAIN_LAMP_SELECTORS = new Set([':root', '[data-theme="light"]', '[data-theme="dark"]']);
+    const selectorAt = (text, m) => {
+      const from = m.index === 0 ? 0 : Math.max(text.lastIndexOf('{', m.index - 1), text.lastIndexOf('}', m.index - 1)) + 1;
+      return text.slice(from, m.index).split(/[;}]/).pop().replace(/^[\s\S]*<style\b[^>]*>/i, '').replace(/\s+/g, ' ').replace(/\[\s*([^\]]+?)\s*\]/g, '[$1]').trim();
+    };
+    const pairProblems = (rawText) => {
+      const problems = [], notes = [];
+      const text = stripForScan(rawText);
+      if (!/--lamp-set\s*:/.test(text)) return { pair: false, problems, notes };
+      const seen = { light: 0, dark: 0 };
+      for (const m of text.matchAll(/\{([^{}]*)\}/g)) {
+        if (!/--lamp-set\s*:/.test(m[1])) continue;
+        const selector = selectorAt(text, m);
+        if (!PAIR_MARKER.test(m[1])) { problems.push('declares --lamp-set as something other than palette (the only value) in `' + selector + '`'); continue; }
+        if (!PAIR_RULES.has(selector)) { problems.push('has the marker in `' + selector + '`; the pair is two rules, `:root, [data-theme="light"]` and `[data-theme="dark"]`'); continue; }
+        seen[selector.includes('dark') ? 'dark' : 'light']++;
+        for (const d of m[1].split(';').map((s) => s.trim()).filter(Boolean)) {
+          if (!/^--[a-z0-9-]+\s*:/i.test(d)) problems.push('holds "' + d.slice(0, 40) + '" in `' + selector + '`; the pair holds only custom properties');
+        }
+      }
+      // A lamp colour in a heavier rule is drawn over the pair, while this check and 3.5 read declarations in text order and would not see it.
+      for (const m of text.matchAll(/\{([^{}]*)\}/g)) {
+        const set = /(--lamp-[a-e]-color)\s*:/.exec(m[1]);
+        if (!set) continue;
+        const selector = selectorAt(text, m);
+        if (!selector.split(',').every((part) => PLAIN_LAMP_SELECTORS.has(part.trim().replace(/=["']?([a-z]+)["']?\]$/, '="$1"]')))) {
+          problems.push('sets ' + set[1] + ' in `' + selector + '`; with a pair on the page a lamp colour is set only on `:root`, `[data-theme="light"]` or `[data-theme="dark"]`, because a heavier rule is drawn over the pair and this check cannot see it');
+        }
+      }
+      for (const mode of MODES) {
+        if (seen[mode] === 0) problems.push('has no pair rule for ' + mode + ' (the pair is one rule per mode, each with --lamp-set: palette)');
+        if (seen[mode] > 1) problems.push('has ' + seen[mode] + ' pair rules for ' + mode + '; replace the whole pair, do not add to it');
+      }
+      const tables = tablesOf(rawText).filter((tb) => tb.palette !== undefined && tb.palette !== '');
+      if (!tables.length) { problems.push('carries the pair but no table names a palette (data-field-palette); a palette removed means the pair goes'); return { pair: true, problems, notes }; }
+      const table = tables[0];
+      if (tables.some((tb) => tb.palette !== table.palette)) problems.push('has tables that name different palettes; one pair serves one palette');
+      const { own } = ownProps(rawText);
+      const entries = FIT_TOOL.splitColours(table.palette);
+      const lists = { light: [], dark: [] };
+      for (const entry of entries) {
+        for (const mode of MODES) {
+          if (FIT_TOOL.parseHex(entry)) { lists[mode].push(entry); continue; }
+          const rgb = /^var\(/i.test(entry) ? colourIn(entry, own[mode], mode) : null;
+          if (rgb) lists[mode].push(rgb.map((v) => v / 255));
+          else { problems.push('names the palette colour "' + entry + '" (' + mode + '), which is neither hex nor a var() the page declares; write it as hex or var(--name)'); return { pair: true, problems, notes }; }
+        }
+      }
+      const canvas = {};
+      for (const mode of MODES) if (own[mode]['--color-bg-canvas'] !== undefined) canvas[mode] = colourIn(own[mode]['--color-bg-canvas'], own[mode], mode);
+      let want;
+      try {
+        want = PALETTE_TOOL.pairFor(lists, { builtIn: table.builtIn, strength: table.strength, canvas: Object.keys(canvas).length ? canvas : null, fit: table.fit === 0 ? 0 : 1, system: palSystem, limits: palLimits });
+      } catch (e) { problems.push('names a palette palette_lamps.js cannot read: ' + e.message); return { pair: true, problems, notes }; }
+      const shown = lampsShown(lampDeclsIn(rawText));
+      const litNow = { light: {}, dark: {} };
+      for (const mode of MODES) {
+        for (const l of want[mode].lamps) {
+          const K = l.n.toUpperCase();
+          const s = shown[mode][l.n];
+          const op = lampOpacity(s.opacity.value);
+          if (l.lit) litNow[mode][l.n] = true;
+          if (!l.lit) {
+            if (op !== 0) problems.push('lamp ' + K + ' in ' + mode + ' has opacity ' + s.opacity.value + '; the palette has no colour ' + (l.n.charCodeAt(0) - 96) + ', so the pair turns it off (opacity 0)');
+            continue;
+          }
+          const rgb = colourIn(s.color.value, s.color.own ? own[mode] : {}, mode);
+          const got = rgb ? '#' + rgb.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('') : null;
+          if (got !== l.colour) problems.push('lamp ' + K + ' in ' + mode + ' is ' + (got || JSON.stringify(s.color.value)) + '; the palette needs ' + l.colour + ' there (node systems/vellum/palette_lamps.js)');
+          if (op === null || Math.abs(op - l.opacity) > 1e-9) problems.push('lamp ' + K + ' in ' + mode + ' has opacity ' + s.opacity.value + '; the palette needs ' + l.opacity + ' there');
+        }
+      }
+      const moved = movedPropsOf(own, litNow);
+      for (const mode of MODES) {
+        const set = own[mode]['--lamp-strength'];
+        const w = want[mode].strength;
+        if (set === undefined) { problems.push('sets no --lamp-strength in ' + mode + '; the pair needs ' + w + ' there'); continue; }
+        if (!/^\d*\.?\d+$/.test(set) || Number(set) > 1) { problems.push('sets --lamp-strength in ' + mode + ' to ' + JSON.stringify(set) + '; it is a plain number from 0 to 1'); continue; }
+        if (Math.abs(Number(set) - w) > 0.05 + 1e-9) {
+          if (moved.length) notes.push(mode + ' ' + set + ', the tool gives ' + w + ' (approximate: the page moves or scales its lamps)');
+          else problems.push('sets --lamp-strength in ' + mode + ' to ' + set + '; the pair needs ' + w + ' there' + (mode === want.follow ? ": Drift's own automatic pick for these lamps (DECISIONS 109)" : ': ' + mode + ' is the mode the page was built in'));
+        }
+      }
+      return { pair: true, problems, notes };
+    };
+    let pairsHeld = 0;
+    const pairRows = [];
+    const holdPairs = (where, rawText) => {
+      const r = pairProblems(rawText);
+      if (!r.pair) return;
+      pairsHeld++;
+      for (const pr of r.problems) fail('PALETTE LAMPS — ' + where + ' ' + pr + ' (DECISIONS 110, check 4ak)');
+      pairRows.push(where + ': ' + (r.problems.length ? r.problems.length + ' off' : 'pair matches') + (r.notes.length ? '; ' + r.notes.join('; ') : ''));
+    };
+    for (const file of styleFiles) {
+      if (/styles\.css$/.test(file)) continue;
+      holdPairs(rel(file), fs.readFileSync(file, 'utf8'));
+    }
+    holdPairs("agent-shared.md's skeleton", fence ? fence[1] : '');
+    // The check works on pairs the tool prints. No page in the tree carries one yet, so it is also run on two in memory (library palettes 15
+    // and 493, the second with ten colours) and on copies with one value off each: if it cannot see a stale pair it says so (DECISIONS 006).
+    const fixtures = [['library 15', ['#1A123A', '#372075', '#6030D5', '#7240FD', '#AD96FF']],
+      ['library 493', ['#0A090E', '#7B3FC8', '#3C6594', '#B5122C', '#B0175F', '#E8A21C', '#01989E', '#1F6FD6', '#E1541A', '#1FA43B']]];
+    let fixtureBreaks = 0;
+    for (const [name, list] of fixtures) {
+      const pair = PALETTE_TOOL.pairFor(list, { system: palSystem, limits: palLimits });
+      const page = (css, attr = 'data-field-palette="' + list.join(', ') + '"') => '<style>\n' + css + '</style>\n<div class="light-table" data-field="drift" ' + attr + '></div>\n';
+      const base = pair.css;
+      const good = pairProblems(page(base));
+      if (!good.pair || good.problems.length) fail('PALETTE LAMPS — check 4ak found the pair palette_lamps.js prints for ' + name + ' wrong: ' + (good.problems[0] || 'no pair found') + ' (DECISIONS 110)');
+      // A strength more than 0.05 from the pair's own, whatever it is: 0.2 when the pair's is above 0.5, else 0.8.
+      const darkNeed = pair.dark.strength > 0.5 ? '0.2' : '0.8';
+      const breaks = [
+        ['a lamp colour', page(base.replace(/(--lamp-a-color: #)([0-9a-f])/, (m, a, d) => a + (d === '0' ? '1' : '0')))],
+        ['an opacity', page(base.replace(/(--lamp-a-opacity: )[0-9.]+/, '$10.4'))],
+        ['dark strength', page(base.replace(/(\[data-theme="dark"\][\s\S]*--lamp-strength: )[0-9.]+/, '$1' + darkNeed))],
+        ['the marker, dark', page(base.replace(/(\[data-theme="dark"\] \{\n)\s*--lamp-set: palette;\n/, '$1'))],
+        ['the palette removed', page(base, '')],
+        ['the palette changed', page(base, 'data-field-palette="' + list.slice(1).join(', ') + '"')],
+        ['an extra property', page(base.replace(/(\[data-theme="dark"\] \{\n)/, '$1    color: red;\n'))],
+        ['a heavier rule', page('#page .light-table { --lamp-a-color: #ff0000; }\n' + base)],
+      ];
+      for (const [what, text] of breaks) {
+        if (pairProblems(text).problems.length === 0) fail('PALETTE LAMPS — check 4ak did not see ' + what + ' off in the pair for ' + name + ', so it cannot tell a stale pair from a right one (DECISIONS 006, 110)');
+        else fixtureBreaks++;
+      }
+    }
+    out.push('Palette lamps (check 4ak): ' + pairsHeld + ' page(s) with a pair' + (pairsHeld ? '' : ' (none today)') + '; run on ' + fixtures.length + ' pairs the tool prints and ' + fixtureBreaks + ' stale copies, which it fails.\n' + pairRows.map((r) => '- ' + r).join('\n') + (pairRows.length ? '\n' : ''));
+    // 4al. A site's own background colours, by default (DECISIONS 118, 119). A page that sets brand colours but not its lamps has them filled from its own
+    // colours by the engine, and in light the first turned down (then all three) so no point is darker than the window that grey text is solved to. No page
+    // here shows it, so this runs the engine's own section on brands that need it and holds the result to the full worst-point search of 3.5; it also holds
+    // the seam: styles.css reads every value the engine writes, once per rule it belongs in, and nothing in this repository writes one by hand.
+    {
+      const hexOf = (rgb) => FIT_TOOL.hexOf(rgb), canvas = C.hexRgb(String(BUILD.resolveMode(bflat['semantic.color.bg-canvas'], bflat, 'light'))).map((v) => v / 255);
+      const grey = C.hexRgb(BUILD.solveRoles(tokens, bflat)['semantic.color.text-muted'].light), limit = BUILD.lampWindow(tokens).light;
+      const base = BUILD.systemLamps(tokens, bflat, 'light');
+      const brands = { 'a teal': ['#0e7c86'], 'a red': ['#ff0000'], 'navy and orange': ['#1e3a8a', '#f97316'], 'brown, amber and cream': ['#3b2a20', '#d98e04', '#f3e9dc'], 'a navy': ['#0b1f4b'], 'a dark green': ['#0b3d2e'], black: ['#000000'] };
+      const rowsAl = [];
+      for (const [name, list] of Object.entries(brands)) {
+        const own = Object.fromEntries(list.map((h, i) => [i + 1, h]));
+        const light = FIT_TOOL.brandLamps(own, false), dark = FIT_TOOL.brandLamps(own, true);
+        const stray = [...Object.values(light), ...Object.values(dark)].filter((h) => FIT_TOOL.vellumBrand.includes(h) && !list.includes(h));
+        if (stray.length) fail(`BRAND FILL — check 4al: ${name} is given ${stray.join(', ')}, one of Vellum's own colours (DECISIONS 118)`);
+        const set = Object.entries(base).map(([n, l]) => ({ n, rgb: FIT_TOOL.parseHex(light[n]), opacity: l.opacity, ours: true }));
+        const asSet = BUILD.fieldWorst(tokens, bflat, 'light', Object.fromEntries(set.map((l) => [l.n, { rgb: C.hexRgb(hexOf(l.rgb)), opacity: l.opacity }])));
+        const eased = FIT_TOOL.easeLamps(set, canvas) || {};
+        const after = BUILD.fieldWorst(tokens, bflat, 'light', Object.fromEntries(set.map((l) => [l.n, { rgb: C.hexRgb(hexOf(l.rgb)), opacity: eased[l.n] ?? l.opacity }])));
+        if (asSet.L >= limit) fail(`BRAND FILL — check 4al: ${name} no longer needs turning down (L* ${asSet.L.toFixed(1)}), so it tests nothing; choose a darker brand (DECISIONS 006)`);
+        if (after.L < limit || C.contrastOf(after.rgb, grey) < 5) fail(`BRAND FILL — check 4al: ${name} comes to L* ${after.L.toFixed(2)} and grey text at ${C.contrastOf(after.rgb, grey).toFixed(2)} to 1; the limit is L* ${limit} and 5 to 1 (DECISIONS 119)`);
+        rowsAl.push(`${name}: ${C.contrastOf(asSet.rgb, grey).toFixed(2)} to ${C.contrastOf(after.rgb, grey).toFixed(2)} at ${Object.keys(base).filter((n) => base[n].opacity > 0).map((n) => eased[n] ?? base[n].opacity).join(' / ')}`);
+      }
+      const vellumSet = Object.entries(base).map(([n, l]) => ({ n, rgb: l.rgb.map((v) => v / 255), opacity: l.opacity, ours: true }));
+      if (FIT_TOOL.easeLamps(vellumSet, canvas) !== null) fail("BRAND FILL — check 4al: Vellum's own lamps would be turned down too; they are inside the window and must not change (DECISIONS 119)");
+      const sheet = fs.readFileSync(path.join(DS, 'styles.css'), 'utf8');
+      for (const n of FILL_PROPS) {
+        const [, kind, mode, lamp] = /^--(fill|ease)-(light|dark)-([a-e])$/.exec(n);
+        const line = `--lamp-${lamp}-${kind === 'fill' ? 'color' : 'opacity'}: var(${n}, `, want = mode === 'light' ? 2 : 1; // light is declared on :root and on [data-theme="light"]
+        const reads = sheet.split(line).length - 1, all = sheet.split(n + ',').length - 1;
+        if (reads !== want || all !== want) fail(`BRAND FILL — check 4al: styles.css reads ${n} ${reads} time(s) in lamp ${lamp}'s own line and ${all} in all; it must be ${want} (DECISIONS 118). Run node systems/vellum/build.js`);
+      }
+      for (const file of styleFiles) {
+        const hand = /--(?:fill-(?:light|dark)-[a-e]|ease-light-[a-e])\s*:/.exec(fs.readFileSync(file, 'utf8'));
+        if (hand) fail(`BRAND FILL — ${rel(file)} writes ${hand[0].replace(/\s*:$/, '')} by hand; the engine writes it. Set --lamp-<letter>-color and --lamp-<letter>-opacity instead (DECISIONS 118, check 4al)`);
+      }
+      out.push(`A site's own background colours (check 4al): ${rowsAl.length} brands filled and held to L* ${limit}, lowest grey-text contrast as set and as turned down. ${rowsAl.join('; ')}.\n`);
+    }
     out.push(`Lamp strength (check 4aj): ${checked} page(s) checked; the system's own is light ${systemStrength.light}, dark ${systemStrength.dark}.\n` + rows.map((r) => `- ${r}`).join('\n') + '\n');
   }
 }
@@ -3963,14 +4181,32 @@ const grammarRows = [];
 const usesSheet = (t) => /class="[^"]*(?<![-\w])(card|tray)(?![-\w])|--color-surface(?![-\w])/.test(t);
 const lampsMissing = [];
 let sheetPages = 0;
+let framePages = 0;
 for (const file of styleFiles.filter((p) => p.endsWith('.html'))) {
   const text = fs.readFileSync(file, 'utf8');
   // Examples hosted inside a canvas runtime supply their own backdrop.
   if (/\.dc\.html$/.test(file)) continue;
+  // The website frame is a viewer: it lights no lamps, so the page shown inside is the only colour (GRAMMAR §5, DECISIONS 103).
+  // So it is held to the opposite rule: no element with the class light-table, and no lamp variable in a declaration. Comments and text may
+  // name either. Not seen: a light table that a script adds.
+  if (rel(file) === 'index.html') {
+    framePages++;
+    const html = text.replace(/<!--[\s\S]*?-->/g, '');
+    const tags = html.replace(/(<(script|style)\b[^>]*>)[\s\S]*?<\/\2>/gi, '$1').match(/<[a-z](?:"[^"]*"|'[^']*'|[^'">])*>/gi) || [];
+    const attribute = (tag, name) => { const m = tag.match(new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i')); return m ? m[1] ?? m[2] ?? m[3] : ''; };
+    const css = [...[...html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map((m) => m[1]), ...tags.map((tag) => attribute(tag, 'style'))]
+      .map((c) => c.replace(/\/\*[\s\S]*?\*\/|"[^"\n]*"|'[^'\n]*'/g, ' '));
+    const lit = [];
+    if (tags.some((tag) => attribute(tag, 'class').split(/\s+/).includes('light-table'))) lit.push('an element with the class light-table');
+    if (css.some((c) => /[\w-]\s*:[^;{}]*\bvar\(\s*--lamp-/i.test(c))) lit.push('a lamp variable in a declaration');
+    for (const what of lit) fail(`GRAMMAR §5 — index.html is the website frame and lights no lamps of its own, but it has ${what} (DECISIONS 103)`);
+    continue;
+  }
   if (usesSheet(text)) sheetPages++;
   if (usesSheet(text) && !text.includes('light-table')) lampsMissing.push(rel(file));
 }
 if (sheetPages === 0) fail('GRAMMAR §2.3 — found 0 pages using a sheet, so the light-table check inspected nothing. Nearly every card uses one, so the pattern has stopped matching (DECISIONS 006).');
+if (framePages !== 1) fail(`GRAMMAR §5 — found ${framePages} website frames (index.html), expected 1, so the check that it lights no lamps inspected nothing (DECISIONS 006, 103).`);
 for (const f of lampsMissing) fail(`GRAMMAR §2.3 — ${f} uses a translucent sheet but has no light table behind it`);
 grammarRows.push(
   `| §2.3 | Sheet pages carry a light table | ${lampsMissing.length === 0 ? 'pass' : '**' + lampsMissing.length + ' pages flat**'} | ${lampsMissing.map((f) => '`' + f + '`').join(', ') || '—'} |`
@@ -4286,6 +4522,8 @@ for (const file of styleFiles) {
   for (const mode of ['light', 'dark']) for (const k of LAMP_KEYS) {
     const own = shown[mode][k].color.own;
     if (!own && !isSite) continue;
+    // A colour in the pair palette_lamps.js prints is the page's palette, fitted: a literal by design, held exactly by check 4ak (DECISIONS 110).
+    if (own && shown[mode][k].color.marked) continue;
     // A lamp the site leaves off, on the system's own colour, shows nothing, so Vellum's brand colour cannot show
     // through it (lamps D and E are off by default, DECISIONS 079).
     if (!own && lampOpacity(shown[mode][k].opacity.value) === 0) continue;

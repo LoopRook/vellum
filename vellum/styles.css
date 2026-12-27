@@ -155,16 +155,16 @@
   --brand-5: #9333EA;
 
   /* semantic · lamp */
-  --lamp-a-color: var(--brand-1);
-  --lamp-a-opacity: 0.45;
-  --lamp-b-color: var(--brand-2);
-  --lamp-b-opacity: 0.25;
-  --lamp-c-color: var(--brand-3);
-  --lamp-c-opacity: 0.2;
-  --lamp-d-color: var(--brand-4);
-  --lamp-d-opacity: 0;
-  --lamp-e-color: var(--brand-5);
-  --lamp-e-opacity: 0;
+  --lamp-a-color: var(--fill-light-a, var(--brand-1));
+  --lamp-a-opacity: var(--ease-light-a, 0.45);
+  --lamp-b-color: var(--fill-light-b, var(--brand-2));
+  --lamp-b-opacity: var(--ease-light-b, 0.25);
+  --lamp-c-color: var(--fill-light-c, var(--brand-3));
+  --lamp-c-opacity: var(--ease-light-c, 0.2);
+  --lamp-d-color: var(--fill-light-d, var(--brand-4));
+  --lamp-d-opacity: var(--ease-light-d, 0);
+  --lamp-e-color: var(--fill-light-e, var(--brand-5));
+  --lamp-e-opacity: var(--ease-light-e, 0);
   --lamp-a-top: -10%;
   --lamp-a-left: -15%;
   --lamp-b-top: 5%;
@@ -177,6 +177,11 @@
   --lamp-e-right: -8%;
   --lamp-scale: 1;
   --lamp-strength: 1;
+  --lamp-a-strength: 1;
+  --lamp-b-strength: 1;
+  --lamp-c-strength: 1;
+  --lamp-d-strength: 1;
+  --lamp-e-strength: 1;
 
   /* semantic · font */
   --font-display: 'Geist', 'Inter Display', system-ui, -apple-system, sans-serif;
@@ -351,16 +356,16 @@
   --elevation-thumb-active: 0 3px 8px rgba(0, 0, 0, 0.45);
 
   /* semantic · lamp (Light) */
-  --lamp-a-color: var(--brand-1);
-  --lamp-a-opacity: 0.45;
-  --lamp-b-color: var(--brand-2);
-  --lamp-b-opacity: 0.25;
-  --lamp-c-color: var(--brand-3);
-  --lamp-c-opacity: 0.2;
-  --lamp-d-color: var(--brand-4);
-  --lamp-d-opacity: 0;
-  --lamp-e-color: var(--brand-5);
-  --lamp-e-opacity: 0;
+  --lamp-a-color: var(--fill-light-a, var(--brand-1));
+  --lamp-a-opacity: var(--ease-light-a, 0.45);
+  --lamp-b-color: var(--fill-light-b, var(--brand-2));
+  --lamp-b-opacity: var(--ease-light-b, 0.25);
+  --lamp-c-color: var(--fill-light-c, var(--brand-3));
+  --lamp-c-opacity: var(--ease-light-c, 0.2);
+  --lamp-d-color: var(--fill-light-d, var(--brand-4));
+  --lamp-d-opacity: var(--ease-light-d, 0);
+  --lamp-e-color: var(--fill-light-e, var(--brand-5));
+  --lamp-e-opacity: var(--ease-light-e, 0);
   --lamp-a-top: -10%;
   --lamp-a-left: -15%;
   --lamp-b-top: 5%;
@@ -373,6 +378,11 @@
   --lamp-e-right: -8%;
   --lamp-scale: 1;
   --lamp-strength: 1;
+  --lamp-a-strength: 1;
+  --lamp-b-strength: 1;
+  --lamp-c-strength: 1;
+  --lamp-d-strength: 1;
+  --lamp-e-strength: 1;
 }
 
 /* Dark mode. Only the mode-dependent roles are redeclared — everything
@@ -447,28 +457,33 @@
   --elevation-thumb-active: 0 3px 8px rgba(0, 0, 0, 0);
 
   /* semantic · lamp (Dark) */
-  --lamp-a-color: var(--brand-4);
+  --lamp-a-color: var(--fill-dark-a, var(--brand-4));
   --lamp-a-opacity: 0.26;
-  --lamp-b-color: var(--brand-5);
+  --lamp-b-color: var(--fill-dark-b, var(--brand-5));
   --lamp-b-opacity: 0.2275;
-  --lamp-c-color: var(--brand-3);
+  --lamp-c-color: var(--fill-dark-c, var(--brand-3));
   --lamp-c-opacity: 0;
-  --lamp-d-color: var(--brand-1);
+  --lamp-d-color: var(--fill-dark-d, var(--brand-1));
   --lamp-d-opacity: 0;
-  --lamp-e-color: var(--brand-2);
+  --lamp-e-color: var(--fill-dark-e, var(--brand-2));
   --lamp-e-opacity: 0;
-  --lamp-a-top: -29.8%;
-  --lamp-a-left: -22.5%;
-  --lamp-b-top: 52.2%;
-  --lamp-b-right: -15%;
+  --lamp-a-top: -10%;
+  --lamp-a-left: -15%;
+  --lamp-b-top: 5%;
+  --lamp-b-right: -10%;
   --lamp-c-top: 45%;
   --lamp-c-left: 25%;
-  --lamp-d-top: -10%;
-  --lamp-d-left: 67.9%;
-  --lamp-e-top: 55%;
-  --lamp-e-right: 70.9%;
+  --lamp-d-top: 62%;
+  --lamp-d-left: -10%;
+  --lamp-e-top: 66%;
+  --lamp-e-right: -8%;
   --lamp-scale: 0.98;
   --lamp-strength: 0.55;
+  --lamp-a-strength: 1;
+  --lamp-b-strength: 1;
+  --lamp-c-strength: 1;
+  --lamp-d-strength: 1;
+  --lamp-e-strength: 1;
 }
 }
 
@@ -558,7 +573,8 @@ code, kbd, samp, pre, .literal, .unit { text-transform: none !important; }
    Do not edit between these markers; your changes will be overwritten.
    Each lamp is an opaque radial-gradient layer on .light-table: every stop is
    the lamp colour, at its opacity times --lamp-strength (held to 0..1: the
-   automatic strength, DECISIONS 093) times the blurred profile, pre-mixed into
+   automatic strength, DECISIONS 093) times the lamp own strength, --lamp-a-strength
+   (0..2, default 1, DECISIONS 104), the product held to 1, times the blurred profile, pre-mixed into
    the canvas colour. A project repoints a lamp with --lamp-a-color and
    --lamp-a-opacity (and b, c), per mode, and moves it with the pins and
    --lamp-scale. Dark is a screen mode, as in the token block (DECISIONS 042). */
@@ -568,138 +584,138 @@ code, kbd, samp, pre, .literal, .unit { text-transform: none !important; }
   background:
     /* lamp a: sigma/r 0.30182, reach 1.57419 r, peak 0.6212 of its opacity */
     radial-gradient(circle calc(27.5vw * var(--lamp-scale) * 1.57419) at calc(var(--lamp-a-left) + 27.5vw * var(--lamp-scale)) calc(var(--lamp-a-top) + 27.5vw * var(--lamp-scale)) in srgb,
-      color-mix(in srgb, var(--lamp-a-color) calc(var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 62.115%), var(--color-bg-canvas)) 0%,
-      color-mix(in srgb, var(--lamp-a-color) calc(var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 61.669%), var(--color-bg-canvas)) 4.167%,
-      color-mix(in srgb, var(--lamp-a-color) calc(var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 60.347%), var(--color-bg-canvas)) 8.333%,
-      color-mix(in srgb, var(--lamp-a-color) calc(var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 58.194%), var(--color-bg-canvas)) 12.5%,
-      color-mix(in srgb, var(--lamp-a-color) calc(var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 55.303%), var(--color-bg-canvas)) 16.667%,
-      color-mix(in srgb, var(--lamp-a-color) calc(var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 51.779%), var(--color-bg-canvas)) 20.833%,
-      color-mix(in srgb, var(--lamp-a-color) calc(var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 47.739%), var(--color-bg-canvas)) 25%,
-      color-mix(in srgb, var(--lamp-a-color) calc(var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 43.317%), var(--color-bg-canvas)) 29.167%,
-      color-mix(in srgb, var(--lamp-a-color) calc(var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 38.655%), var(--color-bg-canvas)) 33.333%,
-      color-mix(in srgb, var(--lamp-a-color) calc(var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 33.889%), var(--color-bg-canvas)) 37.5%,
-      color-mix(in srgb, var(--lamp-a-color) calc(var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 29.156%), var(--color-bg-canvas)) 41.667%,
-      color-mix(in srgb, var(--lamp-a-color) calc(var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 24.581%), var(--color-bg-canvas)) 45.833%,
-      color-mix(in srgb, var(--lamp-a-color) calc(var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 20.277%), var(--color-bg-canvas)) 50%,
-      color-mix(in srgb, var(--lamp-a-color) calc(var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 16.338%), var(--color-bg-canvas)) 54.167%,
-      color-mix(in srgb, var(--lamp-a-color) calc(var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 12.84%), var(--color-bg-canvas)) 58.333%,
-      color-mix(in srgb, var(--lamp-a-color) calc(var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 9.823%), var(--color-bg-canvas)) 62.5%,
-      color-mix(in srgb, var(--lamp-a-color) calc(var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 7.301%), var(--color-bg-canvas)) 66.667%,
-      color-mix(in srgb, var(--lamp-a-color) calc(var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 5.263%), var(--color-bg-canvas)) 70.833%,
-      color-mix(in srgb, var(--lamp-a-color) calc(var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 3.674%), var(--color-bg-canvas)) 75%,
-      color-mix(in srgb, var(--lamp-a-color) calc(var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 2.476%), var(--color-bg-canvas)) 79.167%,
-      color-mix(in srgb, var(--lamp-a-color) calc(var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 1.606%), var(--color-bg-canvas)) 83.333%,
-      color-mix(in srgb, var(--lamp-a-color) calc(var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 1%), var(--color-bg-canvas)) 87.5%,
-      color-mix(in srgb, var(--lamp-a-color) calc(var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 0.595%), var(--color-bg-canvas)) 91.667%,
-      color-mix(in srgb, var(--lamp-a-color) calc(var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 0.335%), var(--color-bg-canvas)) 95.833%,
+      color-mix(in srgb, var(--lamp-a-color) calc(min(1, var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-a-strength, 1), 2)) * 62.115%), var(--color-bg-canvas)) 0%,
+      color-mix(in srgb, var(--lamp-a-color) calc(min(1, var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-a-strength, 1), 2)) * 61.669%), var(--color-bg-canvas)) 4.167%,
+      color-mix(in srgb, var(--lamp-a-color) calc(min(1, var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-a-strength, 1), 2)) * 60.347%), var(--color-bg-canvas)) 8.333%,
+      color-mix(in srgb, var(--lamp-a-color) calc(min(1, var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-a-strength, 1), 2)) * 58.194%), var(--color-bg-canvas)) 12.5%,
+      color-mix(in srgb, var(--lamp-a-color) calc(min(1, var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-a-strength, 1), 2)) * 55.303%), var(--color-bg-canvas)) 16.667%,
+      color-mix(in srgb, var(--lamp-a-color) calc(min(1, var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-a-strength, 1), 2)) * 51.779%), var(--color-bg-canvas)) 20.833%,
+      color-mix(in srgb, var(--lamp-a-color) calc(min(1, var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-a-strength, 1), 2)) * 47.739%), var(--color-bg-canvas)) 25%,
+      color-mix(in srgb, var(--lamp-a-color) calc(min(1, var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-a-strength, 1), 2)) * 43.317%), var(--color-bg-canvas)) 29.167%,
+      color-mix(in srgb, var(--lamp-a-color) calc(min(1, var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-a-strength, 1), 2)) * 38.655%), var(--color-bg-canvas)) 33.333%,
+      color-mix(in srgb, var(--lamp-a-color) calc(min(1, var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-a-strength, 1), 2)) * 33.889%), var(--color-bg-canvas)) 37.5%,
+      color-mix(in srgb, var(--lamp-a-color) calc(min(1, var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-a-strength, 1), 2)) * 29.156%), var(--color-bg-canvas)) 41.667%,
+      color-mix(in srgb, var(--lamp-a-color) calc(min(1, var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-a-strength, 1), 2)) * 24.581%), var(--color-bg-canvas)) 45.833%,
+      color-mix(in srgb, var(--lamp-a-color) calc(min(1, var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-a-strength, 1), 2)) * 20.277%), var(--color-bg-canvas)) 50%,
+      color-mix(in srgb, var(--lamp-a-color) calc(min(1, var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-a-strength, 1), 2)) * 16.338%), var(--color-bg-canvas)) 54.167%,
+      color-mix(in srgb, var(--lamp-a-color) calc(min(1, var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-a-strength, 1), 2)) * 12.84%), var(--color-bg-canvas)) 58.333%,
+      color-mix(in srgb, var(--lamp-a-color) calc(min(1, var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-a-strength, 1), 2)) * 9.823%), var(--color-bg-canvas)) 62.5%,
+      color-mix(in srgb, var(--lamp-a-color) calc(min(1, var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-a-strength, 1), 2)) * 7.301%), var(--color-bg-canvas)) 66.667%,
+      color-mix(in srgb, var(--lamp-a-color) calc(min(1, var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-a-strength, 1), 2)) * 5.263%), var(--color-bg-canvas)) 70.833%,
+      color-mix(in srgb, var(--lamp-a-color) calc(min(1, var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-a-strength, 1), 2)) * 3.674%), var(--color-bg-canvas)) 75%,
+      color-mix(in srgb, var(--lamp-a-color) calc(min(1, var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-a-strength, 1), 2)) * 2.476%), var(--color-bg-canvas)) 79.167%,
+      color-mix(in srgb, var(--lamp-a-color) calc(min(1, var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-a-strength, 1), 2)) * 1.606%), var(--color-bg-canvas)) 83.333%,
+      color-mix(in srgb, var(--lamp-a-color) calc(min(1, var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-a-strength, 1), 2)) * 1%), var(--color-bg-canvas)) 87.5%,
+      color-mix(in srgb, var(--lamp-a-color) calc(min(1, var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-a-strength, 1), 2)) * 0.595%), var(--color-bg-canvas)) 91.667%,
+      color-mix(in srgb, var(--lamp-a-color) calc(min(1, var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-a-strength, 1), 2)) * 0.335%), var(--color-bg-canvas)) 95.833%,
       var(--color-bg-canvas) 100%),
     /* lamp b: sigma/r 0.36, reach 1.68966 r, peak 0.5493 of its opacity */
     radial-gradient(circle calc(25vw * var(--lamp-scale) * 1.68966) at calc(100% - var(--lamp-b-right) - 25vw * var(--lamp-scale)) calc(var(--lamp-b-top) + 25vw * var(--lamp-scale)) in srgb,
-      color-mix(in srgb, var(--lamp-b-color) calc(var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 54.926%), var(--color-bg-canvas)) 0%,
-      color-mix(in srgb, var(--lamp-b-color) calc(var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 54.515%), var(--color-bg-canvas)) 4.167%,
-      color-mix(in srgb, var(--lamp-b-color) calc(var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 53.299%), var(--color-bg-canvas)) 8.333%,
-      color-mix(in srgb, var(--lamp-b-color) calc(var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 51.32%), var(--color-bg-canvas)) 12.5%,
-      color-mix(in srgb, var(--lamp-b-color) calc(var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 48.655%), var(--color-bg-canvas)) 16.667%,
-      color-mix(in srgb, var(--lamp-b-color) calc(var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 45.41%), var(--color-bg-canvas)) 20.833%,
-      color-mix(in srgb, var(--lamp-b-color) calc(var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 41.705%), var(--color-bg-canvas)) 25%,
-      color-mix(in srgb, var(--lamp-b-color) calc(var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 37.673%), var(--color-bg-canvas)) 29.167%,
-      color-mix(in srgb, var(--lamp-b-color) calc(var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 33.45%), var(--color-bg-canvas)) 33.333%,
-      color-mix(in srgb, var(--lamp-b-color) calc(var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 29.172%), var(--color-bg-canvas)) 37.5%,
-      color-mix(in srgb, var(--lamp-b-color) calc(var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 24.971%), var(--color-bg-canvas)) 41.667%,
-      color-mix(in srgb, var(--lamp-b-color) calc(var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 20.959%), var(--color-bg-canvas)) 45.833%,
-      color-mix(in srgb, var(--lamp-b-color) calc(var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 17.232%), var(--color-bg-canvas)) 50%,
-      color-mix(in srgb, var(--lamp-b-color) calc(var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 13.863%), var(--color-bg-canvas)) 54.167%,
-      color-mix(in srgb, var(--lamp-b-color) calc(var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 10.902%), var(--color-bg-canvas)) 58.333%,
-      color-mix(in srgb, var(--lamp-b-color) calc(var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 8.371%), var(--color-bg-canvas)) 62.5%,
-      color-mix(in srgb, var(--lamp-b-color) calc(var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 6.267%), var(--color-bg-canvas)) 66.667%,
-      color-mix(in srgb, var(--lamp-b-color) calc(var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 4.568%), var(--color-bg-canvas)) 70.833%,
-      color-mix(in srgb, var(--lamp-b-color) calc(var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 3.237%), var(--color-bg-canvas)) 75%,
-      color-mix(in srgb, var(--lamp-b-color) calc(var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 2.227%), var(--color-bg-canvas)) 79.167%,
-      color-mix(in srgb, var(--lamp-b-color) calc(var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 1.485%), var(--color-bg-canvas)) 83.333%,
-      color-mix(in srgb, var(--lamp-b-color) calc(var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 0.957%), var(--color-bg-canvas)) 87.5%,
-      color-mix(in srgb, var(--lamp-b-color) calc(var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 0.592%), var(--color-bg-canvas)) 91.667%,
-      color-mix(in srgb, var(--lamp-b-color) calc(var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 0.35%), var(--color-bg-canvas)) 95.833%,
+      color-mix(in srgb, var(--lamp-b-color) calc(min(1, var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-b-strength, 1), 2)) * 54.926%), var(--color-bg-canvas)) 0%,
+      color-mix(in srgb, var(--lamp-b-color) calc(min(1, var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-b-strength, 1), 2)) * 54.515%), var(--color-bg-canvas)) 4.167%,
+      color-mix(in srgb, var(--lamp-b-color) calc(min(1, var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-b-strength, 1), 2)) * 53.299%), var(--color-bg-canvas)) 8.333%,
+      color-mix(in srgb, var(--lamp-b-color) calc(min(1, var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-b-strength, 1), 2)) * 51.32%), var(--color-bg-canvas)) 12.5%,
+      color-mix(in srgb, var(--lamp-b-color) calc(min(1, var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-b-strength, 1), 2)) * 48.655%), var(--color-bg-canvas)) 16.667%,
+      color-mix(in srgb, var(--lamp-b-color) calc(min(1, var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-b-strength, 1), 2)) * 45.41%), var(--color-bg-canvas)) 20.833%,
+      color-mix(in srgb, var(--lamp-b-color) calc(min(1, var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-b-strength, 1), 2)) * 41.705%), var(--color-bg-canvas)) 25%,
+      color-mix(in srgb, var(--lamp-b-color) calc(min(1, var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-b-strength, 1), 2)) * 37.673%), var(--color-bg-canvas)) 29.167%,
+      color-mix(in srgb, var(--lamp-b-color) calc(min(1, var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-b-strength, 1), 2)) * 33.45%), var(--color-bg-canvas)) 33.333%,
+      color-mix(in srgb, var(--lamp-b-color) calc(min(1, var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-b-strength, 1), 2)) * 29.172%), var(--color-bg-canvas)) 37.5%,
+      color-mix(in srgb, var(--lamp-b-color) calc(min(1, var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-b-strength, 1), 2)) * 24.971%), var(--color-bg-canvas)) 41.667%,
+      color-mix(in srgb, var(--lamp-b-color) calc(min(1, var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-b-strength, 1), 2)) * 20.959%), var(--color-bg-canvas)) 45.833%,
+      color-mix(in srgb, var(--lamp-b-color) calc(min(1, var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-b-strength, 1), 2)) * 17.232%), var(--color-bg-canvas)) 50%,
+      color-mix(in srgb, var(--lamp-b-color) calc(min(1, var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-b-strength, 1), 2)) * 13.863%), var(--color-bg-canvas)) 54.167%,
+      color-mix(in srgb, var(--lamp-b-color) calc(min(1, var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-b-strength, 1), 2)) * 10.902%), var(--color-bg-canvas)) 58.333%,
+      color-mix(in srgb, var(--lamp-b-color) calc(min(1, var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-b-strength, 1), 2)) * 8.371%), var(--color-bg-canvas)) 62.5%,
+      color-mix(in srgb, var(--lamp-b-color) calc(min(1, var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-b-strength, 1), 2)) * 6.267%), var(--color-bg-canvas)) 66.667%,
+      color-mix(in srgb, var(--lamp-b-color) calc(min(1, var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-b-strength, 1), 2)) * 4.568%), var(--color-bg-canvas)) 70.833%,
+      color-mix(in srgb, var(--lamp-b-color) calc(min(1, var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-b-strength, 1), 2)) * 3.237%), var(--color-bg-canvas)) 75%,
+      color-mix(in srgb, var(--lamp-b-color) calc(min(1, var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-b-strength, 1), 2)) * 2.227%), var(--color-bg-canvas)) 79.167%,
+      color-mix(in srgb, var(--lamp-b-color) calc(min(1, var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-b-strength, 1), 2)) * 1.485%), var(--color-bg-canvas)) 83.333%,
+      color-mix(in srgb, var(--lamp-b-color) calc(min(1, var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-b-strength, 1), 2)) * 0.957%), var(--color-bg-canvas)) 87.5%,
+      color-mix(in srgb, var(--lamp-b-color) calc(min(1, var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-b-strength, 1), 2)) * 0.592%), var(--color-bg-canvas)) 91.667%,
+      color-mix(in srgb, var(--lamp-b-color) calc(min(1, var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-b-strength, 1), 2)) * 0.35%), var(--color-bg-canvas)) 95.833%,
       var(--color-bg-canvas) 100%),
     /* lamp c: sigma/r 0.46222, reach 1.90775 r, peak 0.4356 of its opacity */
     radial-gradient(circle calc(22.5vw * var(--lamp-scale) * 1.90775) at calc(var(--lamp-c-left) + 22.5vw * var(--lamp-scale)) calc(var(--lamp-c-top) + 22.5vw * var(--lamp-scale)) in srgb,
-      color-mix(in srgb, var(--lamp-c-color) calc(var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 43.563%), var(--color-bg-canvas)) 0%,
-      color-mix(in srgb, var(--lamp-c-color) calc(var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 43.219%), var(--color-bg-canvas)) 4.167%,
-      color-mix(in srgb, var(--lamp-c-color) calc(var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 42.202%), var(--color-bg-canvas)) 8.333%,
-      color-mix(in srgb, var(--lamp-c-color) calc(var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 40.555%), var(--color-bg-canvas)) 12.5%,
-      color-mix(in srgb, var(--lamp-c-color) calc(var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 38.351%), var(--color-bg-canvas)) 16.667%,
-      color-mix(in srgb, var(--lamp-c-color) calc(var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 35.679%), var(--color-bg-canvas)) 20.833%,
-      color-mix(in srgb, var(--lamp-c-color) calc(var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 32.647%), var(--color-bg-canvas)) 25%,
-      color-mix(in srgb, var(--lamp-c-color) calc(var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 29.374%), var(--color-bg-canvas)) 29.167%,
-      color-mix(in srgb, var(--lamp-c-color) calc(var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 25.977%), var(--color-bg-canvas)) 33.333%,
-      color-mix(in srgb, var(--lamp-c-color) calc(var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 22.573%), var(--color-bg-canvas)) 37.5%,
-      color-mix(in srgb, var(--lamp-c-color) calc(var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 19.264%), var(--color-bg-canvas)) 41.667%,
-      color-mix(in srgb, var(--lamp-c-color) calc(var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 16.138%), var(--color-bg-canvas)) 45.833%,
-      color-mix(in srgb, var(--lamp-c-color) calc(var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 13.264%), var(--color-bg-canvas)) 50%,
-      color-mix(in srgb, var(--lamp-c-color) calc(var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 10.689%), var(--color-bg-canvas)) 54.167%,
-      color-mix(in srgb, var(--lamp-c-color) calc(var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 8.441%), var(--color-bg-canvas)) 58.333%,
-      color-mix(in srgb, var(--lamp-c-color) calc(var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 6.527%), var(--color-bg-canvas)) 62.5%,
-      color-mix(in srgb, var(--lamp-c-color) calc(var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 4.938%), var(--color-bg-canvas)) 66.667%,
-      color-mix(in srgb, var(--lamp-c-color) calc(var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 3.651%), var(--color-bg-canvas)) 70.833%,
-      color-mix(in srgb, var(--lamp-c-color) calc(var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 2.635%), var(--color-bg-canvas)) 75%,
-      color-mix(in srgb, var(--lamp-c-color) calc(var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 1.854%), var(--color-bg-canvas)) 79.167%,
-      color-mix(in srgb, var(--lamp-c-color) calc(var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 1.269%), var(--color-bg-canvas)) 83.333%,
-      color-mix(in srgb, var(--lamp-c-color) calc(var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 0.843%), var(--color-bg-canvas)) 87.5%,
-      color-mix(in srgb, var(--lamp-c-color) calc(var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 0.542%), var(--color-bg-canvas)) 91.667%,
-      color-mix(in srgb, var(--lamp-c-color) calc(var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 0.334%), var(--color-bg-canvas)) 95.833%,
+      color-mix(in srgb, var(--lamp-c-color) calc(min(1, var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-c-strength, 1), 2)) * 43.563%), var(--color-bg-canvas)) 0%,
+      color-mix(in srgb, var(--lamp-c-color) calc(min(1, var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-c-strength, 1), 2)) * 43.219%), var(--color-bg-canvas)) 4.167%,
+      color-mix(in srgb, var(--lamp-c-color) calc(min(1, var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-c-strength, 1), 2)) * 42.202%), var(--color-bg-canvas)) 8.333%,
+      color-mix(in srgb, var(--lamp-c-color) calc(min(1, var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-c-strength, 1), 2)) * 40.555%), var(--color-bg-canvas)) 12.5%,
+      color-mix(in srgb, var(--lamp-c-color) calc(min(1, var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-c-strength, 1), 2)) * 38.351%), var(--color-bg-canvas)) 16.667%,
+      color-mix(in srgb, var(--lamp-c-color) calc(min(1, var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-c-strength, 1), 2)) * 35.679%), var(--color-bg-canvas)) 20.833%,
+      color-mix(in srgb, var(--lamp-c-color) calc(min(1, var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-c-strength, 1), 2)) * 32.647%), var(--color-bg-canvas)) 25%,
+      color-mix(in srgb, var(--lamp-c-color) calc(min(1, var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-c-strength, 1), 2)) * 29.374%), var(--color-bg-canvas)) 29.167%,
+      color-mix(in srgb, var(--lamp-c-color) calc(min(1, var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-c-strength, 1), 2)) * 25.977%), var(--color-bg-canvas)) 33.333%,
+      color-mix(in srgb, var(--lamp-c-color) calc(min(1, var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-c-strength, 1), 2)) * 22.573%), var(--color-bg-canvas)) 37.5%,
+      color-mix(in srgb, var(--lamp-c-color) calc(min(1, var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-c-strength, 1), 2)) * 19.264%), var(--color-bg-canvas)) 41.667%,
+      color-mix(in srgb, var(--lamp-c-color) calc(min(1, var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-c-strength, 1), 2)) * 16.138%), var(--color-bg-canvas)) 45.833%,
+      color-mix(in srgb, var(--lamp-c-color) calc(min(1, var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-c-strength, 1), 2)) * 13.264%), var(--color-bg-canvas)) 50%,
+      color-mix(in srgb, var(--lamp-c-color) calc(min(1, var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-c-strength, 1), 2)) * 10.689%), var(--color-bg-canvas)) 54.167%,
+      color-mix(in srgb, var(--lamp-c-color) calc(min(1, var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-c-strength, 1), 2)) * 8.441%), var(--color-bg-canvas)) 58.333%,
+      color-mix(in srgb, var(--lamp-c-color) calc(min(1, var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-c-strength, 1), 2)) * 6.527%), var(--color-bg-canvas)) 62.5%,
+      color-mix(in srgb, var(--lamp-c-color) calc(min(1, var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-c-strength, 1), 2)) * 4.938%), var(--color-bg-canvas)) 66.667%,
+      color-mix(in srgb, var(--lamp-c-color) calc(min(1, var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-c-strength, 1), 2)) * 3.651%), var(--color-bg-canvas)) 70.833%,
+      color-mix(in srgb, var(--lamp-c-color) calc(min(1, var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-c-strength, 1), 2)) * 2.635%), var(--color-bg-canvas)) 75%,
+      color-mix(in srgb, var(--lamp-c-color) calc(min(1, var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-c-strength, 1), 2)) * 1.854%), var(--color-bg-canvas)) 79.167%,
+      color-mix(in srgb, var(--lamp-c-color) calc(min(1, var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-c-strength, 1), 2)) * 1.269%), var(--color-bg-canvas)) 83.333%,
+      color-mix(in srgb, var(--lamp-c-color) calc(min(1, var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-c-strength, 1), 2)) * 0.843%), var(--color-bg-canvas)) 87.5%,
+      color-mix(in srgb, var(--lamp-c-color) calc(min(1, var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-c-strength, 1), 2)) * 0.542%), var(--color-bg-canvas)) 91.667%,
+      color-mix(in srgb, var(--lamp-c-color) calc(min(1, var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-c-strength, 1), 2)) * 0.334%), var(--color-bg-canvas)) 95.833%,
       var(--color-bg-canvas) 100%),
     /* lamp d: sigma/r 0.46222, reach 1.90775 r, peak 0.4356 of its opacity */
     radial-gradient(circle calc(22.5vw * var(--lamp-scale) * 1.90775) at calc(var(--lamp-d-left) + 22.5vw * var(--lamp-scale)) calc(var(--lamp-d-top) + 22.5vw * var(--lamp-scale)) in srgb,
-      color-mix(in srgb, var(--lamp-d-color) calc(var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 43.563%), var(--color-bg-canvas)) 0%,
-      color-mix(in srgb, var(--lamp-d-color) calc(var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 43.219%), var(--color-bg-canvas)) 4.167%,
-      color-mix(in srgb, var(--lamp-d-color) calc(var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 42.202%), var(--color-bg-canvas)) 8.333%,
-      color-mix(in srgb, var(--lamp-d-color) calc(var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 40.555%), var(--color-bg-canvas)) 12.5%,
-      color-mix(in srgb, var(--lamp-d-color) calc(var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 38.351%), var(--color-bg-canvas)) 16.667%,
-      color-mix(in srgb, var(--lamp-d-color) calc(var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 35.679%), var(--color-bg-canvas)) 20.833%,
-      color-mix(in srgb, var(--lamp-d-color) calc(var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 32.647%), var(--color-bg-canvas)) 25%,
-      color-mix(in srgb, var(--lamp-d-color) calc(var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 29.374%), var(--color-bg-canvas)) 29.167%,
-      color-mix(in srgb, var(--lamp-d-color) calc(var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 25.977%), var(--color-bg-canvas)) 33.333%,
-      color-mix(in srgb, var(--lamp-d-color) calc(var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 22.573%), var(--color-bg-canvas)) 37.5%,
-      color-mix(in srgb, var(--lamp-d-color) calc(var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 19.264%), var(--color-bg-canvas)) 41.667%,
-      color-mix(in srgb, var(--lamp-d-color) calc(var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 16.138%), var(--color-bg-canvas)) 45.833%,
-      color-mix(in srgb, var(--lamp-d-color) calc(var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 13.264%), var(--color-bg-canvas)) 50%,
-      color-mix(in srgb, var(--lamp-d-color) calc(var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 10.689%), var(--color-bg-canvas)) 54.167%,
-      color-mix(in srgb, var(--lamp-d-color) calc(var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 8.441%), var(--color-bg-canvas)) 58.333%,
-      color-mix(in srgb, var(--lamp-d-color) calc(var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 6.527%), var(--color-bg-canvas)) 62.5%,
-      color-mix(in srgb, var(--lamp-d-color) calc(var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 4.938%), var(--color-bg-canvas)) 66.667%,
-      color-mix(in srgb, var(--lamp-d-color) calc(var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 3.651%), var(--color-bg-canvas)) 70.833%,
-      color-mix(in srgb, var(--lamp-d-color) calc(var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 2.635%), var(--color-bg-canvas)) 75%,
-      color-mix(in srgb, var(--lamp-d-color) calc(var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 1.854%), var(--color-bg-canvas)) 79.167%,
-      color-mix(in srgb, var(--lamp-d-color) calc(var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 1.269%), var(--color-bg-canvas)) 83.333%,
-      color-mix(in srgb, var(--lamp-d-color) calc(var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 0.843%), var(--color-bg-canvas)) 87.5%,
-      color-mix(in srgb, var(--lamp-d-color) calc(var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 0.542%), var(--color-bg-canvas)) 91.667%,
-      color-mix(in srgb, var(--lamp-d-color) calc(var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 0.334%), var(--color-bg-canvas)) 95.833%,
+      color-mix(in srgb, var(--lamp-d-color) calc(min(1, var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-d-strength, 1), 2)) * 43.563%), var(--color-bg-canvas)) 0%,
+      color-mix(in srgb, var(--lamp-d-color) calc(min(1, var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-d-strength, 1), 2)) * 43.219%), var(--color-bg-canvas)) 4.167%,
+      color-mix(in srgb, var(--lamp-d-color) calc(min(1, var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-d-strength, 1), 2)) * 42.202%), var(--color-bg-canvas)) 8.333%,
+      color-mix(in srgb, var(--lamp-d-color) calc(min(1, var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-d-strength, 1), 2)) * 40.555%), var(--color-bg-canvas)) 12.5%,
+      color-mix(in srgb, var(--lamp-d-color) calc(min(1, var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-d-strength, 1), 2)) * 38.351%), var(--color-bg-canvas)) 16.667%,
+      color-mix(in srgb, var(--lamp-d-color) calc(min(1, var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-d-strength, 1), 2)) * 35.679%), var(--color-bg-canvas)) 20.833%,
+      color-mix(in srgb, var(--lamp-d-color) calc(min(1, var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-d-strength, 1), 2)) * 32.647%), var(--color-bg-canvas)) 25%,
+      color-mix(in srgb, var(--lamp-d-color) calc(min(1, var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-d-strength, 1), 2)) * 29.374%), var(--color-bg-canvas)) 29.167%,
+      color-mix(in srgb, var(--lamp-d-color) calc(min(1, var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-d-strength, 1), 2)) * 25.977%), var(--color-bg-canvas)) 33.333%,
+      color-mix(in srgb, var(--lamp-d-color) calc(min(1, var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-d-strength, 1), 2)) * 22.573%), var(--color-bg-canvas)) 37.5%,
+      color-mix(in srgb, var(--lamp-d-color) calc(min(1, var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-d-strength, 1), 2)) * 19.264%), var(--color-bg-canvas)) 41.667%,
+      color-mix(in srgb, var(--lamp-d-color) calc(min(1, var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-d-strength, 1), 2)) * 16.138%), var(--color-bg-canvas)) 45.833%,
+      color-mix(in srgb, var(--lamp-d-color) calc(min(1, var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-d-strength, 1), 2)) * 13.264%), var(--color-bg-canvas)) 50%,
+      color-mix(in srgb, var(--lamp-d-color) calc(min(1, var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-d-strength, 1), 2)) * 10.689%), var(--color-bg-canvas)) 54.167%,
+      color-mix(in srgb, var(--lamp-d-color) calc(min(1, var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-d-strength, 1), 2)) * 8.441%), var(--color-bg-canvas)) 58.333%,
+      color-mix(in srgb, var(--lamp-d-color) calc(min(1, var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-d-strength, 1), 2)) * 6.527%), var(--color-bg-canvas)) 62.5%,
+      color-mix(in srgb, var(--lamp-d-color) calc(min(1, var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-d-strength, 1), 2)) * 4.938%), var(--color-bg-canvas)) 66.667%,
+      color-mix(in srgb, var(--lamp-d-color) calc(min(1, var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-d-strength, 1), 2)) * 3.651%), var(--color-bg-canvas)) 70.833%,
+      color-mix(in srgb, var(--lamp-d-color) calc(min(1, var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-d-strength, 1), 2)) * 2.635%), var(--color-bg-canvas)) 75%,
+      color-mix(in srgb, var(--lamp-d-color) calc(min(1, var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-d-strength, 1), 2)) * 1.854%), var(--color-bg-canvas)) 79.167%,
+      color-mix(in srgb, var(--lamp-d-color) calc(min(1, var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-d-strength, 1), 2)) * 1.269%), var(--color-bg-canvas)) 83.333%,
+      color-mix(in srgb, var(--lamp-d-color) calc(min(1, var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-d-strength, 1), 2)) * 0.843%), var(--color-bg-canvas)) 87.5%,
+      color-mix(in srgb, var(--lamp-d-color) calc(min(1, var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-d-strength, 1), 2)) * 0.542%), var(--color-bg-canvas)) 91.667%,
+      color-mix(in srgb, var(--lamp-d-color) calc(min(1, var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-d-strength, 1), 2)) * 0.334%), var(--color-bg-canvas)) 95.833%,
       var(--color-bg-canvas) 100%),
     /* lamp e: sigma/r 0.46222, reach 1.90775 r, peak 0.4356 of its opacity */
     radial-gradient(circle calc(22.5vw * var(--lamp-scale) * 1.90775) at calc(100% - var(--lamp-e-right) - 22.5vw * var(--lamp-scale)) calc(var(--lamp-e-top) + 22.5vw * var(--lamp-scale)) in srgb,
-      color-mix(in srgb, var(--lamp-e-color) calc(var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 43.563%), var(--color-bg-canvas)) 0%,
-      color-mix(in srgb, var(--lamp-e-color) calc(var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 43.219%), var(--color-bg-canvas)) 4.167%,
-      color-mix(in srgb, var(--lamp-e-color) calc(var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 42.202%), var(--color-bg-canvas)) 8.333%,
-      color-mix(in srgb, var(--lamp-e-color) calc(var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 40.555%), var(--color-bg-canvas)) 12.5%,
-      color-mix(in srgb, var(--lamp-e-color) calc(var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 38.351%), var(--color-bg-canvas)) 16.667%,
-      color-mix(in srgb, var(--lamp-e-color) calc(var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 35.679%), var(--color-bg-canvas)) 20.833%,
-      color-mix(in srgb, var(--lamp-e-color) calc(var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 32.647%), var(--color-bg-canvas)) 25%,
-      color-mix(in srgb, var(--lamp-e-color) calc(var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 29.374%), var(--color-bg-canvas)) 29.167%,
-      color-mix(in srgb, var(--lamp-e-color) calc(var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 25.977%), var(--color-bg-canvas)) 33.333%,
-      color-mix(in srgb, var(--lamp-e-color) calc(var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 22.573%), var(--color-bg-canvas)) 37.5%,
-      color-mix(in srgb, var(--lamp-e-color) calc(var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 19.264%), var(--color-bg-canvas)) 41.667%,
-      color-mix(in srgb, var(--lamp-e-color) calc(var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 16.138%), var(--color-bg-canvas)) 45.833%,
-      color-mix(in srgb, var(--lamp-e-color) calc(var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 13.264%), var(--color-bg-canvas)) 50%,
-      color-mix(in srgb, var(--lamp-e-color) calc(var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 10.689%), var(--color-bg-canvas)) 54.167%,
-      color-mix(in srgb, var(--lamp-e-color) calc(var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 8.441%), var(--color-bg-canvas)) 58.333%,
-      color-mix(in srgb, var(--lamp-e-color) calc(var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 6.527%), var(--color-bg-canvas)) 62.5%,
-      color-mix(in srgb, var(--lamp-e-color) calc(var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 4.938%), var(--color-bg-canvas)) 66.667%,
-      color-mix(in srgb, var(--lamp-e-color) calc(var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 3.651%), var(--color-bg-canvas)) 70.833%,
-      color-mix(in srgb, var(--lamp-e-color) calc(var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 2.635%), var(--color-bg-canvas)) 75%,
-      color-mix(in srgb, var(--lamp-e-color) calc(var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 1.854%), var(--color-bg-canvas)) 79.167%,
-      color-mix(in srgb, var(--lamp-e-color) calc(var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 1.269%), var(--color-bg-canvas)) 83.333%,
-      color-mix(in srgb, var(--lamp-e-color) calc(var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 0.843%), var(--color-bg-canvas)) 87.5%,
-      color-mix(in srgb, var(--lamp-e-color) calc(var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 0.542%), var(--color-bg-canvas)) 91.667%,
-      color-mix(in srgb, var(--lamp-e-color) calc(var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 0.334%), var(--color-bg-canvas)) 95.833%,
+      color-mix(in srgb, var(--lamp-e-color) calc(min(1, var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-e-strength, 1), 2)) * 43.563%), var(--color-bg-canvas)) 0%,
+      color-mix(in srgb, var(--lamp-e-color) calc(min(1, var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-e-strength, 1), 2)) * 43.219%), var(--color-bg-canvas)) 4.167%,
+      color-mix(in srgb, var(--lamp-e-color) calc(min(1, var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-e-strength, 1), 2)) * 42.202%), var(--color-bg-canvas)) 8.333%,
+      color-mix(in srgb, var(--lamp-e-color) calc(min(1, var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-e-strength, 1), 2)) * 40.555%), var(--color-bg-canvas)) 12.5%,
+      color-mix(in srgb, var(--lamp-e-color) calc(min(1, var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-e-strength, 1), 2)) * 38.351%), var(--color-bg-canvas)) 16.667%,
+      color-mix(in srgb, var(--lamp-e-color) calc(min(1, var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-e-strength, 1), 2)) * 35.679%), var(--color-bg-canvas)) 20.833%,
+      color-mix(in srgb, var(--lamp-e-color) calc(min(1, var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-e-strength, 1), 2)) * 32.647%), var(--color-bg-canvas)) 25%,
+      color-mix(in srgb, var(--lamp-e-color) calc(min(1, var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-e-strength, 1), 2)) * 29.374%), var(--color-bg-canvas)) 29.167%,
+      color-mix(in srgb, var(--lamp-e-color) calc(min(1, var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-e-strength, 1), 2)) * 25.977%), var(--color-bg-canvas)) 33.333%,
+      color-mix(in srgb, var(--lamp-e-color) calc(min(1, var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-e-strength, 1), 2)) * 22.573%), var(--color-bg-canvas)) 37.5%,
+      color-mix(in srgb, var(--lamp-e-color) calc(min(1, var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-e-strength, 1), 2)) * 19.264%), var(--color-bg-canvas)) 41.667%,
+      color-mix(in srgb, var(--lamp-e-color) calc(min(1, var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-e-strength, 1), 2)) * 16.138%), var(--color-bg-canvas)) 45.833%,
+      color-mix(in srgb, var(--lamp-e-color) calc(min(1, var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-e-strength, 1), 2)) * 13.264%), var(--color-bg-canvas)) 50%,
+      color-mix(in srgb, var(--lamp-e-color) calc(min(1, var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-e-strength, 1), 2)) * 10.689%), var(--color-bg-canvas)) 54.167%,
+      color-mix(in srgb, var(--lamp-e-color) calc(min(1, var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-e-strength, 1), 2)) * 8.441%), var(--color-bg-canvas)) 58.333%,
+      color-mix(in srgb, var(--lamp-e-color) calc(min(1, var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-e-strength, 1), 2)) * 6.527%), var(--color-bg-canvas)) 62.5%,
+      color-mix(in srgb, var(--lamp-e-color) calc(min(1, var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-e-strength, 1), 2)) * 4.938%), var(--color-bg-canvas)) 66.667%,
+      color-mix(in srgb, var(--lamp-e-color) calc(min(1, var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-e-strength, 1), 2)) * 3.651%), var(--color-bg-canvas)) 70.833%,
+      color-mix(in srgb, var(--lamp-e-color) calc(min(1, var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-e-strength, 1), 2)) * 2.635%), var(--color-bg-canvas)) 75%,
+      color-mix(in srgb, var(--lamp-e-color) calc(min(1, var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-e-strength, 1), 2)) * 1.854%), var(--color-bg-canvas)) 79.167%,
+      color-mix(in srgb, var(--lamp-e-color) calc(min(1, var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-e-strength, 1), 2)) * 1.269%), var(--color-bg-canvas)) 83.333%,
+      color-mix(in srgb, var(--lamp-e-color) calc(min(1, var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-e-strength, 1), 2)) * 0.843%), var(--color-bg-canvas)) 87.5%,
+      color-mix(in srgb, var(--lamp-e-color) calc(min(1, var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-e-strength, 1), 2)) * 0.542%), var(--color-bg-canvas)) 91.667%,
+      color-mix(in srgb, var(--lamp-e-color) calc(min(1, var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-e-strength, 1), 2)) * 0.334%), var(--color-bg-canvas)) 95.833%,
       var(--color-bg-canvas) 100%),
     var(--color-bg-canvas);
   background-blend-mode: darken;
@@ -711,138 +727,138 @@ code, kbd, samp, pre, .literal, .unit { text-transform: none !important; }
   background:
     /* lamp a: sigma/r 0.29258, reach 1.55051 r, peak 0.6323 of its opacity */
     radial-gradient(circle calc(27.5vw * var(--lamp-scale) * 1.55051) at calc(var(--lamp-a-left) + 27.5vw * var(--lamp-scale)) calc(var(--lamp-a-top) + 27.5vw * var(--lamp-scale)) in srgb,
-      color-mix(in srgb, var(--lamp-a-color) calc(var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 63.229%), var(--color-bg-canvas)) 0%,
-      color-mix(in srgb, var(--lamp-a-color) calc(var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 62.782%), var(--color-bg-canvas)) 4.167%,
-      color-mix(in srgb, var(--lamp-a-color) calc(var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 61.455%), var(--color-bg-canvas)) 8.333%,
-      color-mix(in srgb, var(--lamp-a-color) calc(var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 59.296%), var(--color-bg-canvas)) 12.5%,
-      color-mix(in srgb, var(--lamp-a-color) calc(var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 56.396%), var(--color-bg-canvas)) 16.667%,
-      color-mix(in srgb, var(--lamp-a-color) calc(var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 52.86%), var(--color-bg-canvas)) 20.833%,
-      color-mix(in srgb, var(--lamp-a-color) calc(var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 48.803%), var(--color-bg-canvas)) 25%,
-      color-mix(in srgb, var(--lamp-a-color) calc(var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 44.358%), var(--color-bg-canvas)) 29.167%,
-      color-mix(in srgb, var(--lamp-a-color) calc(var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 39.664%), var(--color-bg-canvas)) 33.333%,
-      color-mix(in srgb, var(--lamp-a-color) calc(var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 34.854%), var(--color-bg-canvas)) 37.5%,
-      color-mix(in srgb, var(--lamp-a-color) calc(var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 30.062%), var(--color-bg-canvas)) 41.667%,
-      color-mix(in srgb, var(--lamp-a-color) calc(var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 25.414%), var(--color-bg-canvas)) 45.833%,
-      color-mix(in srgb, var(--lamp-a-color) calc(var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 21.023%), var(--color-bg-canvas)) 50%,
-      color-mix(in srgb, var(--lamp-a-color) calc(var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 16.986%), var(--color-bg-canvas)) 54.167%,
-      color-mix(in srgb, var(--lamp-a-color) calc(var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 13.386%), var(--color-bg-canvas)) 58.333%,
-      color-mix(in srgb, var(--lamp-a-color) calc(var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 10.267%), var(--color-bg-canvas)) 62.5%,
-      color-mix(in srgb, var(--lamp-a-color) calc(var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 7.648%), var(--color-bg-canvas)) 66.667%,
-      color-mix(in srgb, var(--lamp-a-color) calc(var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 5.524%), var(--color-bg-canvas)) 70.833%,
-      color-mix(in srgb, var(--lamp-a-color) calc(var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 3.863%), var(--color-bg-canvas)) 75%,
-      color-mix(in srgb, var(--lamp-a-color) calc(var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 2.607%), var(--color-bg-canvas)) 79.167%,
-      color-mix(in srgb, var(--lamp-a-color) calc(var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 1.693%), var(--color-bg-canvas)) 83.333%,
-      color-mix(in srgb, var(--lamp-a-color) calc(var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 1.056%), var(--color-bg-canvas)) 87.5%,
-      color-mix(in srgb, var(--lamp-a-color) calc(var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 0.629%), var(--color-bg-canvas)) 91.667%,
-      color-mix(in srgb, var(--lamp-a-color) calc(var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 0.355%), var(--color-bg-canvas)) 95.833%,
+      color-mix(in srgb, var(--lamp-a-color) calc(min(1, var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-a-strength, 1), 2)) * 63.229%), var(--color-bg-canvas)) 0%,
+      color-mix(in srgb, var(--lamp-a-color) calc(min(1, var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-a-strength, 1), 2)) * 62.782%), var(--color-bg-canvas)) 4.167%,
+      color-mix(in srgb, var(--lamp-a-color) calc(min(1, var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-a-strength, 1), 2)) * 61.455%), var(--color-bg-canvas)) 8.333%,
+      color-mix(in srgb, var(--lamp-a-color) calc(min(1, var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-a-strength, 1), 2)) * 59.296%), var(--color-bg-canvas)) 12.5%,
+      color-mix(in srgb, var(--lamp-a-color) calc(min(1, var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-a-strength, 1), 2)) * 56.396%), var(--color-bg-canvas)) 16.667%,
+      color-mix(in srgb, var(--lamp-a-color) calc(min(1, var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-a-strength, 1), 2)) * 52.86%), var(--color-bg-canvas)) 20.833%,
+      color-mix(in srgb, var(--lamp-a-color) calc(min(1, var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-a-strength, 1), 2)) * 48.803%), var(--color-bg-canvas)) 25%,
+      color-mix(in srgb, var(--lamp-a-color) calc(min(1, var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-a-strength, 1), 2)) * 44.358%), var(--color-bg-canvas)) 29.167%,
+      color-mix(in srgb, var(--lamp-a-color) calc(min(1, var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-a-strength, 1), 2)) * 39.664%), var(--color-bg-canvas)) 33.333%,
+      color-mix(in srgb, var(--lamp-a-color) calc(min(1, var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-a-strength, 1), 2)) * 34.854%), var(--color-bg-canvas)) 37.5%,
+      color-mix(in srgb, var(--lamp-a-color) calc(min(1, var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-a-strength, 1), 2)) * 30.062%), var(--color-bg-canvas)) 41.667%,
+      color-mix(in srgb, var(--lamp-a-color) calc(min(1, var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-a-strength, 1), 2)) * 25.414%), var(--color-bg-canvas)) 45.833%,
+      color-mix(in srgb, var(--lamp-a-color) calc(min(1, var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-a-strength, 1), 2)) * 21.023%), var(--color-bg-canvas)) 50%,
+      color-mix(in srgb, var(--lamp-a-color) calc(min(1, var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-a-strength, 1), 2)) * 16.986%), var(--color-bg-canvas)) 54.167%,
+      color-mix(in srgb, var(--lamp-a-color) calc(min(1, var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-a-strength, 1), 2)) * 13.386%), var(--color-bg-canvas)) 58.333%,
+      color-mix(in srgb, var(--lamp-a-color) calc(min(1, var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-a-strength, 1), 2)) * 10.267%), var(--color-bg-canvas)) 62.5%,
+      color-mix(in srgb, var(--lamp-a-color) calc(min(1, var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-a-strength, 1), 2)) * 7.648%), var(--color-bg-canvas)) 66.667%,
+      color-mix(in srgb, var(--lamp-a-color) calc(min(1, var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-a-strength, 1), 2)) * 5.524%), var(--color-bg-canvas)) 70.833%,
+      color-mix(in srgb, var(--lamp-a-color) calc(min(1, var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-a-strength, 1), 2)) * 3.863%), var(--color-bg-canvas)) 75%,
+      color-mix(in srgb, var(--lamp-a-color) calc(min(1, var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-a-strength, 1), 2)) * 2.607%), var(--color-bg-canvas)) 79.167%,
+      color-mix(in srgb, var(--lamp-a-color) calc(min(1, var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-a-strength, 1), 2)) * 1.693%), var(--color-bg-canvas)) 83.333%,
+      color-mix(in srgb, var(--lamp-a-color) calc(min(1, var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-a-strength, 1), 2)) * 1.056%), var(--color-bg-canvas)) 87.5%,
+      color-mix(in srgb, var(--lamp-a-color) calc(min(1, var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-a-strength, 1), 2)) * 0.629%), var(--color-bg-canvas)) 91.667%,
+      color-mix(in srgb, var(--lamp-a-color) calc(min(1, var(--lamp-a-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-a-strength, 1), 2)) * 0.355%), var(--color-bg-canvas)) 95.833%,
       var(--color-bg-canvas) 100%),
     /* lamp b: sigma/r 0.34898, reach 1.6785 r, peak 0.5626 of its opacity */
     radial-gradient(circle calc(25vw * var(--lamp-scale) * 1.6785) at calc(100% - var(--lamp-b-right) - 25vw * var(--lamp-scale)) calc(var(--lamp-b-top) + 25vw * var(--lamp-scale)) in srgb,
-      color-mix(in srgb, var(--lamp-b-color) calc(var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 56.259%), var(--color-bg-canvas)) 0%,
-      color-mix(in srgb, var(--lamp-b-color) calc(var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 55.836%), var(--color-bg-canvas)) 4.167%,
-      color-mix(in srgb, var(--lamp-b-color) calc(var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 54.584%), var(--color-bg-canvas)) 8.333%,
-      color-mix(in srgb, var(--lamp-b-color) calc(var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 52.542%), var(--color-bg-canvas)) 12.5%,
-      color-mix(in srgb, var(--lamp-b-color) calc(var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 49.799%), var(--color-bg-canvas)) 16.667%,
-      color-mix(in srgb, var(--lamp-b-color) calc(var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 46.459%), var(--color-bg-canvas)) 20.833%,
-      color-mix(in srgb, var(--lamp-b-color) calc(var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 42.647%), var(--color-bg-canvas)) 25%,
-      color-mix(in srgb, var(--lamp-b-color) calc(var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 38.495%), var(--color-bg-canvas)) 29.167%,
-      color-mix(in srgb, var(--lamp-b-color) calc(var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 34.148%), var(--color-bg-canvas)) 33.333%,
-      color-mix(in srgb, var(--lamp-b-color) calc(var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 29.746%), var(--color-bg-canvas)) 37.5%,
-      color-mix(in srgb, var(--lamp-b-color) calc(var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 25.421%), var(--color-bg-canvas)) 41.667%,
-      color-mix(in srgb, var(--lamp-b-color) calc(var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 21.292%), var(--color-bg-canvas)) 45.833%,
-      color-mix(in srgb, var(--lamp-b-color) calc(var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 17.462%), var(--color-bg-canvas)) 50%,
-      color-mix(in srgb, var(--lamp-b-color) calc(var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 14.004%), var(--color-bg-canvas)) 54.167%,
-      color-mix(in srgb, var(--lamp-b-color) calc(var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 10.967%), var(--color-bg-canvas)) 58.333%,
-      color-mix(in srgb, var(--lamp-b-color) calc(var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 8.376%), var(--color-bg-canvas)) 62.5%,
-      color-mix(in srgb, var(--lamp-b-color) calc(var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 6.232%), var(--color-bg-canvas)) 66.667%,
-      color-mix(in srgb, var(--lamp-b-color) calc(var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 4.512%), var(--color-bg-canvas)) 70.833%,
-      color-mix(in srgb, var(--lamp-b-color) calc(var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 3.171%), var(--color-bg-canvas)) 75%,
-      color-mix(in srgb, var(--lamp-b-color) calc(var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 2.16%), var(--color-bg-canvas)) 79.167%,
-      color-mix(in srgb, var(--lamp-b-color) calc(var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 1.423%), var(--color-bg-canvas)) 83.333%,
-      color-mix(in srgb, var(--lamp-b-color) calc(var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 0.905%), var(--color-bg-canvas)) 87.5%,
-      color-mix(in srgb, var(--lamp-b-color) calc(var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 0.551%), var(--color-bg-canvas)) 91.667%,
-      color-mix(in srgb, var(--lamp-b-color) calc(var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 0.32%), var(--color-bg-canvas)) 95.833%,
+      color-mix(in srgb, var(--lamp-b-color) calc(min(1, var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-b-strength, 1), 2)) * 56.259%), var(--color-bg-canvas)) 0%,
+      color-mix(in srgb, var(--lamp-b-color) calc(min(1, var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-b-strength, 1), 2)) * 55.836%), var(--color-bg-canvas)) 4.167%,
+      color-mix(in srgb, var(--lamp-b-color) calc(min(1, var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-b-strength, 1), 2)) * 54.584%), var(--color-bg-canvas)) 8.333%,
+      color-mix(in srgb, var(--lamp-b-color) calc(min(1, var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-b-strength, 1), 2)) * 52.542%), var(--color-bg-canvas)) 12.5%,
+      color-mix(in srgb, var(--lamp-b-color) calc(min(1, var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-b-strength, 1), 2)) * 49.799%), var(--color-bg-canvas)) 16.667%,
+      color-mix(in srgb, var(--lamp-b-color) calc(min(1, var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-b-strength, 1), 2)) * 46.459%), var(--color-bg-canvas)) 20.833%,
+      color-mix(in srgb, var(--lamp-b-color) calc(min(1, var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-b-strength, 1), 2)) * 42.647%), var(--color-bg-canvas)) 25%,
+      color-mix(in srgb, var(--lamp-b-color) calc(min(1, var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-b-strength, 1), 2)) * 38.495%), var(--color-bg-canvas)) 29.167%,
+      color-mix(in srgb, var(--lamp-b-color) calc(min(1, var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-b-strength, 1), 2)) * 34.148%), var(--color-bg-canvas)) 33.333%,
+      color-mix(in srgb, var(--lamp-b-color) calc(min(1, var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-b-strength, 1), 2)) * 29.746%), var(--color-bg-canvas)) 37.5%,
+      color-mix(in srgb, var(--lamp-b-color) calc(min(1, var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-b-strength, 1), 2)) * 25.421%), var(--color-bg-canvas)) 41.667%,
+      color-mix(in srgb, var(--lamp-b-color) calc(min(1, var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-b-strength, 1), 2)) * 21.292%), var(--color-bg-canvas)) 45.833%,
+      color-mix(in srgb, var(--lamp-b-color) calc(min(1, var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-b-strength, 1), 2)) * 17.462%), var(--color-bg-canvas)) 50%,
+      color-mix(in srgb, var(--lamp-b-color) calc(min(1, var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-b-strength, 1), 2)) * 14.004%), var(--color-bg-canvas)) 54.167%,
+      color-mix(in srgb, var(--lamp-b-color) calc(min(1, var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-b-strength, 1), 2)) * 10.967%), var(--color-bg-canvas)) 58.333%,
+      color-mix(in srgb, var(--lamp-b-color) calc(min(1, var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-b-strength, 1), 2)) * 8.376%), var(--color-bg-canvas)) 62.5%,
+      color-mix(in srgb, var(--lamp-b-color) calc(min(1, var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-b-strength, 1), 2)) * 6.232%), var(--color-bg-canvas)) 66.667%,
+      color-mix(in srgb, var(--lamp-b-color) calc(min(1, var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-b-strength, 1), 2)) * 4.512%), var(--color-bg-canvas)) 70.833%,
+      color-mix(in srgb, var(--lamp-b-color) calc(min(1, var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-b-strength, 1), 2)) * 3.171%), var(--color-bg-canvas)) 75%,
+      color-mix(in srgb, var(--lamp-b-color) calc(min(1, var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-b-strength, 1), 2)) * 2.16%), var(--color-bg-canvas)) 79.167%,
+      color-mix(in srgb, var(--lamp-b-color) calc(min(1, var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-b-strength, 1), 2)) * 1.423%), var(--color-bg-canvas)) 83.333%,
+      color-mix(in srgb, var(--lamp-b-color) calc(min(1, var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-b-strength, 1), 2)) * 0.905%), var(--color-bg-canvas)) 87.5%,
+      color-mix(in srgb, var(--lamp-b-color) calc(min(1, var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-b-strength, 1), 2)) * 0.551%), var(--color-bg-canvas)) 91.667%,
+      color-mix(in srgb, var(--lamp-b-color) calc(min(1, var(--lamp-b-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-b-strength, 1), 2)) * 0.32%), var(--color-bg-canvas)) 95.833%,
       var(--color-bg-canvas) 100%),
     /* lamp c: sigma/r 0.44807, reach 1.89192 r, peak 0.4502 of its opacity */
     radial-gradient(circle calc(22.5vw * var(--lamp-scale) * 1.89192) at calc(var(--lamp-c-left) + 22.5vw * var(--lamp-scale)) calc(var(--lamp-c-top) + 22.5vw * var(--lamp-scale)) in srgb,
-      color-mix(in srgb, var(--lamp-c-color) calc(var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 45.019%), var(--color-bg-canvas)) 0%,
-      color-mix(in srgb, var(--lamp-c-color) calc(var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 44.659%), var(--color-bg-canvas)) 4.167%,
-      color-mix(in srgb, var(--lamp-c-color) calc(var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 43.597%), var(--color-bg-canvas)) 8.333%,
-      color-mix(in srgb, var(--lamp-c-color) calc(var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 41.877%), var(--color-bg-canvas)) 12.5%,
-      color-mix(in srgb, var(--lamp-c-color) calc(var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 39.572%), var(--color-bg-canvas)) 16.667%,
-      color-mix(in srgb, var(--lamp-c-color) calc(var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 36.781%), var(--color-bg-canvas)) 20.833%,
-      color-mix(in srgb, var(--lamp-c-color) calc(var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 33.616%), var(--color-bg-canvas)) 25%,
-      color-mix(in srgb, var(--lamp-c-color) calc(var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 30.201%), var(--color-bg-canvas)) 29.167%,
-      color-mix(in srgb, var(--lamp-c-color) calc(var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 26.66%), var(--color-bg-canvas)) 33.333%,
-      color-mix(in srgb, var(--lamp-c-color) calc(var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 23.115%), var(--color-bg-canvas)) 37.5%,
-      color-mix(in srgb, var(--lamp-c-color) calc(var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 19.673%), var(--color-bg-canvas)) 41.667%,
-      color-mix(in srgb, var(--lamp-c-color) calc(var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 16.43%), var(--color-bg-canvas)) 45.833%,
-      color-mix(in srgb, var(--lamp-c-color) calc(var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 13.455%), var(--color-bg-canvas)) 50%,
-      color-mix(in srgb, var(--lamp-c-color) calc(var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 10.798%), var(--color-bg-canvas)) 54.167%,
-      color-mix(in srgb, var(--lamp-c-color) calc(var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 8.485%), var(--color-bg-canvas)) 58.333%,
-      color-mix(in srgb, var(--lamp-c-color) calc(var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 6.523%), var(--color-bg-canvas)) 62.5%,
-      color-mix(in srgb, var(--lamp-c-color) calc(var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 4.901%), var(--color-bg-canvas)) 66.667%,
-      color-mix(in srgb, var(--lamp-c-color) calc(var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 3.595%), var(--color-bg-canvas)) 70.833%,
-      color-mix(in srgb, var(--lamp-c-color) calc(var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 2.573%), var(--color-bg-canvas)) 75%,
-      color-mix(in srgb, var(--lamp-c-color) calc(var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 1.793%), var(--color-bg-canvas)) 79.167%,
-      color-mix(in srgb, var(--lamp-c-color) calc(var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 1.214%), var(--color-bg-canvas)) 83.333%,
-      color-mix(in srgb, var(--lamp-c-color) calc(var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 0.797%), var(--color-bg-canvas)) 87.5%,
-      color-mix(in srgb, var(--lamp-c-color) calc(var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 0.504%), var(--color-bg-canvas)) 91.667%,
-      color-mix(in srgb, var(--lamp-c-color) calc(var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 0.306%), var(--color-bg-canvas)) 95.833%,
+      color-mix(in srgb, var(--lamp-c-color) calc(min(1, var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-c-strength, 1), 2)) * 45.019%), var(--color-bg-canvas)) 0%,
+      color-mix(in srgb, var(--lamp-c-color) calc(min(1, var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-c-strength, 1), 2)) * 44.659%), var(--color-bg-canvas)) 4.167%,
+      color-mix(in srgb, var(--lamp-c-color) calc(min(1, var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-c-strength, 1), 2)) * 43.597%), var(--color-bg-canvas)) 8.333%,
+      color-mix(in srgb, var(--lamp-c-color) calc(min(1, var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-c-strength, 1), 2)) * 41.877%), var(--color-bg-canvas)) 12.5%,
+      color-mix(in srgb, var(--lamp-c-color) calc(min(1, var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-c-strength, 1), 2)) * 39.572%), var(--color-bg-canvas)) 16.667%,
+      color-mix(in srgb, var(--lamp-c-color) calc(min(1, var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-c-strength, 1), 2)) * 36.781%), var(--color-bg-canvas)) 20.833%,
+      color-mix(in srgb, var(--lamp-c-color) calc(min(1, var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-c-strength, 1), 2)) * 33.616%), var(--color-bg-canvas)) 25%,
+      color-mix(in srgb, var(--lamp-c-color) calc(min(1, var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-c-strength, 1), 2)) * 30.201%), var(--color-bg-canvas)) 29.167%,
+      color-mix(in srgb, var(--lamp-c-color) calc(min(1, var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-c-strength, 1), 2)) * 26.66%), var(--color-bg-canvas)) 33.333%,
+      color-mix(in srgb, var(--lamp-c-color) calc(min(1, var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-c-strength, 1), 2)) * 23.115%), var(--color-bg-canvas)) 37.5%,
+      color-mix(in srgb, var(--lamp-c-color) calc(min(1, var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-c-strength, 1), 2)) * 19.673%), var(--color-bg-canvas)) 41.667%,
+      color-mix(in srgb, var(--lamp-c-color) calc(min(1, var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-c-strength, 1), 2)) * 16.43%), var(--color-bg-canvas)) 45.833%,
+      color-mix(in srgb, var(--lamp-c-color) calc(min(1, var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-c-strength, 1), 2)) * 13.455%), var(--color-bg-canvas)) 50%,
+      color-mix(in srgb, var(--lamp-c-color) calc(min(1, var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-c-strength, 1), 2)) * 10.798%), var(--color-bg-canvas)) 54.167%,
+      color-mix(in srgb, var(--lamp-c-color) calc(min(1, var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-c-strength, 1), 2)) * 8.485%), var(--color-bg-canvas)) 58.333%,
+      color-mix(in srgb, var(--lamp-c-color) calc(min(1, var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-c-strength, 1), 2)) * 6.523%), var(--color-bg-canvas)) 62.5%,
+      color-mix(in srgb, var(--lamp-c-color) calc(min(1, var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-c-strength, 1), 2)) * 4.901%), var(--color-bg-canvas)) 66.667%,
+      color-mix(in srgb, var(--lamp-c-color) calc(min(1, var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-c-strength, 1), 2)) * 3.595%), var(--color-bg-canvas)) 70.833%,
+      color-mix(in srgb, var(--lamp-c-color) calc(min(1, var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-c-strength, 1), 2)) * 2.573%), var(--color-bg-canvas)) 75%,
+      color-mix(in srgb, var(--lamp-c-color) calc(min(1, var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-c-strength, 1), 2)) * 1.793%), var(--color-bg-canvas)) 79.167%,
+      color-mix(in srgb, var(--lamp-c-color) calc(min(1, var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-c-strength, 1), 2)) * 1.214%), var(--color-bg-canvas)) 83.333%,
+      color-mix(in srgb, var(--lamp-c-color) calc(min(1, var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-c-strength, 1), 2)) * 0.797%), var(--color-bg-canvas)) 87.5%,
+      color-mix(in srgb, var(--lamp-c-color) calc(min(1, var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-c-strength, 1), 2)) * 0.504%), var(--color-bg-canvas)) 91.667%,
+      color-mix(in srgb, var(--lamp-c-color) calc(min(1, var(--lamp-c-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-c-strength, 1), 2)) * 0.306%), var(--color-bg-canvas)) 95.833%,
       var(--color-bg-canvas) 100%),
     /* lamp d: sigma/r 0.44807, reach 1.89192 r, peak 0.4502 of its opacity */
     radial-gradient(circle calc(22.5vw * var(--lamp-scale) * 1.89192) at calc(var(--lamp-d-left) + 22.5vw * var(--lamp-scale)) calc(var(--lamp-d-top) + 22.5vw * var(--lamp-scale)) in srgb,
-      color-mix(in srgb, var(--lamp-d-color) calc(var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 45.019%), var(--color-bg-canvas)) 0%,
-      color-mix(in srgb, var(--lamp-d-color) calc(var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 44.659%), var(--color-bg-canvas)) 4.167%,
-      color-mix(in srgb, var(--lamp-d-color) calc(var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 43.597%), var(--color-bg-canvas)) 8.333%,
-      color-mix(in srgb, var(--lamp-d-color) calc(var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 41.877%), var(--color-bg-canvas)) 12.5%,
-      color-mix(in srgb, var(--lamp-d-color) calc(var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 39.572%), var(--color-bg-canvas)) 16.667%,
-      color-mix(in srgb, var(--lamp-d-color) calc(var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 36.781%), var(--color-bg-canvas)) 20.833%,
-      color-mix(in srgb, var(--lamp-d-color) calc(var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 33.616%), var(--color-bg-canvas)) 25%,
-      color-mix(in srgb, var(--lamp-d-color) calc(var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 30.201%), var(--color-bg-canvas)) 29.167%,
-      color-mix(in srgb, var(--lamp-d-color) calc(var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 26.66%), var(--color-bg-canvas)) 33.333%,
-      color-mix(in srgb, var(--lamp-d-color) calc(var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 23.115%), var(--color-bg-canvas)) 37.5%,
-      color-mix(in srgb, var(--lamp-d-color) calc(var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 19.673%), var(--color-bg-canvas)) 41.667%,
-      color-mix(in srgb, var(--lamp-d-color) calc(var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 16.43%), var(--color-bg-canvas)) 45.833%,
-      color-mix(in srgb, var(--lamp-d-color) calc(var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 13.455%), var(--color-bg-canvas)) 50%,
-      color-mix(in srgb, var(--lamp-d-color) calc(var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 10.798%), var(--color-bg-canvas)) 54.167%,
-      color-mix(in srgb, var(--lamp-d-color) calc(var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 8.485%), var(--color-bg-canvas)) 58.333%,
-      color-mix(in srgb, var(--lamp-d-color) calc(var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 6.523%), var(--color-bg-canvas)) 62.5%,
-      color-mix(in srgb, var(--lamp-d-color) calc(var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 4.901%), var(--color-bg-canvas)) 66.667%,
-      color-mix(in srgb, var(--lamp-d-color) calc(var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 3.595%), var(--color-bg-canvas)) 70.833%,
-      color-mix(in srgb, var(--lamp-d-color) calc(var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 2.573%), var(--color-bg-canvas)) 75%,
-      color-mix(in srgb, var(--lamp-d-color) calc(var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 1.793%), var(--color-bg-canvas)) 79.167%,
-      color-mix(in srgb, var(--lamp-d-color) calc(var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 1.214%), var(--color-bg-canvas)) 83.333%,
-      color-mix(in srgb, var(--lamp-d-color) calc(var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 0.797%), var(--color-bg-canvas)) 87.5%,
-      color-mix(in srgb, var(--lamp-d-color) calc(var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 0.504%), var(--color-bg-canvas)) 91.667%,
-      color-mix(in srgb, var(--lamp-d-color) calc(var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 0.306%), var(--color-bg-canvas)) 95.833%,
+      color-mix(in srgb, var(--lamp-d-color) calc(min(1, var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-d-strength, 1), 2)) * 45.019%), var(--color-bg-canvas)) 0%,
+      color-mix(in srgb, var(--lamp-d-color) calc(min(1, var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-d-strength, 1), 2)) * 44.659%), var(--color-bg-canvas)) 4.167%,
+      color-mix(in srgb, var(--lamp-d-color) calc(min(1, var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-d-strength, 1), 2)) * 43.597%), var(--color-bg-canvas)) 8.333%,
+      color-mix(in srgb, var(--lamp-d-color) calc(min(1, var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-d-strength, 1), 2)) * 41.877%), var(--color-bg-canvas)) 12.5%,
+      color-mix(in srgb, var(--lamp-d-color) calc(min(1, var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-d-strength, 1), 2)) * 39.572%), var(--color-bg-canvas)) 16.667%,
+      color-mix(in srgb, var(--lamp-d-color) calc(min(1, var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-d-strength, 1), 2)) * 36.781%), var(--color-bg-canvas)) 20.833%,
+      color-mix(in srgb, var(--lamp-d-color) calc(min(1, var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-d-strength, 1), 2)) * 33.616%), var(--color-bg-canvas)) 25%,
+      color-mix(in srgb, var(--lamp-d-color) calc(min(1, var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-d-strength, 1), 2)) * 30.201%), var(--color-bg-canvas)) 29.167%,
+      color-mix(in srgb, var(--lamp-d-color) calc(min(1, var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-d-strength, 1), 2)) * 26.66%), var(--color-bg-canvas)) 33.333%,
+      color-mix(in srgb, var(--lamp-d-color) calc(min(1, var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-d-strength, 1), 2)) * 23.115%), var(--color-bg-canvas)) 37.5%,
+      color-mix(in srgb, var(--lamp-d-color) calc(min(1, var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-d-strength, 1), 2)) * 19.673%), var(--color-bg-canvas)) 41.667%,
+      color-mix(in srgb, var(--lamp-d-color) calc(min(1, var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-d-strength, 1), 2)) * 16.43%), var(--color-bg-canvas)) 45.833%,
+      color-mix(in srgb, var(--lamp-d-color) calc(min(1, var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-d-strength, 1), 2)) * 13.455%), var(--color-bg-canvas)) 50%,
+      color-mix(in srgb, var(--lamp-d-color) calc(min(1, var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-d-strength, 1), 2)) * 10.798%), var(--color-bg-canvas)) 54.167%,
+      color-mix(in srgb, var(--lamp-d-color) calc(min(1, var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-d-strength, 1), 2)) * 8.485%), var(--color-bg-canvas)) 58.333%,
+      color-mix(in srgb, var(--lamp-d-color) calc(min(1, var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-d-strength, 1), 2)) * 6.523%), var(--color-bg-canvas)) 62.5%,
+      color-mix(in srgb, var(--lamp-d-color) calc(min(1, var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-d-strength, 1), 2)) * 4.901%), var(--color-bg-canvas)) 66.667%,
+      color-mix(in srgb, var(--lamp-d-color) calc(min(1, var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-d-strength, 1), 2)) * 3.595%), var(--color-bg-canvas)) 70.833%,
+      color-mix(in srgb, var(--lamp-d-color) calc(min(1, var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-d-strength, 1), 2)) * 2.573%), var(--color-bg-canvas)) 75%,
+      color-mix(in srgb, var(--lamp-d-color) calc(min(1, var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-d-strength, 1), 2)) * 1.793%), var(--color-bg-canvas)) 79.167%,
+      color-mix(in srgb, var(--lamp-d-color) calc(min(1, var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-d-strength, 1), 2)) * 1.214%), var(--color-bg-canvas)) 83.333%,
+      color-mix(in srgb, var(--lamp-d-color) calc(min(1, var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-d-strength, 1), 2)) * 0.797%), var(--color-bg-canvas)) 87.5%,
+      color-mix(in srgb, var(--lamp-d-color) calc(min(1, var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-d-strength, 1), 2)) * 0.504%), var(--color-bg-canvas)) 91.667%,
+      color-mix(in srgb, var(--lamp-d-color) calc(min(1, var(--lamp-d-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-d-strength, 1), 2)) * 0.306%), var(--color-bg-canvas)) 95.833%,
       var(--color-bg-canvas) 100%),
     /* lamp e: sigma/r 0.44807, reach 1.89192 r, peak 0.4502 of its opacity */
     radial-gradient(circle calc(22.5vw * var(--lamp-scale) * 1.89192) at calc(100% - var(--lamp-e-right) - 22.5vw * var(--lamp-scale)) calc(var(--lamp-e-top) + 22.5vw * var(--lamp-scale)) in srgb,
-      color-mix(in srgb, var(--lamp-e-color) calc(var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 45.019%), var(--color-bg-canvas)) 0%,
-      color-mix(in srgb, var(--lamp-e-color) calc(var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 44.659%), var(--color-bg-canvas)) 4.167%,
-      color-mix(in srgb, var(--lamp-e-color) calc(var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 43.597%), var(--color-bg-canvas)) 8.333%,
-      color-mix(in srgb, var(--lamp-e-color) calc(var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 41.877%), var(--color-bg-canvas)) 12.5%,
-      color-mix(in srgb, var(--lamp-e-color) calc(var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 39.572%), var(--color-bg-canvas)) 16.667%,
-      color-mix(in srgb, var(--lamp-e-color) calc(var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 36.781%), var(--color-bg-canvas)) 20.833%,
-      color-mix(in srgb, var(--lamp-e-color) calc(var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 33.616%), var(--color-bg-canvas)) 25%,
-      color-mix(in srgb, var(--lamp-e-color) calc(var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 30.201%), var(--color-bg-canvas)) 29.167%,
-      color-mix(in srgb, var(--lamp-e-color) calc(var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 26.66%), var(--color-bg-canvas)) 33.333%,
-      color-mix(in srgb, var(--lamp-e-color) calc(var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 23.115%), var(--color-bg-canvas)) 37.5%,
-      color-mix(in srgb, var(--lamp-e-color) calc(var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 19.673%), var(--color-bg-canvas)) 41.667%,
-      color-mix(in srgb, var(--lamp-e-color) calc(var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 16.43%), var(--color-bg-canvas)) 45.833%,
-      color-mix(in srgb, var(--lamp-e-color) calc(var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 13.455%), var(--color-bg-canvas)) 50%,
-      color-mix(in srgb, var(--lamp-e-color) calc(var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 10.798%), var(--color-bg-canvas)) 54.167%,
-      color-mix(in srgb, var(--lamp-e-color) calc(var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 8.485%), var(--color-bg-canvas)) 58.333%,
-      color-mix(in srgb, var(--lamp-e-color) calc(var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 6.523%), var(--color-bg-canvas)) 62.5%,
-      color-mix(in srgb, var(--lamp-e-color) calc(var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 4.901%), var(--color-bg-canvas)) 66.667%,
-      color-mix(in srgb, var(--lamp-e-color) calc(var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 3.595%), var(--color-bg-canvas)) 70.833%,
-      color-mix(in srgb, var(--lamp-e-color) calc(var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 2.573%), var(--color-bg-canvas)) 75%,
-      color-mix(in srgb, var(--lamp-e-color) calc(var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 1.793%), var(--color-bg-canvas)) 79.167%,
-      color-mix(in srgb, var(--lamp-e-color) calc(var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 1.214%), var(--color-bg-canvas)) 83.333%,
-      color-mix(in srgb, var(--lamp-e-color) calc(var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 0.797%), var(--color-bg-canvas)) 87.5%,
-      color-mix(in srgb, var(--lamp-e-color) calc(var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 0.504%), var(--color-bg-canvas)) 91.667%,
-      color-mix(in srgb, var(--lamp-e-color) calc(var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * 0.306%), var(--color-bg-canvas)) 95.833%,
+      color-mix(in srgb, var(--lamp-e-color) calc(min(1, var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-e-strength, 1), 2)) * 45.019%), var(--color-bg-canvas)) 0%,
+      color-mix(in srgb, var(--lamp-e-color) calc(min(1, var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-e-strength, 1), 2)) * 44.659%), var(--color-bg-canvas)) 4.167%,
+      color-mix(in srgb, var(--lamp-e-color) calc(min(1, var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-e-strength, 1), 2)) * 43.597%), var(--color-bg-canvas)) 8.333%,
+      color-mix(in srgb, var(--lamp-e-color) calc(min(1, var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-e-strength, 1), 2)) * 41.877%), var(--color-bg-canvas)) 12.5%,
+      color-mix(in srgb, var(--lamp-e-color) calc(min(1, var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-e-strength, 1), 2)) * 39.572%), var(--color-bg-canvas)) 16.667%,
+      color-mix(in srgb, var(--lamp-e-color) calc(min(1, var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-e-strength, 1), 2)) * 36.781%), var(--color-bg-canvas)) 20.833%,
+      color-mix(in srgb, var(--lamp-e-color) calc(min(1, var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-e-strength, 1), 2)) * 33.616%), var(--color-bg-canvas)) 25%,
+      color-mix(in srgb, var(--lamp-e-color) calc(min(1, var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-e-strength, 1), 2)) * 30.201%), var(--color-bg-canvas)) 29.167%,
+      color-mix(in srgb, var(--lamp-e-color) calc(min(1, var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-e-strength, 1), 2)) * 26.66%), var(--color-bg-canvas)) 33.333%,
+      color-mix(in srgb, var(--lamp-e-color) calc(min(1, var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-e-strength, 1), 2)) * 23.115%), var(--color-bg-canvas)) 37.5%,
+      color-mix(in srgb, var(--lamp-e-color) calc(min(1, var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-e-strength, 1), 2)) * 19.673%), var(--color-bg-canvas)) 41.667%,
+      color-mix(in srgb, var(--lamp-e-color) calc(min(1, var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-e-strength, 1), 2)) * 16.43%), var(--color-bg-canvas)) 45.833%,
+      color-mix(in srgb, var(--lamp-e-color) calc(min(1, var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-e-strength, 1), 2)) * 13.455%), var(--color-bg-canvas)) 50%,
+      color-mix(in srgb, var(--lamp-e-color) calc(min(1, var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-e-strength, 1), 2)) * 10.798%), var(--color-bg-canvas)) 54.167%,
+      color-mix(in srgb, var(--lamp-e-color) calc(min(1, var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-e-strength, 1), 2)) * 8.485%), var(--color-bg-canvas)) 58.333%,
+      color-mix(in srgb, var(--lamp-e-color) calc(min(1, var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-e-strength, 1), 2)) * 6.523%), var(--color-bg-canvas)) 62.5%,
+      color-mix(in srgb, var(--lamp-e-color) calc(min(1, var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-e-strength, 1), 2)) * 4.901%), var(--color-bg-canvas)) 66.667%,
+      color-mix(in srgb, var(--lamp-e-color) calc(min(1, var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-e-strength, 1), 2)) * 3.595%), var(--color-bg-canvas)) 70.833%,
+      color-mix(in srgb, var(--lamp-e-color) calc(min(1, var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-e-strength, 1), 2)) * 2.573%), var(--color-bg-canvas)) 75%,
+      color-mix(in srgb, var(--lamp-e-color) calc(min(1, var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-e-strength, 1), 2)) * 1.793%), var(--color-bg-canvas)) 79.167%,
+      color-mix(in srgb, var(--lamp-e-color) calc(min(1, var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-e-strength, 1), 2)) * 1.214%), var(--color-bg-canvas)) 83.333%,
+      color-mix(in srgb, var(--lamp-e-color) calc(min(1, var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-e-strength, 1), 2)) * 0.797%), var(--color-bg-canvas)) 87.5%,
+      color-mix(in srgb, var(--lamp-e-color) calc(min(1, var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-e-strength, 1), 2)) * 0.504%), var(--color-bg-canvas)) 91.667%,
+      color-mix(in srgb, var(--lamp-e-color) calc(min(1, var(--lamp-e-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-e-strength, 1), 2)) * 0.306%), var(--color-bg-canvas)) 95.833%,
       var(--color-bg-canvas) 100%),
     var(--color-bg-canvas);
   background-blend-mode: lighten;
@@ -1317,7 +1333,7 @@ code, kbd, samp, pre, .literal, .unit { text-transform: none !important; }
 }
 
 /* Interactive card hover: the sheet lifts off the board */
-.card-feature.interactive:hover, a.card-feature:hover, .card-feature.is-hover {
+a.card-feature:hover, .card-feature.is-hover {
   transform: translateY(-2px);
   box-shadow: var(--elevation-hover);
   border-color: var(--color-border-hover);

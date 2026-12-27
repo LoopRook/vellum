@@ -4,6 +4,7 @@
  *
  *   node derive_ramp.js "#0F62FE"
  *   node derive_ramp.js "#0F62FE" --name brand --css
+ *   node derive_ramp.js --palettes "#38BDF8,#A855F7"
  *
  * The rule, stated in GRAMMAR.md §3.4: take the hue angle of the colour, walk
  * nine fixed CIELAB L* targets, and at each rung take chroma =
@@ -493,10 +494,109 @@ function deriveCta(hex) {
   return { brand: rgbToHex(hexToRgb(hex)), light: deriveCtaMode(hex, 'light', steps), dark: deriveCtaMode(hex, 'dark', steps) };
 }
 
+/* ------------------------------------------- palettes made from the brand
+ *
+ * The tuning panel's own three recipes (field-tune.js, DECISIONS 086), lifted here unchanged
+ * so an agent can offer the same palettes without a browser. This is a port, not a fresh
+ * derivation: the panel's oklchOf/hexOfOklch are kept as they are (same constants, the same
+ * 30-step search, the same rounding), because "the same colours as the panel" is the point.
+ * field-tune.js keeps its copy until a later stage points it here.
+ */
+const toLin = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+const fromLin = (v) => (v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055);
+function oklchOf(hex) {
+  const [r, g, b] = [1, 3, 5].map((i) => toLin(parseInt(hex.slice(i, i + 2), 16) / 255));
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b), m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  const a = 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s, c = 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s;
+  return { L: 0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s, C: Math.hypot(a, c), h: ((Math.atan2(c, a) * 180) / Math.PI + 360) % 360 };
+}
+// The colour with this OKLab lightness and hue, and as much of the chroma as sRGB holds there (never more than C).
+function hexOfOklch(L, C, h) {
+  const rgbAt = (chroma) => {
+    const a = chroma * Math.cos((h * Math.PI) / 180), b = chroma * Math.sin((h * Math.PI) / 180);
+    const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3, m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3, s = (L - 0.0894841775 * a - 1.2914855480 * b) ** 3;
+    return [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s];
+  };
+  const inside = (rgb) => rgb.every((v) => v >= -0.0005 && v <= 1.0005);
+  let chroma = C;
+  if (!inside(rgbAt(C))) {
+    let lo = 0, hi = C;
+    for (let i = 0; i < 30; i++) { const mid = (lo + hi) / 2; if (inside(rgbAt(mid))) lo = mid; else hi = mid; }
+    chroma = lo;
+  }
+  return '#' + rgbAt(chroma).map((v) => Math.round(clamp(fromLin(clamp(v, 0, 1)), 0, 1) * 255).toString(16).padStart(2, '0')).join('');
+}
+const turn = (h, by) => (((h + by) % 360) + 360) % 360;
+// Below this OKLab chroma a colour has no hue worth keeping: its Shades are plain greys and it has no neighbours.
+const GREY_CHROMA = 0.02;
+const HUE_OPPOSITE = 120;
+
+// Four steps of the brand colour's ramp, light to deep (the panel's shadesOf).
+function shadesOf(hex) {
+  const steps = oklchOf(hex).C < GREY_CHROMA ? deriveRampAtHue(0, 0) : deriveRamp(hex).steps;
+  const list = [steps[100].hex, steps[300].hex, hex, steps[800].hex].map((h) => h.toLowerCase());
+  const lightness = (h) => labL(hexToRgb(h));
+  return list.filter((h, i) => list.indexOf(h) === i).sort((a, b) => lightness(b) - lightness(a));
+}
+// The colour with one slightly cooler and one slightly warmer neighbour (the panel's neighboursOf).
+function neighboursOf(hex) {
+  const { L, C, h } = oklchOf(hex);
+  if (C < GREY_CHROMA) return null;
+  let toward = ((60 - h + 540) % 360) - 180; // the short way round to orange; its sign says which way is warmer
+  toward = toward >= 0 ? 1 : -1;
+  return [hexOfOklch(L, C, turn(h, -25 * toward)), hex, hexOfOklch(L, C, turn(h, 25 * toward))];
+}
+
+/**
+ * The palettes the tuning panel offers from a page's brand colours, in panel order:
+ * Shades of the first, the first with neighbours, the first and second together, and all the brand colours
+ * together (offered once: a palette that repeats an earlier one, colour for colour in the same order, is left out).
+ * Brand colours are lower-cased and repeats are dropped, keeping the first of each, exactly as
+ * the panel's brandSeeds() does, so every colour comes out as the panel shows it. Each palette
+ * appears only when the panel shows it.
+ */
+function derivePalettes(brandHexes) {
+  if (!Array.isArray(brandHexes) || brandHexes.length < 1 || brandHexes.length > 5) {
+    throw new Error('give 1 to 5 hex colours');
+  }
+  const brand = [];
+  for (const hex of brandHexes) {
+    // A bad colour throws, unlike the panel, which skips it: an agent must be told, not left guessing.
+    hexToRgb(hex);
+    const norm = '#' + String(hex).trim().replace(/^#/, '').toLowerCase();
+    if (!brand.includes(norm)) brand.push(norm);
+  }
+  const out = [];
+  const main = brand[0], second = brand[1];
+  const shades = shadesOf(main);
+  if (shades.length >= 3) out.push({ id: 'shades', label: 'Shades of ' + main.toUpperCase(), colours: shades });
+  const near = neighboursOf(main);
+  if (near) out.push({ id: 'neighbours', label: main.toUpperCase() + ' with neighbours', colours: near });
+  if (second) {
+    const a = oklchOf(main), b = oklchOf(second);
+    out.push({ id: 'pair', label: main.toUpperCase() + ' and ' + second.toUpperCase(), colours: [main, second],
+      opposite: a.C >= 0.03 && b.C >= 0.03 && hueGap(a.h, b.h) > HUE_OPPOSITE });
+  }
+  // All the brand colours together, in brand order (owner, Q7 B, 2026-12-13: "Those three, plus all the brand colours together").
+  // Leads' choices, not the owner's (DECISIONS 111): a palette needs two colours, so a one-colour brand gets no "all" (the owner has not ruled on
+  // one-colour palettes); identical palettes are offered once, so with two brand colours "all" is the pair and is dropped; and the label
+  // "All brand colours" is the leads' wording.
+  if (brand.length >= 2) out.push({ id: 'all', label: 'All brand colours', colours: [...brand] });
+  // Leads' choice (DECISIONS 111): "identical" means the same colours in the same order, because a reordered palette draws differently.
+  const seen = new Set();
+  return out.filter((p) => {
+    const key = p.colours.join(',');
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 // Node loads this with require(); a browser page with <script src="derive_ramp.js">, which
 // exposes the same functions as window.VellumRamp. So an agent that cannot run Node can still
 // derive a brand colour's steps or a status's rungs in a page (DECISIONS 063).
-const api = { deriveRamp, deriveRampAtHue, deriveStatus, deriveStatusTheme, deriveCustomStatus, standardStatusTheme, solveStatus, statusContrast, deriveCta, hueOf, labL, hexToRgb, chromaOf, oklabDistance, STATUS_THEME, STATUS_SOLVE, L_TARGET, C_TARGET, STEPS, CTA, contrast, pageOf, pageRatio, greyAtL };
+const api = { deriveRamp, deriveRampAtHue, deriveStatus, deriveStatusTheme, deriveCustomStatus, standardStatusTheme, solveStatus, statusContrast, deriveCta, derivePalettes, hueOf, labL, hexToRgb, chromaOf, oklabDistance, STATUS_THEME, STATUS_SOLVE, L_TARGET, C_TARGET, STEPS, CTA, contrast, pageOf, pageRatio, greyAtL };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 if (typeof window !== 'undefined') window.VellumRamp = api;
 
@@ -537,10 +637,32 @@ if (typeof require !== 'undefined' && typeof module !== 'undefined' && require.m
     process.exit(bad === 0 ? 0 : 1);
   }
 
+  const palettesIdx = args.indexOf('--palettes');
+  if (palettesIdx >= 0) {
+    // The tuning panel's three brand recipes (DECISIONS 086), one line each: a label and the
+    // colours to paste, plus the panel's note when the two brand colours are opposite.
+    const raw = [];
+    for (let i = palettesIdx + 1; i < args.length && !args[i].startsWith('--'); i++) raw.push(args[i]);
+    let palettes;
+    try {
+      palettes = derivePalettes(raw.join(' ').split(/[\s,]+/).filter(Boolean));
+    } catch (e) {
+      console.error(`✖ ${e.message}`);
+      console.error('  usage: node derive_ramp.js --palettes "#a,#b"   (1 to 5 hex colours, in brand order)');
+      process.exit(1);
+    }
+    if (args.includes('--json')) { console.log(JSON.stringify(palettes, null, 2)); process.exit(0); }
+    for (const p of palettes) {
+      console.log(`${p.label}: ${p.colours.join(', ')}${p.opposite ? ' — Opposite colours go a little grey where they meet.' : ''}`);
+    }
+    process.exit(0);
+  }
+
   const hex = args.find((a) => !a.startsWith('--'));
   if (!hex) {
     console.log('usage: node derive_ramp.js "#0F62FE" [--name brand] [--css] [--json] [--status <name>] [--custom]');
     console.log('       node derive_ramp.js --status-theme "#a,#b,#c" [--json]');
+    console.log('       node derive_ramp.js --palettes "#a,#b"');
     console.log('       node derive_ramp.js --verify');
     process.exit(1);
   }

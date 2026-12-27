@@ -1,6 +1,6 @@
 ---
 name: "Vellum Design System"
-version: "1.0.0-RC14"
+version: "1.0.0-RC15"
 description: "Swiss International Typographic Style, translucent vellum layering, and Dieter Rams functionalism, in light and dark modes."
 author: "Jonathan Hockaday"
 license: "MPL-2.0"
@@ -148,8 +148,8 @@ opaque, so content always sits above it.
 
 Distribution and count are per-mode (GRAMMAR §3.5). Light keeps three: Lamp A top-left
 (55vw), Lamp B top-right (50vw), Lamp C mid-centre (45vw), each smaller and softer than the
-last. The softness is baked into the generated stops and holds at every width. Dark takes
-its own arrangement and runs on two. Lamps D and E (45vw) are there for a brand to light, and are off in Vellum's own theme (DECISIONS 079).
+last. The softness is baked into the generated stops and holds at every width. Dark keeps
+the same places and runs on two (DECISIONS 097). Lamps D and E (45vw) are there for a brand to light, and are off in Vellum's own theme (DECISIONS 079).
 
 ---
 
@@ -485,7 +485,7 @@ Each row is a real failure mode, rendered side by side on the **Do's & Don'ts** 
 
 ## 9. Verifying an artifact
 
-Ten pass/fail questions, in [`GRAMMAR.md`](./GRAMMAR.md) §4. Any single failure means
+Eleven pass/fail questions, in [`GRAMMAR.md`](./GRAMMAR.md) §4. Any single failure means
 off-brand, however good it looks.
 
 For the system itself rather than an artifact built from it:

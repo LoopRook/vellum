@@ -179,6 +179,11 @@ var VellumTokens = (function () {
   "--lamp-e-right": "-8%",
   "--lamp-scale": "1",
   "--lamp-strength": "1",
+  "--lamp-a-strength": "1",
+  "--lamp-b-strength": "1",
+  "--lamp-c-strength": "1",
+  "--lamp-d-strength": "1",
+  "--lamp-e-strength": "1",
   "--font-display": "'Geist', 'Inter Display', system-ui, -apple-system, sans-serif",
   "--font-body": "'Inter', 'Geist', system-ui, -apple-system, sans-serif",
   "--font-mono": "'JetBrains Mono', 'Space Mono', ui-monospace, monospace",
@@ -405,18 +410,23 @@ var VellumTokens = (function () {
   "--lamp-d-opacity": "0",
   "--lamp-e-color": "var(--brand-2)",
   "--lamp-e-opacity": "0",
-  "--lamp-a-top": "-29.8%",
-  "--lamp-a-left": "-22.5%",
-  "--lamp-b-top": "52.2%",
-  "--lamp-b-right": "-15%",
+  "--lamp-a-top": "-10%",
+  "--lamp-a-left": "-15%",
+  "--lamp-b-top": "5%",
+  "--lamp-b-right": "-10%",
   "--lamp-c-top": "45%",
   "--lamp-c-left": "25%",
-  "--lamp-d-top": "-10%",
-  "--lamp-d-left": "67.9%",
-  "--lamp-e-top": "55%",
-  "--lamp-e-right": "70.9%",
+  "--lamp-d-top": "62%",
+  "--lamp-d-left": "-10%",
+  "--lamp-e-top": "66%",
+  "--lamp-e-right": "-8%",
   "--lamp-scale": "0.98",
   "--lamp-strength": "0.55",
+  "--lamp-a-strength": "1",
+  "--lamp-b-strength": "1",
+  "--lamp-c-strength": "1",
+  "--lamp-d-strength": "1",
+  "--lamp-e-strength": "1",
   "--font-display": "'Geist', 'Inter Display', system-ui, -apple-system, sans-serif",
   "--font-body": "'Inter', 'Geist', system-ui, -apple-system, sans-serif",
   "--font-mono": "'JetBrains Mono', 'Space Mono', ui-monospace, monospace",
@@ -1630,7 +1640,7 @@ var VellumTokens = (function () {
     "type": "color",
     "alias": "semantic.brand.2",
     "dualMode": true,
-    "description": "Lamp B's colour. Brand 2 (purple) in light, brand 5 (deep purple) in dark. Top-right in light; bottom-right in dark (DECISIONS 008 — dark's distribution is diagonal opposition to A, not a repeat of light's arrangement)."
+    "description": "Lamp B's colour. Brand 2 (purple) in light, brand 5 (deep purple) in dark. Top-right in both modes: dark sits where light does (DECISIONS 097)."
   },
   "--lamp-b-opacity": {
     "path": "semantic.lamp.b-opacity",
@@ -1686,28 +1696,28 @@ var VellumTokens = (function () {
     "type": "dimension",
     "alias": null,
     "dualMode": true,
-    "description": "Lamp A, pinned from the top edge — percentage of the container's height, per the CSS box model. Reproduces the shipped top-left edge-pin exactly in light. Dark repoints to the owner's dialled centre (5%, 14%) under DECISIONS 011: expressed as a pure-percentage edge pin, never `calc(% - vw)` (the mixed-unit form Task 6 reverted). `top` is a percentage of the container's HEIGHT while the lamp's own box (55vw) is sized from the viewport's WIDTH, so converting a centre to an edge pin is close (not exact — see `a-left`) for `left`/`right`, both terms nominally scaling with width, but calibrated only at one aspect ratio for `top` — here 1512x950, where -29.8% centres the box at 14% of height. It will drift at other aspect ratios, the same inherent limitation Task 8 documented for lamp B."
+    "description": "Lamp A, pinned from the top edge: a percentage of the container's height. Dark sits where light does (DECISIONS 097), so the glow keeps its place when the mode changes. A pure percentage, never calc(% - vw). The lamp is sized from the viewport width, so its centre moves a little with the aspect ratio."
   },
   "--lamp-a-left": {
     "path": "semantic.lamp.a-left",
     "type": "dimension",
     "alias": null,
     "dualMode": true,
-    "description": "Lamp A, pinned from the left edge — percentage of the container's width. Reproduces the shipped top-left edge-pin exactly in light. Dark repoints to the owner's dialled centre (5%, 14%) under DECISIONS 011: -22.5% = centreX (5%) minus half the box's own width (55vw / 2 = 27.5%), both terms expressed as a percentage of viewport width — close, not exact: `.light-table` is `position: fixed`, so its `%` is measured against the viewport width excluding a classic scrollbar, while `vw` includes it. Drift is sub-1% and invisible at these blur radii."
+    "description": "Lamp A, pinned from the left edge: a percentage of the container's width. Dark sits where light does (DECISIONS 097), so the glow keeps its place when the mode changes."
   },
   "--lamp-b-top": {
     "path": "semantic.lamp.b-top",
     "type": "dimension",
     "alias": null,
     "dualMode": true,
-    "description": "Lamp B, pinned from the top edge — percentage of the container's height. Light reproduces the shipped top-right edge-pin exactly. Dark repoints to the owner's dialled centre (90%, 92%) under DECISIONS 011, replacing Task 8's 45% (which was calibrated to an earlier, approximate placement, not this centre). Same top-vs-width caveat as lamp A's `a-top`: exact at 1512x950 (yields 92% of height there), calibrated rather than universal, since the lamp's box is sized from viewport width but `top` reads as a percentage of viewport height."
+    "description": "Lamp B, pinned from the top edge: a percentage of the container's height. Dark sits where light does (DECISIONS 097), so the glow keeps its place when the mode changes."
   },
   "--lamp-b-right": {
     "path": "semantic.lamp.b-right",
     "type": "dimension",
     "alias": null,
     "dualMode": true,
-    "description": "Lamp B, pinned from the right edge — percentage of the container's width. Lamp B pins by `right` while A and C pin by `left`; that asymmetry is the system's own shape, not tidied away. Reproduces the shipped top-right edge-pin exactly in light. Dark repoints under DECISIONS 011: -15% = 100% - centreX (90%) - half the box's own width (50vw / 2 = 25%), both terms in percentage of viewport width — close, not exact: `.light-table` is `position: fixed`, so its `%` is measured against the viewport width excluding a classic scrollbar, while `vw` includes it. Drift is sub-1% and invisible at these blur radii."
+    "description": "Lamp B, pinned from the right edge: a percentage of the container's width. B pins by the right, A and C by the left. Dark sits where light does (DECISIONS 097), so the glow keeps its place when the mode changes."
   },
   "--lamp-c-top": {
     "path": "semantic.lamp.c-top",
@@ -1728,28 +1738,28 @@ var VellumTokens = (function () {
     "type": "dimension",
     "alias": null,
     "dualMode": true,
-    "description": "Lamp D, pinned from the top edge. Light 62% (bottom-left); dark -10% (top-right). From the pictures the owner approved on 2026-12-05 (DECISIONS 079). Inert while the lamp is off."
+    "description": "Lamp D, pinned from the top edge: bottom-left. Dark sits where light does (DECISIONS 097), so the glow keeps its place when the mode changes."
   },
   "--lamp-d-left": {
     "path": "semantic.lamp.d-left",
     "type": "dimension",
     "alias": null,
     "dualMode": true,
-    "description": "Lamp D, pinned from the left edge in both modes, as lamp A is: the generator takes one pinning side per lamp. The approved dark picture pinned D from the right at -12%; the same centre from the left is 100% + 12% - 45vw x 0.98 = 67.9%. Close, not exact, for the reasons given at lamp A's a-left (DECISIONS 011, 079)."
+    "description": "Lamp D, pinned from the left edge, as lamp A is: the generator takes one pinning side per lamp. Dark sits where light does (DECISIONS 097), so the glow keeps its place when the mode changes."
   },
   "--lamp-e-top": {
     "path": "semantic.lamp.e-top",
     "type": "dimension",
     "alias": null,
     "dualMode": true,
-    "description": "Lamp E, pinned from the top edge. Light 66% (bottom-right); dark 55% (bottom-left). From the pictures the owner approved on 2026-12-05 (DECISIONS 079). Inert while the lamp is off."
+    "description": "Lamp E, pinned from the top edge: bottom-right. Dark sits where light does (DECISIONS 097), so the glow keeps its place when the mode changes."
   },
   "--lamp-e-right": {
     "path": "semantic.lamp.e-right",
     "type": "dimension",
     "alias": null,
     "dualMode": true,
-    "description": "Lamp E, pinned from the right edge in both modes, as lamp B is. The approved dark picture pinned E from the left at -15%; the same centre from the right is 100% + 15% - 45vw x 0.98 = 70.9%. Close, not exact (DECISIONS 011, 079)."
+    "description": "Lamp E, pinned from the right edge, as lamp B is. Dark sits where light does (DECISIONS 097), so the glow keeps its place when the mode changes."
   },
   "--lamp-scale": {
     "path": "semantic.lamp.scale",
@@ -1763,7 +1773,42 @@ var VellumTokens = (function () {
     "type": "number",
     "alias": null,
     "dualMode": true,
-    "description": "--lamp-strength: multiplies every lamp's opacity in the generated layers, held to 0 to 1 there (DECISIONS 093). It is the plain lamps' share of the background engine's automatic strength: the engine draws the mode a page was not built in at the strength that makes it look about as colourful as the mode it was built in, and the plain lamps, which show before the engine starts and wherever it cannot draw, must draw at the same strength or a dark page would visibly dim as the engine takes over. Light, the mode Vellum is built in, is 1. Dark is not read from here: with design.vellum.derive \"automatic\", build.js works it out from the lamps above (the engine's own rule, read from field.js) and writes that into styles.css; the 1 here is only the most it may be. The lamp opacities themselves stay as they are, so vellumCap and dark's room to rise are untouched. A page that sets its own lamps sets its own --lamp-strength; check 4aj names the value."
+    "description": "--lamp-strength: multiplies every lamp's opacity in the generated layers, held to 0 to 1 there (DECISIONS 093). It is the plain lamps' share of the background engine's automatic strength: the engine draws the mode a page was not built in at the strength that makes it look about as colourful as the mode it was built in, and the plain lamps, which show before the engine starts and wherever it cannot draw, must draw at the same strength or a dark page would visibly dim as the engine takes over. Light, the mode Vellum is built in, is 1. Dark is not read from here: with design.vellum.derive \"automatic\", build.js works it out from the lamps above (the engine's own rule, read from field.js) and writes that into styles.css; the 1 here is only the most it may be. The lamp opacities themselves stay as they are, so vellumCap and dark's room to rise are untouched. A page that sets its own lamps sets its own --lamp-strength; check 4aj names the value. A page with a palette takes it from the pair palette_lamps.js prints (DECISIONS 110)."
+  },
+  "--lamp-a-strength": {
+    "path": "semantic.lamp.a-strength",
+    "type": "number",
+    "alias": null,
+    "dualMode": true,
+    "description": "--lamp-a-strength: lamp A's own strength, 0 to 2, per mode (DECISIONS 104, 107). It multiplies this lamp only, in the plain lamps and in the background engine, on top of the automatic strength, which does not measure it: turning one lamp up or down changes that lamp and nothing else. Above 1 the lamp goes deeper (owner, 2026-12-12). With a palette it is colour 1's strength, in every look (DECISIONS 107). The tuning panel sets it, one slider per colour or per lit lamp; 1 is the colour as declared."
+  },
+  "--lamp-b-strength": {
+    "path": "semantic.lamp.b-strength",
+    "type": "number",
+    "alias": null,
+    "dualMode": true,
+    "description": "--lamp-b-strength: lamp B's own strength, 0 to 2, per mode (DECISIONS 104, 107). It multiplies this lamp only, in the plain lamps and in the background engine, on top of the automatic strength, which does not measure it: turning one lamp up or down changes that lamp and nothing else. Above 1 the lamp goes deeper (owner, 2026-12-12). With a palette it is colour 2's strength, in every look (DECISIONS 107). The tuning panel sets it, one slider per colour or per lit lamp; 1 is the colour as declared."
+  },
+  "--lamp-c-strength": {
+    "path": "semantic.lamp.c-strength",
+    "type": "number",
+    "alias": null,
+    "dualMode": true,
+    "description": "--lamp-c-strength: lamp C's own strength, 0 to 2, per mode (DECISIONS 104, 107). It multiplies this lamp only, in the plain lamps and in the background engine, on top of the automatic strength, which does not measure it: turning one lamp up or down changes that lamp and nothing else. Above 1 the lamp goes deeper (owner, 2026-12-12). With a palette it is colour 3's strength, in every look (DECISIONS 107). The tuning panel sets it, one slider per colour or per lit lamp; 1 is the colour as declared."
+  },
+  "--lamp-d-strength": {
+    "path": "semantic.lamp.d-strength",
+    "type": "number",
+    "alias": null,
+    "dualMode": true,
+    "description": "--lamp-d-strength: lamp D's own strength, 0 to 2, per mode (DECISIONS 104, 107). It multiplies this lamp only, in the plain lamps and in the background engine, on top of the automatic strength, which does not measure it: turning one lamp up or down changes that lamp and nothing else. Above 1 the lamp goes deeper (owner, 2026-12-12). With a palette it is colour 4's strength, in every look (DECISIONS 107). The tuning panel sets it, one slider per colour or per lit lamp; 1 is the colour as declared."
+  },
+  "--lamp-e-strength": {
+    "path": "semantic.lamp.e-strength",
+    "type": "number",
+    "alias": null,
+    "dualMode": true,
+    "description": "--lamp-e-strength: lamp E's own strength, 0 to 2, per mode (DECISIONS 104, 107). It multiplies this lamp only, in the plain lamps and in the background engine, on top of the automatic strength, which does not measure it: turning one lamp up or down changes that lamp and nothing else. Above 1 the lamp goes deeper (owner, 2026-12-12). With a palette it is colour 5's strength, in every look (DECISIONS 107). The tuning panel sets it, one slider per colour or per lit lamp; 1 is the colour as declared."
   },
   "--font-display": {
     "path": "semantic.font.display",
@@ -2287,7 +2332,7 @@ var VellumTokens = (function () {
 
   return {
     NAME: "Vellum",
-    VERSION: "1.0.0-RC14",
+    VERSION: "1.0.0-RC15",
     LIGHT: LIGHT,
     DARK: DARK,
     META: META,

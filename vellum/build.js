@@ -46,6 +46,8 @@ const MANIFEST_PATH = path.join(DS_DIR, '_ds_manifest.json');
 const INDEX_PATH = path.join(DS_DIR, 'index.html');
 const FIELD_PATH = path.join(DS_DIR, 'field.js');
 const LAMP_TOOL_PATH = path.join(DS_DIR, 'lamp_strength.js');
+const FIT_PATH = path.join(DS_DIR, 'field_fit.js');
+const PALETTE_LAMPS_PATH = path.join(DS_DIR, 'palette_lamps.js');
 const RAMP_PATH = path.join(DS_DIR, 'derive_ramp.js');
 
 const MODE_EXT = 'design.vellum.mode';
@@ -60,7 +62,15 @@ const LAMPSTRENGTH_END = '/* GENERATED:LAMPSTRENGTH:END */';
 const STATUSSOLVE_START = '/* GENERATED:STATUSSOLVE:START';
 const STATUSSOLVE_END = '/* GENERATED:STATUSSOLVE:END */';
 const CAP_START = '/* GENERATED:FIELDCAP:START';
+const BRANDFILL_START = '/* GENERATED:BRANDFILL:START', BRANDFILL_END = '/* GENERATED:BRANDFILL:END */';
 const CAP_END = '/* GENERATED:FIELDCAP:END */';
+const FIT_START = '/* GENERATED:FIT:START';
+const FIT_END = '/* GENERATED:FIT:END */';
+const LAMPWINDOW_START = '/* GENERATED:LAMPWINDOW:START';
+const LAMPWINDOW_END = '/* GENERATED:LAMPWINDOW:END */';
+// Not generated: these two comments in field.js say where the palette-fit section the fit module copies begins and ends.
+const FITCOPY_START = '/* FITCOPY:START';
+const FITCOPY_END = '/* FITCOPY:END */';
 
 const keys = (o) => Object.keys(o).filter((k) => !k.startsWith('$'));
 const isToken = (v) => v && typeof v === 'object' && !Array.isArray(v) && '$value' in v;
@@ -149,6 +159,16 @@ const isDualMode = (p) => DUAL_MODE_GROUPS.some((g) => p.startsWith(g));
 // --brand-1 moves the accent with it, as the rules have always said it does (DECISIONS 047,
 // 076). Before 076 it resolved to the hex, and a new brand left Vellum's sky behind.
 const KEEPS_LINK = /^semantic\.lamp\.[a-z]+-color$|^semantic\.color\.accent$/;
+
+// The seam a site's own background colours come in by (DECISIONS 118, 119). In styles.css a lamp's default colour reads a value field.js writes on the
+// root when the page set brand colours but not that lamp, and its light opacity one it writes when the lamps would be too dark for grey
+// text. Nothing writes them on Vellum's own pages, and a page's own --lamp-... line replaces the whole declaration, so neither ever reads them.
+function withFill(p, mode, value) {
+  const m = /^semantic\.lamp\.([a-e])-(color|opacity)$/.exec(p);
+  if (m && m[2] === 'color') return `var(--fill-${mode}-${m[1]}, ${value})`;
+  if (m && mode === 'light') return `var(--ease-light-${m[1]}, ${value})`;
+  return value;
+}
 
 /** The value a token is emitted with, for one mode. A solved role emits its solved value. */
 function emitValue(p, token, flat, mode, solved = {}) {
@@ -299,7 +319,7 @@ function renderLamps(source, flat) {
     const cy = `calc(var(--lamp-${n}-top) + ${half(l)})`;
     const stops = spec.stops.map((s, i) => (i === spec.stops.length - 1
       ? `var(--color-bg-canvas) ${fmtNum(s.f, 3)}%`
-      : `color-mix(in srgb, var(--lamp-${n}-color) calc(var(--lamp-${n}-opacity) * clamp(0, var(--lamp-strength, 1), 1) * ${fmtNum(100 * s.w, 3)}%), var(--color-bg-canvas)) ${fmtNum(s.f, 3)}%`));
+      : `color-mix(in srgb, var(--lamp-${n}-color) calc(min(1, var(--lamp-${n}-opacity) * clamp(0, var(--lamp-strength, 1), 1) * clamp(0, var(--lamp-${n}-strength, 1), 2)) * ${fmtNum(100 * s.w, 3)}%), var(--color-bg-canvas)) ${fmtNum(s.f, 3)}%`));
     return `    /* lamp ${n}: sigma/r ${fmtNum(spec.ratio, 5)}, reach ${fmtNum(spec.rho, 5)} r, peak ${fmtNum(spec.stops[0].w, 4)} of its opacity */\n`
       + `    radial-gradient(circle calc(${half(l)} * ${fmtNum(spec.rho, 5)}) at ${cx} ${cy} in srgb,\n      `
       + stops.join(',\n      ') + ')';
@@ -334,7 +354,8 @@ function renderLamps(source, flat) {
     '   Do not edit between these markers; your changes will be overwritten.',
     '   Each lamp is an opaque radial-gradient layer on .light-table: every stop is',
     '   the lamp colour, at its opacity times --lamp-strength (held to 0..1: the',
-    '   automatic strength, DECISIONS 093) times the blurred profile, pre-mixed into',
+    '   automatic strength, DECISIONS 093) times the lamp own strength, --lamp-a-strength',
+    '   (0..2, default 1, DECISIONS 104), the product held to 1, times the blurred profile, pre-mixed into',
     '   the canvas colour. A project repoints a lamp with --lamp-a-color and',
     '   --lamp-a-opacity (and b, c), per mode, and moves it with the pins and',
     '   --lamp-scale. Dark is a screen mode, as in the token block (DECISIONS 042). */',
@@ -577,8 +598,25 @@ function fieldWorst(source, flat, modeId, lamps) {
   return { ...w, rgb: w.rgb.slice(), peaks: { ...w.peaks } };
 }
 function drawFieldWorst(source, flat, modeId, lamps) {
-  const canvas = hexRgb(resolveMode(flat['semantic.color.bg-canvas'], flat, modeId));
-  const geo = lampGeometry(source, flat, modeId).filter((g) => lamps[g.n] && lamps[g.n].opacity > 0);
+  const steps = fieldWorstSteps(fieldData(source, flat, modeId), modeId, lamps);
+  let step;
+  while (!(step = steps.next()).done);
+  return step.value;
+}
+
+/*
+ * The worst-point search itself, as a generator that gives the thread back after each viewport (S10d). The build runs it to the end,
+ * here; the tuning panel and palette_lamps.js run the very same text, copied between palette_lamps.js's GENERATED:LAMPWINDOW markers
+ * (renderLampWindow below), so the plain lamps' hold is one piece of code in node and in the browser. It names only what that block
+ * also defines: FIELD_VIEWPORTS, FIELD_GRID, weightAt, lumY, lStar, lStarOfY, overRgb. `data` is fieldData's: { canvas, geo }.
+ */
+/** What the search needs of one mode: the canvas (8-bit) and every lamp's layer geometry. */
+function fieldData(source, flat, modeId) {
+  return { canvas: hexRgb(resolveMode(flat['semantic.color.bg-canvas'], flat, modeId)), geo: lampGeometry(source, flat, modeId) };
+}
+function* fieldWorstSteps(data, modeId, lamps) {
+  const canvas = data.canvas;
+  const geo = data.geo.filter((g) => lamps[g.n] && lamps[g.n].opacity > 0);
   const pick = modeId === 'light' ? Math.min : Math.max;
   const better = modeId === 'light' ? (a, b) => a < b : (a, b) => a > b;
   const peaks = {};
@@ -610,9 +648,10 @@ function drawFieldWorst(source, flat, modeId, lamps) {
       // L* only moves with luminance, so the comparison is made on luminance and L* taken once.
       const Y = lumY([r, gg, b]);
       if (better(Y, worst.Y)) {
-        worst = { Y, L: lStarOfY(Y), rgb: [r, gg, b], at: `${W}×${H} at ${Math.round(x)},${Math.round(y)}` };
+        worst = { Y, L: lStarOfY(Y), rgb: [r, gg, b], at: `${W}\u00d7${H} at ${Math.round(x)},${Math.round(y)}` };
       }
     }
+    yield;
   }
   return { ...worst, peaks };
 }
@@ -691,6 +730,88 @@ function renderFieldCap(source, flat) {
   return CAP_START + ' (build.js, from the lamps in tokens.json: DECISIONS 087. Do not edit.' + (note ? ' ' + note + '.' : '') + ') */' + '\n' + '  const vellumCap = ' + caps + ';' + '\n' + '  ' + CAP_END;
 }
 
+/* ------------------------------------- a site's own background colours (DECISIONS 118, 119) */
+
+/*
+ * What field.js needs to fill and ease the lamps a site did not set: Vellum's five brand colours, which brand colour each lamp takes per mode and at
+ * what opacity (lit or not), and the light lamps' geometry for the grey-text limit. The weights are the generated layers' own stops, to five places.
+ */
+function renderBrandFill(source, flat) {
+  const names = keys(((source.semantic.lamp.$extensions || {})['design.vellum.profile']).size).filter((n) => !n.startsWith('$'));
+  const slots = (mode) => names.map((n) => {
+    const token = flat[`semantic.lamp.${n}-color`], ext = token.$extensions && token.$extensions[MODE_EXT];
+    const ref = /^\{semantic\.brand\.(\d+)\}$/.exec(String(mode === 'dark' && ext ? ext.dark : token.$value));
+    return [n, ref ? Number(ref[1]) : null, Number(resolveMode(flat[`semantic.lamp.${n}-opacity`], flat, mode))];
+  });
+  const brands = Object.keys(flat).filter((p) => /^semantic\.brand\.\d+$/.test(p)).sort().map((p) => String(resolve(flat[p].$value, flat)).toLowerCase());
+  const js = (v) => JSON.stringify(v).replace(/"/g, "'").replace(/,/g, ', ');
+  const lamps = lampGeometry(source, flat, 'light').map((g) =>
+    `      ${g.n}: { half: ${fmtNum(g.halfVw, 4)}, top: ${g.top}, left: ${g.left}, right: ${g.right}, reach: ${fmtNum(g.rho, 5)},\n        w: ${js(g.stops.map((s) => Number(s.w.toFixed(5))))} },`);
+  return BRANDFILL_START + ' (build.js, from the brand colours and lamps in tokens.json: DECISIONS 118, 119. Do not edit.) */\n' +
+    `  const vellumBrand = ${js(brands)};\n  const brandFill = {\n    // Per mode: lamp, the brand colour it takes, its opacity.\n` +
+    `    slots: { light: ${js(slots('light'))},\n      dark: ${js(slots('dark'))} },\n    viewports: ${js(FIELD_VIEWPORTS)},\n    scale: ${Number(resolveMode(flat['semantic.lamp.scale'], flat, 'light'))},\n    lamps: {\n${lamps.join('\n')}\n    },\n  };\n  ` + BRANDFILL_END;
+}
+
+/* ------------------------------------- the fit, for node (S5 of the colour unification) */
+
+/*
+ * A supplied palette is fitted to the mode's lightness window in the browser (field.js's fitPalette), and the mirror the plain lamps
+ * need (S8) and any node script cannot run the engine. build.js copies the engine's palette-fit section, verbatim, into field_fit.js
+ * (GENERATED:FIT), as it writes lamp_strength.js's numbers (DECISIONS 093): one copy of the rule, and check 4t compares the block with
+ * field.js, so a change there that is not rebuilt fails the validator.
+ *
+ * The section is what field.js marks with FITCOPY, comments and all, so the copy explains itself. Two one-line declarations it reads
+ * sit outside those markers on purpose: clamp, far above, which the rest of the engine reads too, and hexOf, below the palette reader.
+ * Each is read by name, and the build refuses if either line is not what the copy needs.
+ */
+function renderFieldFit(fieldText) {
+  const text = fieldText.replace(/\r\n/g, '\n');
+  const start = text.indexOf(FITCOPY_START);
+  const end = text.indexOf(FITCOPY_END, start + 1);
+  if (start === -1 || end === -1) {
+    throw new BuildError('field.js is missing its FITCOPY markers.', [`Expected "${FITCOPY_START} ... ${FITCOPY_END}" around the palette-fit section fitPalette lives in.`]);
+  }
+  const section = text.slice(text.indexOf('\n', text.indexOf('*/', start)) + 1, end).replace(/\s+$/, '');
+  if (!/function fitPalette\(/.test(section)) throw new BuildError("field.js's FITCOPY section holds no fitPalette(), so field_fit.js would carry no fit.");
+  const one = (pattern, what) => {
+    const m = pattern.exec(text);
+    if (!m) throw new BuildError(`field.js's ${what} could not be read, so field_fit.js cannot carry it.`, [`Expected a line matching ${pattern}.`]);
+    return m[0];
+  };
+  const clamp = one(/^ {2}const clamp = \(value, min, max\) => Math\.min\(max, Math\.max\(min, value\)\);$/m, 'clamp');
+  const hexOf = one(/^ {2}const hexOf = rgb => '[^\n]*$/m, 'hexOf');
+  return FIT_START + " (build.js, from field.js's palette-fit section: S5 of the colour unification. Do not edit.) */" + '\n' +
+    clamp + '\n' + section + '\n' +
+    "  // field.js's hexOf, which sits below its palette reader: the fit's result as hex." + '\n' +
+    hexOf + '\n  ' + FIT_END;
+}
+
+/* ------------------------------------- the plain lamps' window hold, for node and the browser (S10d) */
+
+/*
+ * palette_lamps.js holds the pair it prints inside the lightness window (DECISIONS 110), which needs the worst-point search of check 3.5
+ * (fieldWorstSteps above). The tuning panel writes the same pair live in the browser, so the search cannot stay in build.js alone, and a second
+ * hand-typed copy is what S5 and S8 were built to avoid. build.js copies the search and everything it names, verbatim, between
+ * palette_lamps.js's GENERATED:LAMPWINDOW markers, with the system's lamps and canvases as plain numbers (full precision, so the copy draws
+ * what build.js draws, bit for bit). Check 4t compares the block with this render, so a change to the window, the lamps or the search that
+ * was not rebuilt fails the validator.
+ */
+function renderLampWindow(source, flat) {
+  const win = lampWindow(source);
+  if (!win) throw new BuildError('The lamp window is not declared (semantic.lamp, design.vellum.window), so palette_lamps.js cannot hold a pair inside it.');
+  const code = (fn) => fn.toString().replace(/\r\n/g, '\n').split('\n').map((l) => '  ' + l).join('\n');
+  const mode = (id) => {
+    const d = fieldData(source, flat, id);
+    return `    ${JSON.stringify(id)}: { "canvas": ${JSON.stringify(d.canvas)}, "geo": [\n${d.geo.map((g) => '      ' + JSON.stringify(g)).join(',\n')}\n    ] }`;
+  };
+  return LAMPWINDOW_START + ' (build.js, from the lamps and the window in tokens.json and from fieldWorstSteps in build.js: S10d of the colour unification. Do not edit.) */\n' +
+    '  const WINDOW_DATA = {\n' +
+    `    "limit": ${JSON.stringify(win)},\n` + mode('light') + ',\n' + mode('dark') + '\n  };\n' +
+    `  const FIELD_VIEWPORTS = ${JSON.stringify(FIELD_VIEWPORTS)};\n  const FIELD_GRID = ${FIELD_GRID};\n` +
+    ['  const linC = ' + code(linC).trimStart() + ';', '  const lumY = ' + code(lumY).trimStart() + ';', '  const lStarOfY = ' + code(lStarOfY).trimStart() + ';',
+      '  const lStar = ' + code(lStar).trimStart() + ';', '  const overRgb = ' + code(overRgb).trimStart() + ';', code(weightAt), code(fieldWorstSteps)].join('\n') + '\n  ' + LAMPWINDOW_END;
+}
+
 /* ------------------------------------- the plain lamps' automatic strength (DECISIONS 093) */
 
 /*
@@ -720,12 +841,14 @@ function engineTooLittleLamp() {
   return { light: Number(m[1]), dark: Number(m[2]) };
 }
 
-/** The engine's one rule, from field.js's own text: { eye, floor, ceiling }. */
+/** The engine's rule for lamp looks, from field.js's own text: { eye, floor, ceiling }. The plain lamps follow Drift, so eye is autoLampEye (DECISIONS 097). */
 function engineAutoRule() {
   const text = fs.readFileSync(FIELD_PATH, 'utf8');
   const m = /const autoRule = \{ eye: ([0-9.]+), floor: ([0-9.]+), ceiling: ([0-9.]+) \};/.exec(text);
   if (!m) throw new BuildError("field.js's automatic rule could not be read (const autoRule = { eye: N, floor: N, ceiling: N };).");
-  return { eye: Number(m[1]), floor: Number(m[2]), ceiling: Number(m[3]) };
+  const lamp = /const autoLampEye = ([0-9.]+);/.exec(text);
+  if (!lamp) throw new BuildError("field.js's eye for lamp looks could not be read (const autoLampEye = N;).");
+  return { eye: Number(lamp[1]), floor: Number(m[2]), ceiling: Number(m[3]) };
 }
 
 /**
@@ -993,7 +1116,7 @@ function generate() {
         lastGroup = group;
       }
       const token = flat[p];
-      lines.push(`  ${cssName(p)}: ${emitValue(p, token, flat, mode, emitted)};`);
+      lines.push(`  ${cssName(p)}: ${withFill(p, mode, emitValue(p, token, flat, mode, emitted))};`);
     }
     return lines.join('\n');
   }
@@ -1213,7 +1336,24 @@ function generate() {
   if (capStartIdx === -1 || capEndIdx === -1) {
     throw new BuildError('field.js is missing the GENERATED:FIELDCAP markers.', [`Expected "${CAP_START} ... ${CAP_END}".`]);
   }
-  const nextField = fieldText.slice(0, capStartIdx) + renderFieldCap(source, flat) + fieldText.slice(capEndIdx + CAP_END.length);
+  const cappedField = fieldText.slice(0, capStartIdx) + renderFieldCap(source, flat) + fieldText.slice(capEndIdx + CAP_END.length);
+  const fillStartIdx = cappedField.indexOf(BRANDFILL_START);
+  const fillEndIdx = cappedField.indexOf(BRANDFILL_END);
+  if (fillStartIdx === -1 || fillEndIdx === -1) {
+    throw new BuildError('field.js is missing the GENERATED:BRANDFILL markers.', [`Expected "${BRANDFILL_START} ... ${BRANDFILL_END}".`]);
+  }
+  const nextField = cappedField.slice(0, fillStartIdx) + renderBrandFill(source, flat) + cappedField.slice(fillEndIdx + BRANDFILL_END.length);
+
+  // The fit module's copy of field.js's palette-fit section (S5), spliced between its markers. It is read from nextField, the field.js this
+  // build is about to write, so the copy carries this build's cap and not the one on disk.
+  const fitText = fs.existsSync(FIT_PATH) ? fs.readFileSync(FIT_PATH, 'utf8') : null;
+  if (fitText === null) throw new BuildError('field_fit.js is missing.', ["Expected it beside field.js: it carries the engine's fit for node, between its GENERATED:FIT markers."]);
+  const fitStartIdx = fitText.indexOf(FIT_START);
+  const fitEndIdx = fitText.indexOf(FIT_END);
+  if (fitStartIdx === -1 || fitEndIdx === -1) {
+    throw new BuildError('field_fit.js is missing the GENERATED:FIT markers.', [`Expected "${FIT_START} ... ${FIT_END}".`]);
+  }
+  const nextFit = fitText.slice(0, fitStartIdx) + renderFieldFit(nextField) + fitText.slice(fitEndIdx + FIT_END.length);
 
   // The lamp strength tool's copy of the system's lamps (DECISIONS 093), spliced between its markers.
   const toolText = fs.readFileSync(LAMP_TOOL_PATH, 'utf8');
@@ -1223,6 +1363,15 @@ function generate() {
     throw new BuildError('lamp_strength.js is missing the GENERATED:LAMPSTRENGTH markers.', [`Expected "${LAMPSTRENGTH_START} ... ${LAMPSTRENGTH_END}".`]);
   }
   const nextTool = toolText.slice(0, toolStartIdx) + renderLampSystem(source, flat) + toolText.slice(toolEndIdx + LAMPSTRENGTH_END.length);
+
+  // The plain lamps' window hold (S10d), spliced between palette_lamps.js's markers: the one copy of the worst-point search that node and the panel run.
+  const palText = fs.readFileSync(PALETTE_LAMPS_PATH, 'utf8');
+  const palStartIdx = palText.indexOf(LAMPWINDOW_START);
+  const palEndIdx = palText.indexOf(LAMPWINDOW_END);
+  if (palStartIdx === -1 || palEndIdx === -1) {
+    throw new BuildError('palette_lamps.js is missing the GENERATED:LAMPWINDOW markers.', [`Expected "${LAMPWINDOW_START} ... ${LAMPWINDOW_END}".`]);
+  }
+  const nextPal = palText.slice(0, palStartIdx) + renderLampWindow(source, flat) + palText.slice(palEndIdx + LAMPWINDOW_END.length);
 
   // The ramp tool's copy of the status grounds and Vellum's solved words (DECISIONS 076).
   const rampText = fs.readFileSync(RAMP_PATH, 'utf8');
@@ -1236,7 +1385,9 @@ function generate() {
   return {
     outputs: [
       { path: FIELD_PATH, label: 'field.js GENERATED:FIELDCAP block', text: nextField },
+      { path: FIT_PATH, label: 'field_fit.js GENERATED:FIT block', text: nextFit },
       { path: LAMP_TOOL_PATH, label: 'lamp_strength.js GENERATED:LAMPSTRENGTH block', text: nextTool },
+      { path: PALETTE_LAMPS_PATH, label: 'palette_lamps.js GENERATED:LAMPWINDOW block', text: nextPal },
       { path: RAMP_PATH, label: 'derive_ramp.js GENERATED:STATUSSOLVE block', text: nextRamp },
       { path: STYLES_PATH, label: 'styles.css GENERATED:TOKENS and GENERATED:LAMPS blocks', text: nextCss },
       { path: GENERATED_JS_PATH, label: 'tokens.generated.js', text: generatedJs },
@@ -1283,6 +1434,9 @@ function main() {
   console.log(`  semantics     ${stats.semantics} roles (${stats.dual} dual-mode, ${stats.semantics - stats.dual} mode-invariant)`);
   console.log(`  cards         ${stats.cards} from @dsCard markers`);
   console.log(`  examples      ${stats.examples} from @dsExample markers`);
+  console.log(`  -> field.js              GENERATED:FIELDCAP block spliced`);
+  console.log(`  -> field_fit.js          GENERATED:FIT block spliced from field.js`);
+  console.log(`  -> palette_lamps.js      GENERATED:LAMPWINDOW block spliced (the window hold's search and the system's lamps)`);
   console.log(`  -> styles.css            token block and lamp layers spliced between markers`);
   console.log(`  -> tokens.generated.js   ${stats.entries} entries`);
   console.log(`  -> _ds_manifest.json     ${stats.advertised} tokens advertised`);
@@ -1304,10 +1458,10 @@ function main() {
 }
 
 module.exports = {
-  generate, BuildError, fieldCaps, START, END, NAV_START, NAV_END, LAMPS_START, LAMPS_END, CAP_START, CAP_END,
+  generate, BuildError, fieldCaps, START, END, NAV_START, NAV_END, LAMPS_START, LAMPS_END, CAP_START, CAP_END, BRANDFILL_START, BRANDFILL_END,
   flatten, resolveMode, solveRoles, lampWindow, surfacesOver, fieldWorst, systemLamps, colour, SOLVE_EXT, WINDOW_EXT,
   lampStrength, lampSystem, derivedTokens, engineAutoRule, LAMPSTRENGTH_START, LAMPSTRENGTH_END,
-  statusSolveSystem, STATUSSOLVE_START, STATUSSOLVE_END,
+  statusSolveSystem, STATUSSOLVE_START, STATUSSOLVE_END, FIT_START, FIT_END, renderFieldFit, LAMPWINDOW_START, LAMPWINDOW_END, renderLampWindow, fieldWorstSteps, fieldData,
 };
 
 if (require.main === module) main();
